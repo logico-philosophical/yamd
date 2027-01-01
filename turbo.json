@@ -5,16 +5,26 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
+    "yamd#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**", "LICENSE", "README.md"]
+    },
     "lint": {
       "dependsOn": ["^build"]
     },
     "@yamd/parser#lint": {
       "dependsOn": ["build"]
     },
+    "yamd#lint": {
+      "dependsOn": ["build"]
+    },
     "typecheck": {
       "dependsOn": ["^build"]
     },
     "@yamd/parser#typecheck": {
+      "dependsOn": ["build"]
+    },
+    "yamd#typecheck": {
       "dependsOn": ["build"]
     },
     "test": {
