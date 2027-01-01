@@ -7,9 +7,6 @@
   <a href="./LICENSE">MIT license</a>
 </p>
 
-> [!NOTE]
-> The **yamd** language is designed by the author, while 100% of the code in this repository is written by AI under the author's direction.
-
 One problem with Markdown is that it has all kinds of delimiters that conflict with each other, making it difficult to reliably apply complex formatting—so you fight backslash escapes and eventually just give up and embed raw HTML. To avoid this, **yamd** is built around just two ideas—uniform brackets and zero-escape literals:
 
 * **Brackets (`[...]` / `[@...]`)**: used for every kind of tag and block
@@ -139,6 +136,10 @@ npm run typecheck  # Typecheck all packages (TypeScript 7)
 npm run build      # Build the web playground
 ```
 
+## Disclaimer
+
+The **yamd** language is designed by the author, while 100% of the code in this repository is written by AI under the author's direction.
+
 ## License
 
-[MIT](./LICENSE) © logico-philosophical
+[MIT](./LICENSE) © 2019-2027 logico-philosophical
