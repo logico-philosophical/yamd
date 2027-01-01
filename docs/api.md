@@ -2,16 +2,12 @@
 
 This document defines the **entire public API** of the `yamd` package (`packages/yamd`). Semantic Versioning (SemVer) guarantees apply **only** to the entry points, symbols, types, and CSS hooks documented here.
 
----
-
 ## Runtime & Module Format
 
 - **Module format:** Pure ESM (`"type": "module"`).
 - **Portability ("runs anywhere"):** Zero `node:*` imports, zero DOM globals, and zero runtime `peggy` compiler dependency. The parser is pre-compiled at build time and runs identically in **Node.js (≥ 20.19.0)**, **browsers**, **Deno**, **Bun**, **Cloudflare Workers**, and other WinterCG / ES2023 JavaScript runtimes.
 - **Runtime dependencies:** `zod` (`^4.6.7`).
 - **Optional peer dependencies (only for `yamd/codemirror`):** `@codemirror/language` (`^6.0.0`), `@codemirror/state` (`^6.0.0`), `@lezer/highlight` (`^1.0.0`).
-
----
 
 ## Entry Points
 
@@ -22,8 +18,6 @@ This document defines the **entire public API** of the `yamd` package (`packages
 | `yamd/styles.css` | Optional `.yamd`-scoped starter stylesheet and `--yamd-*` theming custom properties. |
 
 No other subpath imports are supported.
-
----
 
 ## 1. Main Entry (`yamd`)
 
@@ -51,8 +45,6 @@ type LiteralBlockNode = { type: "literal_block"; children: AstNode[] };
 type AstNode = TextNode | InlineLiteralNode | TagNode | BlockNode | LiteralBlockNode;
 type Ast = AstNode[];
 ```
-
----
 
 ### Renderer Engine
 
@@ -136,8 +128,6 @@ Default error placeholder formatter: returns plain text (`[error: ...]`) when `p
 #### `escapeHtml(text: string): string`
 Escapes `&`, `<`, `>`, `"`, and `'` for safe HTML text and attribute interpolation.
 
----
-
 ### Standard Tag Suite & Dependency-Injected Adapters
 
 #### `registerDefaultTags(renderer: Renderer, options?: DefaultTagOptions): Renderer`
@@ -186,16 +176,12 @@ type NormalizedUrlResult =
 
 Allows `http:`, `https:`, safe relative paths (`/`, `./`, `../`), bare domains (upgraded to `https://`), plus `#fragment` and `mailto:` for `"link"` only. Rejects `javascript:`, `data:`, `vbscript:`, `file:`, protocol-relative `//`, backslashes, whitespace, control characters, and embedded credentials.
 
----
-
 ## 2. CodeMirror 6 Extension (`yamd/codemirror`)
 
 Requires optional peer dependencies `@codemirror/language`, `@codemirror/state`, and `@lezer/highlight`.
 
 #### `yamdHighlighting: Extension`
 CodeMirror 6 `Extension` providing stateful yamd stream lexing (bracket level escalation, raw `:::` / `:::<` blocks, guttered `:::|` / `:::|<` blocks, inline backtick literals, and tag names) paired with a highlight style using CSS custom properties (`--hl-bracket`, `--hl-tag`, `--hl-attr`, `--hl-string`, `--hl-atom`).
-
----
 
 ## 3. Starter Stylesheet (`yamd/styles.css`)
 
@@ -212,8 +198,6 @@ Optional stylesheet scoped strictly under `.yamd` so it never leaks into surroun
   - `--yamd-error-text`
   - `--yamd-error-border`
   - `--yamd-mono`
-
----
 
 ## SemVer Stability Policy
 

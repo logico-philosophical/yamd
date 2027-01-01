@@ -69,8 +69,6 @@ Unknown elements, `accepts`/`emits` mismatches, tag-level validation failures (`
 - Each error is recorded in `result.errors` (discriminated on `type`: `"unknown_element"`, `"incompatible_content"`, `"element_error"`, `"missing_paragraph_def"`).
 - A placeholder is emitted via `options.onError(error)` (defaulting to `defaultOnError`, which emits plain text when `parentAccepts === "plain"` and `<span class="yamd-error">…</span>` in HTML contexts).
 
----
-
 ## Standard Tag Suite (`@yamd/tags`)
 
 `registerDefaultTags(renderer, options?)` registers all standard zero-dependency tags exclusively through `renderer.define(...)`. Every symbol tag has an alphanumeric counterpart sharing the exact same `ElementDef`. Symbols such as `#`, `!`, and `?` are intentionally left unassigned for user-defined elements.
@@ -103,8 +101,6 @@ Math (`$`/`$$`) and syntax-highlighted code (`;;;`) have **no built-in default i
 | `$$` *(opt-in)* | `dmath` | `"plain"` | `"block"` | `adapter.render(s, { displayMode: true })` |
 
 `@yamd/tags/styles.css` ships an optional `.yamd`-scoped starter stylesheet (`packages/tags/yamd.default.css`).
-
----
 
 ## Open / Planned Spec Decisions
 

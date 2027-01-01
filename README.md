@@ -49,8 +49,6 @@ with one uniform bracket syntax—and never fight a backslash again.
 - **Loud, non-fatal errors.** Unknown tags, invalid nesting, and tag-level validation failures (like unsafe URLs or bad entities) never throw or silently swallow content; they record structured errors and render clean placeholders.
 - **Tiny, validated AST.** Just 5 render-only node types (`text`, `inline_literal`, `tag`, `block`, `literal_block`), validated at runtime with Zod.
 
----
-
 ## Using yamd as a Library
 
 ### 1. Basic Setup (Core Zero-Dependency Tags)
@@ -131,8 +129,6 @@ const state = EditorState.create({
   extensions: [yamdHighlighting],
 });
 ```
-
----
 
 ## Documentation
 

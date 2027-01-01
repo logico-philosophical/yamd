@@ -2,8 +2,6 @@
 
 This guide walks through writing documents in **yamd** and extending the renderer with your own tags.
 
----
-
 ## 1. Paragraphs & Line Breaks
 
 Write plain text normally. Separate paragraphs with one or more blank lines:
@@ -20,8 +18,6 @@ Single line breaks stay inside the same paragraph (just like Markdown and HTML).
 Line one[\]
 Line two
 ```
-
----
 
 ## 2. Tags: Inline Formatting
 
@@ -63,8 +59,6 @@ Every symbol tag has an alphanumeric alias that does the exact same thing—use 
 
 Minor HTML tags without symbols: `[p]`, `[u]`, `[s]`, `[sup]`, `[sub]`, `[hr]`, `[img]`.
 
----
-
 ## 3. Blocks (`[@...]`) vs. Inline (`[...]`)
 
 Any tag can be written in **inline** form (`[...]`) or **block** form (`[@...]`). They evaluate identically—pick whichever is cleaner to read.
@@ -89,8 +83,6 @@ Back outside the quote.
 ```
 
 > **Tabs vs. spaces:** Pick either spaces or tabs for indentation within a block—mixing tabs and spaces at the same indentation prefix is strictly rejected so indentation never silently shifts.
-
----
 
 ## 4. Zero Escaping & Literal Text
 
@@ -133,8 +125,6 @@ Need leading spaces, ASCII art, or exact blank lines? Add `|` to anchor each lin
   | *****
 ```
 
----
-
 ## 5. Level Escalation (`[<...>]`, `:::<`, `:::|<`)
 
 Need literal `[` and `]` inside a tag—or want to mix markup back into a literal block? Add `<` to raise the delimiter level:
@@ -163,8 +153,6 @@ With gutters (`:::|<`), you can even open nested indented blocks cleanly:
   | back to gutter text
 ```
 
----
-
 ## 6. Math (KaTeX)
 
 Use `[$...]` for inline math and `[$$...]` for display math:
@@ -176,8 +164,6 @@ Euler's identity is [$e^{i\pi} + 1 = 0].
 ```
 
 Because `\` is never an escape character in yamd, LaTeX commands like `\frac`, `\sqrt`, and `\pi` work verbatim with no double-backslashes.
-
----
 
 ## 7. Defining Your Own Tags
 

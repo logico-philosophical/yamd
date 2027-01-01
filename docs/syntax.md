@@ -7,8 +7,6 @@
 3. **Indentation is strict and prefix-based:** Spaces and tabs are strictly incompatible (`startsWith` exact prefix matching).
 4. **`EOL` is a separator, never trailing:** Line terminators (`\r\n`, `\n`, `\r`) separate lines within a block and remain unconsumed after a block's last line for the enclosing scope.
 
----
-
 ## Delimiters & Nesting Levels
 
 ### Opening & Closing Brackets
@@ -28,8 +26,6 @@ Right after `TAG_OPEN` (and optional `@`):
 - Zero-length tag names are valid (e.g., `[]`, `[ hello]`, `[.hello]`, `[@]`).
 - Mixed symbols do not combine into one name: `[!*hi]` parses as name `"!"` with body `"*hi"`.
 - After `TAG_NAME`, an optional single-character separator (`"."` or `" "`) is consumed. Extra dots or spaces stay in the body (`[foo..bar]` → body `".bar"`, `[foo  bar]` → body `" bar"`).
-
----
 
 ## Blocks (`[@...]`) vs. Tags (`[...]`)
 
@@ -51,8 +47,6 @@ An inline bracket construct `[name sep body]` (or `[<...>]`, …) that never fai
 - Inside `BracketItem`, each `EOL` + leading horizontal whitespace `ws` updates `lineIndent = ws` in place (restored on tag exit) and does **not** strip outer gutters.
 - Unclosed tags run cleanly to `EOF`.
 
----
-
 ## Indentation (`IndentedBody`)
 
 Used by indented `Block` headers and non-guttered `LiteralBlock` headers:
@@ -61,8 +55,6 @@ Used by indented `Block` headers and non-guttered `LiteralBlock` headers:
 - If no qualifying line exists, backtracks over leading blanks and returns empty, leaving the header `EOL` unconsumed.
 - Subsequent lines continue while they start with `bodyIndent`. Blank lines inside the body strip `bodyIndent` if compatible, drop shorter/incompatible prefixes before `EOL`, and preserve extra whitespace beyond `bodyIndent`.
 - Blank runs leading into a dedented or tab/space-incompatible line remain unconsumed for the enclosing scope.
-
----
 
 ## Literal Blocks (`:::`, `:::<`, `:::|`, `:::|<`, …)
 
@@ -81,8 +73,6 @@ Active only in `normal` mode. A `LiteralMarker` is `:::`, optional `|` (guttered
 - Inside nested `[@>]` blocks beneath a guttered block, `BLANK_LINE` recognizes guttered blanks (`<gutter>` / `<gutter> <ws>`).
 - Inside `:::|<`, wrapped inline tags (`  | [<**line1\nline2>]`) do **not** strip gutters on continuation lines.
 - Because `Tag` resets `bodyIndent` and `lineIndent` to `""`, a `:::` block opened inside a `Tag` inside `:::<` or `:::|<` anchors relative to column 0 (any indent `> ""` nests; column-0 lines do not).
-
----
 
 ## Inline Literals (`` `...` ``)
 

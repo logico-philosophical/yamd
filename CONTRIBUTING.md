@@ -32,8 +32,6 @@ Run from the repository root:
 
 Targeted workspace commands also work, e.g. `npm -w @yamd/parser test` or `npm -w @yamd/renderer test`.
 
----
-
 ## Type-Driven Development
 
 We practice **type-driven development** and want Rust-enum-level static exhaustiveness guarantees for every string literal union and tagged union:
@@ -49,18 +47,15 @@ We practice **type-driven development** and want Rust-enum-level static exhausti
 - **Use `assertNever(value)`** from `@yamd/utils` wherever you use `if` / `else if` / `switch` chains—**including inside Svelte templates** (`{#if ...}...{:else if ...}...{:else}{assertNever(x)}{/if}`). Never rely on an unchecked fallback `{:else}` branch for a finite union.
 - **Never assume runtime shapes:** `parse()` returns `unknown` and is always validated through Zod (`AstSchema`).
 
----
-
 ## General Code Style
 
 - **TypeScript 7 + `typescript-eslint` (`strict: true`, `exactOptionalPropertyTypes: true`, `verbatimModuleSyntax: true`, `noEmit: true`):** Packages share [tsconfig.base.json](./tsconfig.base.json). Type-checking runs on TypeScript 7.1.2 (`@typescript/native` via `npm:typescript@^7.1.2`, with `svelte-check --tsgo` and `@sveltejs/ts-content-mapper` for `@yamd/web`). `typescript@^6.0.3` is installed alongside it as `typescript` because `typescript-eslint` v8's `projectService` with `extraFileExtensions: [".svelte"]` still requires the TypeScript 6 JS compiler API for typed linting of `.svelte` files.
 - **Linting (`eslint.config.js`):** Uses ESLint 10 flat config with `tseslint.configs.strictTypeChecked`, `svelte.configs.recommended`, and global `extraFileExtensions: [".svelte"]` so strict typed rules run inside both `.ts` and `.svelte` files.
+- **Markdown docs:** Do not put horizontal rules (`---`) between sections in Markdown files.
 - **Nullish checks:** Use `== null` / `!= null` for nullish checks. Avoid `undefined` in code and JSDoc. Keep `===` / `!==` for `type`, string, numeric, and character checks.
 - **No unnecessary indirection:** Inline one-off helpers/rules at their call site; avoid cryptic abbreviations; keep code clean and mechanism-apparent.
 - **Safe dictionary lookups:** Use `Map` (as in `createRenderer`) or `Object.hasOwn(map, key)` when indexing user-provided tag names so prototype properties (`toString`, `constructor`, etc.) never collide.
 - **Never assume the AST shape:** `parse()` returns `unknown`. Always validate parser output with `AstSchema` from `@yamd/parser/ast` (Zod v4 `z.strictObject` + `z.discriminatedUnion` + native recursive `get children()`).
-
----
 
 ## Peggy Grammar Rules (`packages/parser/grammar.peggy`)
 
@@ -84,8 +79,6 @@ We practice **type-driven development** and want Rust-enum-level static exhausti
   - Put a concise comment above every rule explaining what it is and why it exists.
   - Reuse `EOF = !.` everywhere; keep lexing inside grammar rules rather than duplicating scanners in JS.
 
----
-
 ## Evaluator & Renderer Rules (`packages/renderer/` & `packages/tags/`)
 
 - **Strict separation of renderer and tags:** `@yamd/renderer` contains zero tag definitions and zero tag-specific dependencies (such as KaTeX). Its tag registry is private; new tags may ONLY be added via `renderer.define(name | names, def)`.
@@ -96,16 +89,12 @@ We practice **type-driven development** and want Rust-enum-level static exhausti
 - **DOM-independent rendering:** Keep rendering pure string-to-string so it runs identically in Node and the browser (e.g., `katex.renderToString()`).
 - **Non-fatal errors:** Never throw on unknown elements or `accepts`/`emits` mismatches; append structured entries to `errors[]` and emit `onError(error)`.
 
----
-
 ## Svelte Playground Rules (`apps/web/`)
 
 - Use Svelte 5 runes (`$state`, `$derived`, `$props`, `$bindable`, `$effect`) and `{#snippet}` recursion.
 - Use `class={{ active: cond }}` instead of deprecated `class:active={cond}` directives so Vite and `svelte-check` stay at 0 warnings.
 - Compile `grammar.peggy` at build/dev time via the Vite plugin in `apps/web/vite.config.ts` (`cache: false`, `output: "source"`, `format: "es"`) rather than shipping the Peggy compiler to the browser.
 - When rendering exact text inside `white-space: pre` containers (such as `AstBoxes.svelte`), avoid template indentation/newlines inside the container so displayed whitespace matches the AST verbatim.
-
----
 
 ## Change & Verification Checklist
 
