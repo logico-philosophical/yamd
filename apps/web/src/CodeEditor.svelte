@@ -112,6 +112,7 @@
         EditorState.languageData.of(() => [{ closeBrackets: { brackets: ["[", "(", "{"] } }]),
         indentUnit.of("  "),
         yamdHighlighting,
+        EditorView.lineWrapping,
         whitespaceCompartment.of(showWhitespace ? highlightWhitespace() : []),
         placeholder("Type yamd markup here..."),
         keymap.of([...closeBracketsKeymap, indentWithTab, ...defaultKeymap, ...historyKeymap]),
