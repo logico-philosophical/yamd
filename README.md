@@ -1,6 +1,24 @@
-# yamd
+<h1 align="center">yamd</h1>
+<p align="center">yet another markdown alternative</p>
+<p align="center">
+  <a href="./docs/guide.md">guide</a> ·
+  <a href="./docs/README.md">spec</a> ·
+  <a href="./CONTRIBUTING.md">contributing</a> ·
+  <a href="./LICENSE">MIT license</a>
+</p>
 
-**yamd** is a minimal, human-friendly, zero-escape-sequence plain-text markup language.
+> [!NOTE]
+> The **yamd** language is designed by the author, while 100% of the code in this repository is written by AI under the author's direction.
+
+One problem with Markdown is that it has all kinds of delimiters that conflict with each other, making it difficult to reliably apply complex formatting—so you fight backslash escapes and eventually just give up and embed raw HTML. To avoid this, **yamd** is built around just two ideas—uniform brackets and zero-escape literals:
+
+* **Brackets (`[...]` / `[@...]`)**: used for every kind of tag and block
+  * `[*italic text]` becomes `<i>italic text</i>` in HTML, much like `*italic text*` in Markdown
+  * `[**bold text]` becomes `<b>bold text</b>` in HTML, much like `**bold text**` in Markdown
+  * `[@>]` opens an indented or same-line block using the exact same syntax, and `[<...>]` lets you include literal brackets without escaping
+* **Backticks (`` `...` ``) & literal blocks (`:::` / `:::|`)**: used to keep plain text unformatted—`\` is never an escape character
+  * `` `[*italic text]` `` stays `[*italic text]` in HTML (not `<code>`)
+  * `:::` and `:::|` keep multi-line raw or guttered text verbatim
 
 ```text
 [=Hello, yamd]
@@ -120,3 +138,7 @@ npm test           # Run all parser, renderer, tag, and util tests
 npm run typecheck  # Typecheck all packages (TypeScript 7)
 npm run build      # Build the web playground
 ```
+
+## License
+
+[MIT](./LICENSE) © logico-philosophical
