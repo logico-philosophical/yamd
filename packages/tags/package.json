@@ -1,0 +1,26 @@
+{
+  "name": "@yamd/tags",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./styles.css": "./yamd.default.css"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@yamd/renderer": "*",
+    "@yamd/utils": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@yamd/parser": "*",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

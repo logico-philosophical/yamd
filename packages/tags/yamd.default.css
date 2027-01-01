@@ -1,0 +1,115 @@
+/* Starter stylesheet for rendered yamd HTML. Wrap rendered output in `.yamd`. */
+
+.yamd {
+  --yamd-border: #dcdfe4;
+  --yamd-surface-subtle: #f0f2f5;
+  --yamd-accent: #2563eb;
+  --yamd-error-bg: #fef2f2;
+  --yamd-error-text: #b91c1c;
+  --yamd-error-border: #fecaca;
+  --yamd-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  line-height: 1.6;
+}
+
+@media (prefers-color-scheme: dark) {
+  .yamd {
+    --yamd-border: #2a2f3a;
+    --yamd-surface-subtle: #1d212b;
+    --yamd-accent: #60a5fa;
+    --yamd-error-bg: #2a1414;
+    --yamd-error-text: #fca5a5;
+    --yamd-error-border: #7f1d1d;
+  }
+}
+
+.yamd h1,
+.yamd h2,
+.yamd h3,
+.yamd h4,
+.yamd h5,
+.yamd h6 {
+  margin: 0.9em 0 0.4em;
+  line-height: 1.25;
+}
+
+.yamd h1:first-child,
+.yamd h2:first-child,
+.yamd p:first-child,
+.yamd blockquote:first-child,
+.yamd pre:first-child,
+.yamd hr:first-child {
+  margin-top: 0;
+}
+
+.yamd p {
+  margin: 0.65em 0;
+}
+
+.yamd a {
+  color: var(--yamd-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.yamd blockquote {
+  margin: 0.75em 0;
+  padding: 0.35rem 0.85rem;
+  border-left: 3px solid var(--yamd-accent);
+  background: var(--yamd-surface-subtle);
+  border-radius: 0 4px 4px 0;
+}
+
+.yamd pre {
+  margin: 0.75em 0;
+  padding: 0.7rem 0.85rem;
+  border-radius: 6px;
+  background: var(--yamd-surface-subtle);
+  border: 1px solid var(--yamd-border);
+  overflow-x: auto;
+  font-family: var(--yamd-mono);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.yamd code {
+  font-family: var(--yamd-mono);
+}
+
+.yamd :not(pre) > code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  background: var(--yamd-surface-subtle);
+  border: 1px solid var(--yamd-border);
+  font-size: 0.86em;
+}
+
+.yamd hr {
+  border: 0;
+  border-top: 1px solid var(--yamd-border);
+  margin: 1rem 0;
+}
+
+.yamd img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.75em 0;
+  border-radius: 4px;
+}
+
+.yamd .katex-display {
+  margin: 0.85em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.yamd .yamd-error {
+  display: inline-block;
+  padding: 0.08rem 0.38rem;
+  border-radius: 4px;
+  background: var(--yamd-error-bg);
+  color: var(--yamd-error-text);
+  border: 1px solid var(--yamd-error-border);
+  font-family: var(--yamd-mono);
+  font-size: 0.8rem;
+}

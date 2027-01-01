@@ -1,0 +1,225 @@
+import { parse } from "@yamd/parser";
+import { createRenderer, escapeHtml, type Renderer } from "@yamd/renderer";
+import { describe, expect, it } from "vitest";
+import {
+  normalizeUrl,
+  registerDefaultTags,
+  registerHighlightTags,
+  registerMathTags,
+  type HighlightAdapter,
+  type MathAdapter,
+} from "./index.ts";
+
+const mockMath: MathAdapter = {
+  render: (tex, { displayMode }) =>
+    displayMode
+      ? `<div class="mock-math">${escapeHtml(tex)}</div>`
+      : `<span class="mock-math">${escapeHtml(tex)}</span>`,
+};
+
+const mockHighlight: HighlightAdapter = {
+  highlight: (code) => `<span class="tok">${escapeHtml(code)}</span>`,
+};
+
+const coreRenderer = registerDefaultTags(createRenderer());
+const fullRenderer = registerDefaultTags(createRenderer(), {
+  math: mockMath,
+  highlight: mockHighlight,
+});
+
+function renderSource(input: string, renderer: Renderer = coreRenderer) {
+  return renderer.render(parse(input));
+}
+
+function expectOk(input: string, expectedHtml: string, renderer: Renderer = coreRenderer): void {
+  const result = renderSource(input, renderer);
+  expect(result.errors).toEqual([]);
+  expect(result.html).toBe(expectedHtml);
+}
+
+describe("registerDefaultTags (core zero-dependency tags)", () => {
+  it("renders emphasis, HTML inline tags, inline code, smart quotes, br, and hr", () => {
+    expectOk("[*italic] [**bold] [***both]", "<p><i>italic</i> <b>bold</b> <b><i>both</i></b></p>");
+    expectOk(
+      "[u under] [s strike] x[sup 2] H[sub 2]O",
+      "<p><u>under</u> <s>strike</s> x<sup>2</sup> H<sub>2</sub>O</p>"
+    );
+    expectOk("[;a < b] [;[**x] = 1]", "<p><code>a &lt; b</code> <code><b>x</b> = 1</code></p>");
+    expectOk('["double] [\'single]', "<p>“double” ‘single’</p>");
+    expectOk("hello [\\]world [br]again", "<p>hello <br>world <br>again</p>");
+    expectOk("above\n[hr]\nbelow", "<p>above</p><hr><p>below</p>");
+  });
+
+  it("renders headings [=] through [======] without inner <p>", () => {
+    expectOk("[=Title]\nBody", "<h1>Title</h1><p>Body</p>");
+    expectOk("[==Sub [**title]]\n\nBody", "<h2>Sub <b>title</b></h2><p>Body</p>");
+    expectOk("[@===] Level 3", "<h3>Level 3</h3>");
+    expectOk("[======Deep]", "<h6>Deep</h6>");
+  });
+
+  it("renders valid HTML entities and rejects invalid ones", () => {
+    expectOk("[&nabla] [&#94] [&#x5E] [entity copy]", "<p>&nabla; &#94; &#x5E; &copy;</p>");
+
+    for (const bad of ["[&]", "[&bad;]", "[&a b]", "[&#0]", "[&#xD800]", "[&#x110000]", "[&<script>]"]) {
+      const res = renderSource(bad);
+      expect(res.errors, bad).toHaveLength(1);
+      expect(res.errors[0]?.type, bad).toBe("element_error");
+    }
+  });
+
+  it("matches every symbol tag with its alphanumeric counterpart", () => {
+    const pairs: readonly (readonly [string, string])[] = [
+      ["[*hi]", "[i hi]"],
+      ["[**hi]", "[b hi]"],
+      ["[***hi]", "[bi hi]"],
+      ["a[\\]b", "a[br]b"],
+      ["[>hi]", "[quote hi]"],
+      ["[=h1]", "[h1 h1]"],
+      ["[==h2]", "[h2 h2]"],
+      ["[===h3]", "[h3 h3]"],
+      ["[====h4]", "[h4 h4]"],
+      ["[=====h5]", "[h5 h5]"],
+      ["[======h6]", "[h6 h6]"],
+      ["[;x]", "[code x]"],
+      ["[;;x]", "[pre x]"],
+      ['["hi]', "[q hi]"],
+      ["['hi]", "[sq hi]"],
+      ["[&nabla]", "[entity nabla]"],
+      ["[~example.com]", "[link example.com]"],
+      ["[;;;a < b]", "[hl a < b]"],
+      ["[$x^2]", "[math x^2]"],
+      ["[$$x^2]", "[dmath x^2]"],
+    ];
+
+    for (const [sym, word] of pairs) {
+      const symRes = renderSource(sym, fullRenderer);
+      const wordRes = renderSource(word, fullRenderer);
+      expect(symRes.errors, sym).toEqual([]);
+      expect(wordRes.errors, word).toEqual([]);
+      expect(wordRes.html, `${sym} vs ${word}`).toBe(symRes.html);
+    }
+  });
+
+  it("leaves user-reserved symbols (#, !, ?) and unconfigured math/highlight unassigned", () => {
+    for (const input of ["[#tag]", "[!alert]", "[?note]", "[$x^2]", "[$$x^2]", "[;;;code]"]) {
+      const res = renderSource(input, coreRenderer);
+      expect(res.errors, input).toHaveLength(1);
+      expect(res.errors[0]?.type, input).toBe("unknown_element");
+    }
+  });
+});
+
+describe("OWASP-safe URL validation ([~]/[link] and [img])", () => {
+  it("accepts safe URLs, relative paths, fragments, mailto, and bare domains", () => {
+    expectOk(
+      "[~https://example.com/a?x=1&y=2]",
+      '<p><a href="https://example.com/a?x=1&amp;y=2" rel="noopener noreferrer">https://example.com/a?x=1&amp;y=2</a></p>'
+    );
+    expectOk(
+      "[~example.com/docs]",
+      '<p><a href="https://example.com/docs" rel="noopener noreferrer">https://example.com/docs</a></p>'
+    );
+    expectOk("[~/docs/guide]", '<p><a href="/docs/guide">/docs/guide</a></p>');
+    expectOk("[~ ./local]", '<p><a href="./local">./local</a></p>');
+    expectOk("[~ ../parent]", '<p><a href="../parent">../parent</a></p>');
+    expectOk("[~#section-1]", '<p><a href="#section-1">#section-1</a></p>');
+    expectOk(
+      "[~mailto:hi@example.com]",
+      '<p><a href="mailto:hi@example.com">mailto:hi@example.com</a></p>'
+    );
+    expectOk(
+      "[img https://example.com/pic.png]",
+      '<img src="https://example.com/pic.png" alt="">'
+    );
+    expectOk("[img /assets/logo.png]", '<img src="/assets/logo.png" alt="">');
+  });
+
+  it("rejects XSS schemes, protocol-relative, backslash bypasses, credentials, and control chars", () => {
+    const maliciousLinks = [
+      "[~javascript:alert(1)]",
+      "[~JaVaScRiPt:alert(1)]",
+      "[~data:text/html,<script>alert(1)</script>]",
+      "[~vbscript:msgbox(1)]",
+      "[~file:///etc/passwd]",
+      "[~//evil.com/phish]",
+      "[~/\\evil.com/phish]",
+      "[~https://user:pass@example.com]",
+      "[~not a url]",
+      "[~mailto:]",
+      "[~]",
+    ];
+
+    for (const input of maliciousLinks) {
+      const res = renderSource(input);
+      expect(res.errors, input).toHaveLength(1);
+      expect(res.errors[0]?.type, input).toBe("element_error");
+      expect(res.html, input).not.toContain("<a ");
+    }
+
+    const maliciousImages = [
+      "[img javascript:alert(1)]",
+      "[img data:image/svg+xml,<svg/onload=alert(1)>]",
+      "[img mailto:a@b.com]",
+      "[img #frag]",
+      "[img //evil.com/x.png]",
+    ];
+
+    for (const input of maliciousImages) {
+      const res = renderSource(input);
+      expect(res.errors, input).toHaveLength(1);
+      expect(res.errors[0]?.type, input).toBe("element_error");
+      expect(res.html, input).not.toContain("<img ");
+    }
+
+    expect(normalizeUrl("java\tscript:alert(1)", "link").type).toBe("error");
+    expect(normalizeUrl("https://example.com/\u0000", "link").type).toBe("error");
+  });
+});
+
+describe("dependency-injected math and syntax highlighting adapters", () => {
+  it("delegates math and highlight rendering to caller-supplied adapters", () => {
+    expectOk("[$a < b]", '<p><span class="mock-math">a &lt; b</span></p>', fullRenderer);
+    expectOk("[$$a < b]", '<div class="mock-math">a &lt; b</div>', fullRenderer);
+    expectOk(
+      "[@;;;] :::\n  const x = a < b;",
+      '<pre class="hl"><code><span class="tok">const x = a &lt; b;</span></code></pre>',
+      fullRenderer
+    );
+  });
+
+  it("converts thrown adapter errors into non-fatal element_error entries", () => {
+    const throwingRenderer = registerDefaultTags(createRenderer());
+    registerMathTags(throwingRenderer, {
+      render: () => {
+        throw new Error("Bad TeX");
+      },
+    });
+    registerHighlightTags(throwingRenderer, {
+      highlight: () => {
+        throw new Error("Highlighter failed");
+      },
+    });
+
+    const m = renderSource("[$bad]", throwingRenderer);
+    expect(m.errors).toEqual([
+      {
+        type: "element_error",
+        name: "$",
+        nodeType: "tag",
+        parentAccepts: "blocks",
+        message: "Bad TeX",
+      },
+    ]);
+
+    const h = renderSource("[;;;code]", throwingRenderer);
+    expect(h.errors).toEqual([
+      {
+        type: "element_error",
+        name: ";;;",
+        nodeType: "tag",
+        parentAccepts: "blocks",
+        message: "Highlighter failed",
+      },
+    ]);
+  });
+});

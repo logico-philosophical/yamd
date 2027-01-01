@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.turbo/
+/web/
+*.log
+.DS_Store
+Thumbs.db
