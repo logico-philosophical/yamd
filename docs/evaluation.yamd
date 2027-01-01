@@ -6,7 +6,7 @@ The pure evaluator/renderer engine lives in [;packages/renderer/render.ts], and 
 
 [===1. Zero Built-in Elements & Public Registration API]
 
-The renderer starts empty ([;createRenderer()]) with a private internal tag registry. Every element — standard and custom alike — is added [**exclusively] through the renderer's public [; .define(name | names, def)] API:
+The renderer starts empty ([;createRenderer()]) with a private internal tag registry. Every element — standard and custom alike — is added [**exclusively] through the renderer's public [;.define(name | names, def)] API:
 
 [@;;;] :::
   type Renderer = {

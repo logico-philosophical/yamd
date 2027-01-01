@@ -513,7 +513,7 @@ PositionalSlotBlock
   open:TAG_OPEN
   "@"
   pluses:$"+"+
-  ("." / " ")?
+  " "?
   &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
   close:TAG_CLOSE?
   &{ popMode(); return true; }
@@ -549,7 +549,7 @@ NamedSlotBlock
   open:TAG_OPEN
   "@:"
   name:$[a-zA-Z0-9_-]+
-  ("." / " ")?
+  " "?
   &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
   close:TAG_CLOSE?
   &{ popMode(); return true; }
@@ -578,7 +578,7 @@ NamedSlotBlock
   }
 
 // `@`-prefixed block header with an empty closed bracket body (e.g. `[@>]`,
-// `[<@>.>]`, `[@]`). Consumes either an IndentedBody after EOL (leaving the
+// `[<@> >]`, `[@]`). Consumes either an IndentedBody after EOL (leaving the
 // header EOL unconsumed if no valid body line follows) or an optional single
 // space separator plus the rest of the current line (where a following
 // `:::` / `:::|` nests naturally as a LiteralBlock). Falls back cleanly to Tag
@@ -587,7 +587,7 @@ Block
   = open:TAG_OPEN
   "@"
   name:TAG_NAME
-  ("." / " ")?
+  " "?
   &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
   close:TAG_CLOSE?
   &{ popMode(); return true; }
@@ -658,7 +658,7 @@ Tag
   = open:TAG_OPEN
   "@"?
   name:TAG_NAME
-  ("." / " ")?
+  " "?
   &{
     pushBodyIndent("");
     pushLineIndent("");

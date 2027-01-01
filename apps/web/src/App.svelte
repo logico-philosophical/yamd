@@ -45,7 +45,7 @@ Smart ["quoted <text>], ['single], [&nabla], [~example.com], raw \`a < b\`, and 
   // syntax highlighted via injected HighlightAdapter
 
 :::|<
-  | [<@>.>]
+  | [<@> >]
   |   nested inside gutter
   |
   |   still nested

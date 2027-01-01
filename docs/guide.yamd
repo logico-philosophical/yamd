@@ -29,9 +29,9 @@ Wrap text with [;`[name content]`]:
 [===Separators]
 
 [@ul]
-  [+] [**Symbol tags] ([;*], [;**], [; ;], [;=], [;>], [;"], [;$], …) do not need a space before text, though a single optional space or dot is consumed if you add one: [;`[**hello]`], [;`[** hello]`], and [;`[**.hello]`] all produce bold ["hello].
-  [+] [**Word tags] ([;u], [;s], [;sup], [;code], [;h1], …) take a space or dot before their content: [;`[u hello]`] or [;`[u.hello]`].
-  [+] Extra spaces or dots stay in the content ([;`[**  hello]`] keeps one leading space).
+  [+] [**Symbol tags] ([;*], [;**], [; ;], [;=], [;>], [;"], [;$], …) do not need a space before text, though a single optional space is consumed if you add one: [;`[**hello]`] and [;`[** hello]`] both produce bold ["hello].
+  [+] [**Word tags] ([;u], [;s], [;sup], [;code], [;h1], …) take a single space before their content: [;`[u hello]`].
+  [+] Extra spaces and leading punctuation stay verbatim in the content ([;`[**  hello]`] keeps one leading space; [;`[;.yamd]`] keeps the leading dot).
 
 [===Symbol & Word Counterparts]
 
@@ -182,7 +182,7 @@ With gutters ([;:::|<]), you can even open nested indented blocks cleanly:
 
 [@;;] :::
   :::|<
-    | [<@>.>]
+    | [<@> >]
     |   Nested quote inside a guttered literal block
     | back to gutter text
 

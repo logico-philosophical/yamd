@@ -182,7 +182,7 @@ describe("pure-syntax inline_literal and literal_block", () => {
   });
 
   it("forwards root blocks mode through :::|< when escaping out with a block element", () => {
-    expectOk(":::|<\n  | [<@>.>]\n  |   nested\n  | back", "<blockquote><p>nested</p></blockquote><p>\nback</p>");
+    expectOk(":::|<\n  | [<@> >]\n  |   nested\n  | back", "<blockquote><p>nested</p></blockquote><p>\nback</p>");
   });
 
   it("supports styled and highlighted code blocks via ;; and ;;;", () => {
@@ -459,7 +459,7 @@ describe("non-fatal error reporting & placeholders", () => {
   });
 
   it("reports block escaping out of :::|< inside an inline parent", () => {
-    const result = renderSource("[@;;] :::|<\n  | [<@>.>]\n  |   nested");
+    const result = renderSource("[@;;] :::|<\n  | [<@> >]\n  |   nested");
     expect(result.errors).toEqual([
       { type: "incompatible_content", name: ">", nodeType: "block", parentAccepts: "inline", emits: "block" },
     ]);

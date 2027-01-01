@@ -17,7 +17,7 @@ This document defines the [**entire public API] of the [;yamd] package ([;packag
   [++] [**Import specifier] [+] [**Purpose]
   [++] [;yamd] [+] Core parser, Zod AST schemas, zero-built-in renderer, standard tag registrars, and URL normalizer.
   [++] [;yamd/codemirror] [+] CodeMirror 6 language & syntax highlighting extension ([;yamdHighlighting]).
-  [++] [;yamd/styles.css] [+] Optional [; .yamd]-scoped starter stylesheet and [;--yamd-*] theming custom properties.
+  [++] [;yamd/styles.css] [+] Optional [;.yamd]-scoped starter stylesheet and [;--yamd-*] theming custom properties.
 
 No other subpath imports are supported.
 
@@ -178,11 +178,11 @@ Requires optional peer dependencies [;@codemirror/language], [;@codemirror/state
 
 [==3. Starter Stylesheet (yamd/styles.css)]
 
-Optional stylesheet scoped strictly under [; .yamd] so it never leaks into surrounding app styles.
+Optional stylesheet scoped strictly under [;.yamd] so it never leaks into surrounding app styles.
 
 [@ul]
-  [+] Container scope class: [; .yamd]
-  [+] Error placeholder class: [; .yamd-error]
+  [+] Container scope class: [;.yamd]
+  [+] Error placeholder class: [;.yamd-error]
   [+] Theme custom properties: [;--yamd-border], [;--yamd-surface-subtle], [;--yamd-accent], [;--yamd-error-bg], [;--yamd-error-text], [;--yamd-error-border], [;--yamd-mono]
 
 [==SemVer Stability Policy]
@@ -200,7 +200,7 @@ Following Semantic Versioning 2.0.0 ([~https://semver.org/]):
   [+] Narrowing accepted argument types or widening return types incompatibly.
   [+] Changing AST node shapes, discriminant keys ([;type]), or [;`RenderError["type"]`] variants.
   [+] Changing markup parsing or evaluation semantics for previously valid documents (except fixing documented spec bugs).
-  [+] Removing or renaming [; .yamd], [; .yamd-error], or documented [;--yamd-*] custom properties.
+  [+] Removing or renaming [;.yamd], [;.yamd-error], or documented [;--yamd-*] custom properties.
 
 [===Considered Non-Breaking]
 
@@ -208,7 +208,7 @@ Following Semantic Versioning 2.0.0 ([~https://semver.org/]):
   [+] Adding new optional options, subpath exports, or helper functions.
   [+] Adding new standard tags in [;registerDefaultTags] (without claiming user-reserved symbols [;#], [;!], [;?]).
   [+] Refining human-readable wording inside [;defaultOnError(...)] or [;element_error.message] (match on [;error.type], not message strings).
-  [+] Visual polish to [;yamd/styles.css] that preserves [; .yamd] scoping and [;--yamd-*] hooks.
+  [+] Visual polish to [;yamd/styles.css] that preserves [;.yamd] scoping and [;--yamd-*] hooks.
 
 [===Explicitly Non-Public (Not Covered by SemVer)]
 

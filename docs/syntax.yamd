@@ -24,13 +24,13 @@ Right after [;TAG_OPEN] (and optional [;@]):
   [+] One or more repetitions of a single whitelisted symbol character: [;>], [;!], [;$], [;%], [;^], [;&], [;*], [;=], [;~], [;?], [;/], [;#], [;_], [;-], [; ;], [;"], [;'], [;\]. ([;+] is reserved for positional slots and [;:] is reserved for named slots.)
   [+] Or zero or more ASCII alphanumerics ([;`[a-zA-Z0-9]*`]).
 
-Zero-length tag names are valid ([;`[]`], [;`[ hello]`], [;`[.hello]`], [;`[@]`]). Mixed symbols do not combine ([;`[!*hi]`] parses as name [;"!"] with body [;"*hi"]). After [;TAG_NAME], an optional single-character separator ([;"."] or [;" "]) is consumed; extra dots or spaces stay in the body.
+Zero-length tag names are valid ([;`[]`], [;`[ hello]`], [;`[@]`]). Mixed symbols do not combine ([;`[!*hi]`] parses as name [;"!"] with body [;"*hi"]). After [;TAG_NAME], an optional single ASCII space ([;" "]) is consumed as a separator; extra spaces and all other characters (including [;.]) stay in the body.
 
 [==Blocks vs. Tags]
 
 [===Block]
 
-A [;Block] starts with a closed, empty [;@]-prefixed header ([;`[@>]`], [;`[<@>.>]`], [;`[@]`], [;`[@;;]`], [;`[@foo]`]).
+A [;Block] starts with a closed, empty [;@]-prefixed header ([;`[@>]`], [;`[<@> >]`], [;`[@]`], [;`[@;;]`], [;`[@foo]`]).
 
 [@ul]
   [+] After closing the header, the block enters [;normal] mode at the header's [;level] with [;inBracket: false].
