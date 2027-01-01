@@ -1,6 +1,7 @@
 <h1 align="center">yamd</h1>
 <p align="center">yet another markdown alternative</p>
 <p align="center">
+  <a href="https://logico-philosophical.github.io/yamd/">demo</a> ·
   <a href="./docs/guide.md">guide</a> ·
   <a href="./docs/README.md">spec</a> ·
   <a href="./CONTRIBUTING.md">contributing</a> ·

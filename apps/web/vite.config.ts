@@ -19,6 +19,7 @@ function peggyPlugin(): Plugin {
 }
 
 export default defineConfig({
+  base: "./",
   plugins: [peggyPlugin(), svelte()],
   server: {
     fs: {
