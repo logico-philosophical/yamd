@@ -2,9 +2,9 @@
 <p align="center">yet another markdown alternative</p>
 <p align="center">
   <a href="https://logico-philosophical.github.io/yamd/">demo</a> ·
-  <a href="./docs/guide.md">guide</a> ·
-  <a href="./docs/api.md">api</a> ·
-  <a href="./docs/README.md">spec</a> ·
+  <a href="https://logico-philosophical.github.io/yamd/docs/guide.html">guide</a> ·
+  <a href="https://logico-philosophical.github.io/yamd/docs/api.html">api</a> ·
+  <a href="https://logico-philosophical.github.io/yamd/docs/">docs</a> ·
   <a href="./CONTRIBUTING.md">contributing</a> ·
   <a href="./LICENSE">MIT license</a>
 </p>
@@ -115,7 +115,7 @@ const renderer = registerDefaultTags(createRenderer()).define(["!", "note"], {
 import "yamd/styles.css";
 ```
 
-Wrap rendered HTML in `<div class="yamd">...</div>` so default styles for headings, paragraphs, links, blockquotes, code blocks, images, `<hr>`, and `.yamd-error` apply without leaking into the rest of your app. Override any `--yamd-*` custom property on `.yamd` to theme it (see [docs/api.md](./docs/api.md#3-starter-stylesheet-yamdstylescss)).
+Wrap rendered HTML in `<div class="yamd">...</div>` so default styles for headings, paragraphs, links, blockquotes, code blocks, lists, tables, images, `<hr>`, and `.yamd-error` apply without leaking into the rest of your app. Override any `--yamd-*` custom property on `.yamd` to theme it (see [API Reference](https://logico-philosophical.github.io/yamd/docs/api.html)).
 
 ### 5. CodeMirror 6 Syntax Highlighting (`yamd/codemirror`)
 
@@ -133,9 +133,11 @@ const state = EditorState.create({
 
 ## Documentation
 
-- [User Guide](./docs/guide.md) — Learn how to write yamd and define custom tags.
-- [Public API & SemVer Contract](./docs/api.md) — Complete API surface (`yamd`, `yamd/codemirror`, `yamd/styles.css`) and stability guarantees.
-- [Language Specification](./docs/README.md) — Detailed syntax, AST, and evaluation specs.
+The documentation is dogfooded in yamd itself ([`docs/*.yamd`](./docs/)) and published live on GitHub Pages:
+
+- [User Guide](https://logico-philosophical.github.io/yamd/docs/guide.html) ([source](./docs/guide.yamd)) — Learn how to write yamd and define custom tags.
+- [Public API & SemVer Contract](https://logico-philosophical.github.io/yamd/docs/api.html) ([source](./docs/api.yamd)) — Complete API surface (`yamd`, `yamd/codemirror`, `yamd/styles.css`) and stability guarantees.
+- [Language Specification](https://logico-philosophical.github.io/yamd/docs/) ([`docs/`](./docs/)) — Detailed syntax, AST, and evaluation specs.
 - [Changelog](./CHANGELOG.md) — Release history and `0.4.0 → 0.5.0` migration notes.
 - [Contributing Guide](./CONTRIBUTING.md) — Repo layout, coding conventions, and development workflow.
 
@@ -149,6 +151,7 @@ This repo is a Turborepo monorepo:
 - `packages/tags` (`@yamd/tags`) — Internal zero-dependency standard tag suite, DI adapter types, and starter CSS
 - `packages/utils` (`@yamd/utils`) — Internal exhaustive union matching (`matchString`, `matchObject`, `assertNever`)
 - `apps/web` (`@yamd/web`) — Interactive Svelte + CodeMirror playground
+- `docs` (`@yamd/docs`) — Documentation written in `.yamd` and compiled by `yamd` itself
 
 ```bash
 npm install

@@ -2,7 +2,7 @@
 
 All notable changes to **yamd** will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) based on the public API documented in [docs/api.md](./docs/api.md).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) based on the public API documented in [docs/api.yamd](./docs/api.yamd).
 
 ## [Unreleased] (`0.5.0-alpha.0`)
 
@@ -18,7 +18,7 @@ Complete ground-up redesign of **yamd** as a portable, zero-escape-sequence mark
 - **Library-agnostic DI adapters:** `registerMathTags` (`MathAdapter`) and `registerHighlightTags` (`HighlightAdapter`) with no bundled math or syntax-highlighting dependencies.
 - **CodeMirror 6 subpath (`yamd/codemirror`):** Stateful `yamdHighlighting` extension with optional peer dependencies.
 - **Scoped starter stylesheet (`yamd/styles.css`):** `.yamd`-scoped CSS with `--yamd-*` custom properties.
-- **Public API & SemVer spec:** Documented in [docs/api.md](./docs/api.md).
+- **Public API & SemVer spec:** Documented in [docs/api.yamd](./docs/api.yamd).
 
 ### Breaking Changes from `0.4.0`
 - **ESM-only (`"type": "module"`):** Dropped CommonJS `require()` build, Webpack UMD bundle, and Node < 20.19 support.

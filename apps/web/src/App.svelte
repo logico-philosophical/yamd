@@ -154,6 +154,7 @@ Inline math: [$ax^2 + bx + c = 0].
       <span class="subtitle">Playground</span>
     </div>
     <div class="controls">
+      <a class="docs-link" href="./docs/">Docs</a>
       <select aria-label="Load sample" onchange={loadPreset}>
         {#each Object.keys(PRESETS) as name (name)}
           <option value={name}>{name}</option>
@@ -325,7 +326,8 @@ Inline math: [$ax^2 + bx + c = 0].
   }
 
   select,
-  button {
+  button,
+  .docs-link {
     font-family: var(--sans);
     font-size: 0.82rem;
     color: var(--text);
@@ -334,10 +336,12 @@ Inline math: [$ax^2 + bx + c = 0].
     border-radius: 6px;
     padding: 0.35rem 0.65rem;
     cursor: pointer;
+    text-decoration: none;
   }
 
   select:focus-visible,
-  button:focus-visible {
+  button:focus-visible,
+  .docs-link:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
   }

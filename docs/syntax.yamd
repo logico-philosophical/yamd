@@ -1,0 +1,85 @@
+[=Syntax Specification]
+
+[==Core Principles]
+
+[@ol]
+  [+] [**Zero backslash escaping:] [;\] never escapes [;`[`], [;`]`], [;`` ` ``], [;:], or itself. Everywhere outside a tag-name position (immediately after [;`[`] or [;`[@`]), [;\] is literal plain text.
+  [+] [**No syntax errors on malformed markup:] Unclosed tags, unclosed inline literals, unmatched [;`]`], and malformed headers never backtrack with errors; they degrade cleanly to plain text or close at [;EOF].
+  [+] [**Indentation is strict and prefix-based:] Spaces and tabs are strictly incompatible ([;startsWith] exact prefix matching).
+  [+] [**EOL is a separator, never trailing:] Line terminators ([;\r\n], [;\n], [;\r]) separate lines within a block and remain unconsumed after a block's last line for the enclosing scope.
+
+[==Delimiters & Nesting Levels]
+
+[===Opening & Closing Brackets]
+
+[@ul]
+  [+] An active opener [;TAG_OPEN] is [;`[`] followed by zero or more [;<] characters ([;`[`], [;`[<`], [;`[<<`], …). Its [**level] is the count of [;<] characters ([;open.length - 1]), active in any non-[;raw] mode whenever [;level >= mode.level].
+  [+] A matching closer [;TAG_CLOSE] is [;>] repeated [;mode.level] times followed by [;`]`] ([;`]`], [;`>]`], [;`>>]`], …), active only in [;normal] mode when [;inBracket === true], checked in O(1) via prefix inspection.
+
+[===Tag Names & Separators]
+
+Right after [;TAG_OPEN] (and optional [;@]):
+
+[@ol]
+  [+] One or more repetitions of a single whitelisted symbol character: [;>], [;!], [;$], [;%], [;^], [;&], [;*], [;=], [;~], [;?], [;/], [;#], [;_], [;-], [; ;], [;"], [;'], [;\]. ([;+] is reserved for positional slots and [;:] is reserved for named slots.)
+  [+] Or zero or more ASCII alphanumerics ([;`[a-zA-Z0-9]*`]).
+
+Zero-length tag names are valid ([;`[]`], [;`[ hello]`], [;`[.hello]`], [;`[@]`]). Mixed symbols do not combine ([;`[!*hi]`] parses as name [;"!"] with body [;"*hi"]). After [;TAG_NAME], an optional single-character separator ([;"."] or [;" "]) is consumed; extra dots or spaces stay in the body.
+
+[==Blocks vs. Tags]
+
+[===Block]
+
+A [;Block] starts with a closed, empty [;@]-prefixed header ([;`[@>]`], [;`[<@>.>]`], [;`[@]`], [;`[@;;]`], [;`[@foo]`]).
+
+[@ul]
+  [+] After closing the header, the block enters [;normal] mode at the header's [;level] with [;inBracket: false].
+  [+] [**Indented form:] If only horizontal whitespace precedes [;EOL] / [;EOF], attempts [;IndentedBody] after [;EOL] using the header line's [;lineIndent]. Leaves the header [;EOL] unconsumed if no valid body line follows.
+  [+] [**Same-line form:] Otherwise consumes an optional single [;" "] separator followed by [;LineContent] (the rest of the current logical line).
+  [+] If an [;@]-prefixed header does not close immediately (e.g. [;`[@>hello]`], [;`[<@>]`]), it falls back to [;Tag], which strips [;@] and parses as an inline [;tag].
+
+[===Tag]
+
+An inline bracket construct [;`[name sep body]`] (or [;`[<...>]`], …) that never fails once opened. Resets both [;bodyIndent] and [;lineIndent] to [;""] on entry and restores both on exit, so line 1 inside a [;Tag] behaves identically to wrapped lines inside [;BracketItem]. Unclosed tags run cleanly to [;EOF].
+
+[==Indentation]
+
+Used by indented [;Block] headers, slot blocks, and non-guttered [;LiteralBlock] headers:
+
+[@ul]
+  [+] Collects zero or more leading [;BLANK_LINE]s and anchors [;bodyIndent] to the first non-blank line whose full indent ([;prefix + ws]) [**strictly extends] [;pendingHeaderIndent].
+  [+] If no qualifying line exists, backtracks over leading blanks and returns empty, leaving the header [;EOL] unconsumed.
+  [+] Subsequent lines continue while they start with [;bodyIndent]. Blank runs leading into a dedented or tab/space-incompatible line remain unconsumed for the enclosing scope.
+
+[==Literal Blocks]
+
+Active only in [;normal] mode. A [;LiteralMarker] is [;:::], optional [;|] (guttered), zero or more [;<], optional horizontal whitespace, followed by [;EOL / EOF].
+
+[@ul]
+  [+] [**Bare [;:::] / [;:::|] (0 [;<]):] Enters [;raw] mode — all markup is disabled until dedent.
+  [+] [**Escaped [;:::<] / [;:::|<] (1+ [;<]):] Enters [;literal] mode with [;level = Math.max(mode.level, marker.level)]. Only [;TAG_OPEN] at or above [;level] is active; backticks and standalone [;:::] are disabled.
+  [+] [**Guttered bodies ([;:::|] / [;:::|<]):] First line matches [;bodyIndent] + optional [;ws] starting with [;pendingHeaderIndent] ([;>=], not strictly [;>]), followed by [;"| "] or bare [;"|"] at [;EOL/EOF], anchoring [;bodyIndent] to [;beforePipe + "| "].
+
+[==Named & Positional Slots]
+
+Active inside any [;Tag], [;Block], [;NamedSlotBlock], or [;PositionalSlotBlock] (paused at [;Document] root and directly inside [;LiteralBlock] so internal slot tokens never leak into the AST). All four forms reuse [;TAG_OPEN] / [;TAG_CLOSE], so level escalation ([;`[<+>]`], [;`[<@:before>]`]) works automatically.
+
+[===Forms]
+
+[@ul]
+  [+] [**Named slot prefix ([;`[:name]`], [;`[:]`]):] 0D leaf prefix consuming content up to the next slot marker of any kind or end of scope. Drops an optional single space after [;`]`]. Empty [;`[:]`] exits an active named prefix back to the default slot.
+  [+] [**Named slot block ([;`[@:name]`]):] Scoped block (requiring non-empty [;`[a-zA-Z0-9_-]+`] name) consuming an indented or same-line body resolved in its own isolated scope (enabling multi-dimensional named slots such as [;`[@:before]`] / [;`[@:after]`]).
+  [+] [**Positional slot prefix ([;`[+]`], [;`[++]`], …):] Flat prefix at dimension [$d = \text{count}(\text{"+"}) \ge 1]. Drops an optional single space after [;`]`]. Trailing markers always create an empty slot entry.
+  [+] [**Positional slot block ([;`[@+]`], [;`[@++]`], …):] Scoped block at dimension [$d = \text{count}(\text{"+"}) \ge 1] consuming an indented or same-line body resolved in its own isolated scope.
+
+[===Resolution (Total, Zero Parse Errors)]
+
+Each scope resolves in two passes directly inside the parser:
+
+[@ol]
+  [+] [**Named slot hoisting:] Every [;`[:name]`] and [;`[@:name]`] is hoisted into [;`named[name]`] ([;`Slot[]`], preserving order and duplicates losslessly) from anywhere in the scope, inserting a boundary so positional prefixes before a named slot never glue onto content after it.
+  [+] [**Top-down positional partitioning ([$d = D_{\max} \to 1]):] [;`[+]`] prefixes and [;`[@+]`] blocks mix freely at the same dimension. Leading whitespace before the first marker is dropped; any non-whitespace content before the first marker or after a closed block starts an implicit item. Lower-dimensional block entries are promoted to uniform depth [$d - 1].
+
+[==Inline Literals]
+
+Active only in [;normal] mode. Opens with a contiguous run of [$N] backticks and consumes everything verbatim until an exact-length run of [$N] backticks or [;EOF]. When closed, [;value.length >= 3], both outer characters are ASCII spaces, and [;value] contains at least one non-space character, one space is trimmed from each end (so [;``` `` ` `` ```] yields [;`` ` ``]).

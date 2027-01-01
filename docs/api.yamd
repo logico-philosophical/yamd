@@ -1,0 +1,218 @@
+[=Public API Reference & SemVer Contract]
+
+This document defines the [**entire public API] of the [;yamd] package ([;packages/yamd]). Semantic Versioning (SemVer) guarantees apply [**only] to the entry points, symbols, types, and CSS hooks documented here.
+
+[==Runtime & Module Format]
+
+[@ul]
+  [+] [**Module format:] Pure ESM ([;"type": "module"]).
+  [+] [**Portability (runs anywhere):] Zero [;node:*] imports, zero DOM globals, and zero runtime [;peggy] compiler dependency. The parser is pre-compiled at build time and runs identically in [**Node.js (≥ 20.19.0)], [**browsers], [**Deno], [**Bun], [**Cloudflare Workers], and other WinterCG / ES2023 JavaScript runtimes.
+  [+] [**Runtime dependencies:] [;zod] ([;^4.6.7]).
+  [+] [**Optional peer dependencies (only for [;yamd/codemirror]):] [;@codemirror/language] ([;^6.0.0]), [;@codemirror/state] ([;^6.0.0]), [;@lezer/highlight] ([;^1.0.0]).
+
+[==Entry Points]
+
+[@table]
+  [:caption] Supported package import specifiers
+  [++] [**Import specifier] [+] [**Purpose]
+  [++] [;yamd] [+] Core parser, Zod AST schemas, zero-built-in renderer, standard tag registrars, and URL normalizer.
+  [++] [;yamd/codemirror] [+] CodeMirror 6 language & syntax highlighting extension ([;yamdHighlighting]).
+  [++] [;yamd/styles.css] [+] Optional [; .yamd]-scoped starter stylesheet and [;--yamd-*] theming custom properties.
+
+No other subpath imports are supported.
+
+[==1. Main Entry (yamd)]
+
+[===Parser & AST Validation]
+
+[;parse(input: string): Ast] — Parses yamd source text into a validated AST ([;`AstNode[]`]). Total over all strings (never throws on unclosed tags, backticks, or slot markers); validates output against [;AstSchema] before returning.
+
+[**Zod Schemas:] [;TextNodeSchema], [;InlineLiteralNodeSchema], [;LeafSlotBodySchema], [;ListSlotBodySchema], [;SlotBodySchema], [;SlotSchema], [;TagNodeSchema], [;BlockNodeSchema], [;LiteralBlockNodeSchema], [;AstNodeSchema], [;AstSchema].
+
+[@;;;] :::
+  type TextNode = { type: "text"; value: string };
+  type InlineLiteralNode = { type: "inline_literal"; value: string };
+  type LeafSlotBody = { type: "leaf"; children: AstNode[] };
+  type ListSlotBody = { type: "list"; dimension: number; items: Slot[] };
+  type SlotBody = LeafSlotBody | ListSlotBody;
+  type Slot = { named: Record<string, Slot[]>; body: SlotBody };
+  type TagNode = { type: "tag"; name: string; named: Record<string, Slot[]>; body: SlotBody };
+  type BlockNode = { type: "block"; name: string; named: Record<string, Slot[]>; body: SlotBody };
+  type LiteralBlockNode = { type: "literal_block"; children: AstNode[] };
+  type AstNode = TextNode | InlineLiteralNode | TagNode | BlockNode | LiteralBlockNode;
+  type Ast = AstNode[];
+
+[===Renderer Engine]
+
+The renderer starts with [**zero built-in elements]. Every tag — including [;"p"] for automatic paragraphs — must be registered through [;renderer.define(...)].
+
+[;createRenderer(options?: RendererOptions): Renderer] creates a new renderer instance with a private tag registry.
+
+[@;;;] :::
+  type Accepts = "plain" | "inline" | "blocks";
+  type Emits = "plain" | "inline" | "block";
+  type SlotCardinality = "optional" | "required" | "many";
+
+  type SlotSpec = {
+    accepts: Accepts;
+    dimension?: number;
+    cardinality?: SlotCardinality;
+  };
+
+  type EvaluatedSlotBody =
+    | { readonly type: "leaf"; readonly value: string }
+    | { readonly type: "list"; readonly dimension: number; readonly items: readonly EvaluatedSlot[] };
+
+  type EvaluatedSlot = {
+    readonly named: Readonly<Record<string, readonly EvaluatedSlot[]>>;
+    readonly body: EvaluatedSlotBody;
+  };
+
+  type EvaluatedNamedSlots = Partial<Readonly<Record<string, readonly EvaluatedSlot[]>>>;
+
+  type ElementRenderOk = { readonly type: "ok"; readonly value: string };
+  type ElementRenderError = { readonly type: "error"; readonly message: string };
+  type ElementRenderResult = ElementRenderOk | ElementRenderError;
+
+  type LeafElementDef = {
+    type: "leaf";
+    accepts: Accepts;
+    emits: Emits;
+    slots?: Readonly<Record<string, SlotSpec>>;
+    render: (content: string, slots: EvaluatedNamedSlots) => ElementRenderResult;
+  };
+
+  type ListElementDef = {
+    type: "list";
+    accepts: Accepts;
+    emits: Emits;
+    slots?: Readonly<Record<string, SlotSpec>>;
+    render: (input: { items: readonly string[]; slots: EvaluatedNamedSlots }) => ElementRenderResult;
+  };
+
+  type GridElementDef = {
+    type: "grid";
+    accepts: Accepts;
+    emits: Emits;
+    slots?: Readonly<Record<string, SlotSpec>>;
+    render: (input: {
+      rows: readonly (readonly string[])[];
+      slots: EvaluatedNamedSlots;
+    }) => ElementRenderResult;
+  };
+
+  type StructuredElementDef = {
+    type: "structured";
+    accepts: Accepts;
+    dimension: number;
+    emits: Emits;
+    slots?: Readonly<Record<string, SlotSpec>>;
+    render: (input: {
+      body: EvaluatedSlotBody;
+      slots: EvaluatedNamedSlots;
+    }) => ElementRenderResult;
+  };
+
+  type ElementDef = LeafElementDef | ListElementDef | GridElementDef | StructuredElementDef;
+
+  type RenderError =
+    | { type: "unknown_element"; name: string; nodeType: "tag" | "block"; parentAccepts: Accepts }
+    | { type: "incompatible_content"; name: string; nodeType: "tag" | "block"; parentAccepts: Accepts; emits: Emits }
+    | { type: "unknown_slot"; name: string; slotName: string; nodeType: "tag" | "block"; parentAccepts: Accepts }
+    | { type: "missing_slot"; name: string; slotName: string; nodeType: "tag" | "block"; parentAccepts: Accepts }
+    | { type: "too_many_slots"; name: string; slotName: string; count: number; nodeType: "tag" | "block"; parentAccepts: Accepts }
+    | { type: "invalid_dimension"; name: string; slotName: string; expected: number; actual: number; nodeType: "tag" | "block"; parentAccepts: Accepts }
+    | { type: "element_error"; name: string; nodeType: "tag" | "block"; parentAccepts: Accepts; message: string }
+    | { type: "missing_paragraph_def" };
+
+  type RendererOptions = { onError?: (error: RenderError) => string };
+  type RenderResult = { html: string; errors: RenderError[] };
+
+  type Renderer = {
+    define: (name: string | readonly string[], def: ElementDef) => Renderer;
+    has: (name: string) => boolean;
+    render: (nodes: readonly AstNode[]) => RenderResult;
+  };
+
+Helper functions exported by [;yamd]:
+
+[@ul]
+  [+] [;renderOk(value: string): ElementRenderOk] — Constructs a successful [;ElementRenderResult].
+  [+] [;renderError(message: string): ElementRenderError] — Constructs a non-fatal tag-level error result recorded as [;element_error].
+  [+] [;defaultOnError(error: RenderError): string] — Default placeholder formatter (plain text when [;parentAccepts === "plain"], [;<span class="yamd-error">…</span>] otherwise).
+  [+] [;escapeHtml(text: string): string] — Escapes [;&], [;<], [;>], [;"], and [;'] for safe HTML text and attribute interpolation.
+
+[===Standard Tag Suite & Dependency-Injected Adapters]
+
+[@;;;] :::
+  type MathAdapter = {
+    render: (tex: string, options: { displayMode: boolean }) => string;
+  };
+
+  type HighlightAdapter = {
+    highlight: (code: string, options?: { language?: string }) => string;
+  };
+
+  type DefaultTagOptions = {
+    math?: MathAdapter;
+    highlight?: HighlightAdapter;
+  };
+
+  type UrlTarget = "link" | "image";
+
+  type NormalizedUrlResult =
+    | { readonly type: "ok"; readonly url: string; readonly isExternal: boolean }
+    | { readonly type: "error"; readonly error: string };
+
+[@ul]
+  [+] [;registerDefaultTags(renderer, options?)] — Registers core zero-dependency tags ([;p], [;>]/[;quote], [;*]/[;i], [;**]/[;b], [;***]/[;bi], [;u], [;s], [;sup], [;sub], [;=]–[;======]/[;h1]–[;h6], [; ;]/[;code], [; ;;]/[;pre], [;"]/[;q], [;']/[;sq], [;\]/[;br], [;hr], [;&]/[;entity], [;~]/[;link], [;img], [;ul], [;ol], [;table]), plus math/highlight adapters if supplied. User-reserved symbols ([;#], [;!], [;?]) are left unassigned.
+  [+] [;registerMathTags(renderer, adapter)] — Registers [;$]/[;math] and [;$$]/[;dmath]; catches thrown adapter errors as non-fatal [;element_error].
+  [+] [;registerHighlightTags(renderer, adapter)] — Registers [; ;;;]/[;hl]; catches thrown adapter errors as non-fatal [;element_error].
+  [+] [;normalizeUrl(raw, target)] — OWASP-aligned URL validator allowing [;http:], [;https:], safe relative paths, bare domains (upgraded to [;https://]), plus [;#fragment] and [;mailto:] for [;"link"] only.
+
+[==2. CodeMirror 6 Extension (yamd/codemirror)]
+
+Requires optional peer dependencies [;@codemirror/language], [;@codemirror/state], and [;@lezer/highlight].
+
+[;yamdHighlighting: Extension] — CodeMirror 6 [;Extension] providing stateful yamd stream lexing (bracket escalation, raw [;:::] / [;:::<] blocks, guttered [;:::|] / [;:::|<] blocks, inline backtick literals, slot markers, and tag names) styled via CSS custom properties ([;--hl-bracket], [;--hl-tag], [;--hl-attr], [;--hl-string], [;--hl-atom]).
+
+[==3. Starter Stylesheet (yamd/styles.css)]
+
+Optional stylesheet scoped strictly under [; .yamd] so it never leaks into surrounding app styles.
+
+[@ul]
+  [+] Container scope class: [; .yamd]
+  [+] Error placeholder class: [; .yamd-error]
+  [+] Theme custom properties: [;--yamd-border], [;--yamd-surface-subtle], [;--yamd-accent], [;--yamd-error-bg], [;--yamd-error-text], [;--yamd-error-border], [;--yamd-mono]
+
+[==SemVer Stability Policy]
+
+Following Semantic Versioning 2.0.0 ([~https://semver.org/]):
+
+[@ul]
+  [+] While on [**0.x.y], breaking changes bump the [**minor] version ([;0.x.0]) and non-breaking changes/fixes bump the [**patch] version ([;0.x.y]).
+  [+] Starting at [**1.0.0], breaking changes bump [**major], backwards-compatible additions bump [**minor], and bug fixes bump [**patch].
+
+[===Considered Breaking]
+
+[@ul]
+  [+] Removing or renaming any documented export, subpath, or type.
+  [+] Narrowing accepted argument types or widening return types incompatibly.
+  [+] Changing AST node shapes, discriminant keys ([;type]), or [;`RenderError["type"]`] variants.
+  [+] Changing markup parsing or evaluation semantics for previously valid documents (except fixing documented spec bugs).
+  [+] Removing or renaming [; .yamd], [; .yamd-error], or documented [;--yamd-*] custom properties.
+
+[===Considered Non-Breaking]
+
+[@ul]
+  [+] Adding new optional options, subpath exports, or helper functions.
+  [+] Adding new standard tags in [;registerDefaultTags] (without claiming user-reserved symbols [;#], [;!], [;?]).
+  [+] Refining human-readable wording inside [;defaultOnError(...)] or [;element_error.message] (match on [;error.type], not message strings).
+  [+] Visual polish to [;yamd/styles.css] that preserves [; .yamd] scoping and [;--yamd-*] hooks.
+
+[===Explicitly Non-Public (Not Covered by SemVer)]
+
+[@ul]
+  [+] Internal monorepo packages ([;@yamd/parser], [;@yamd/renderer], [;@yamd/tags], [;@yamd/utils]) and their file layouts.
+  [+] Raw Peggy grammar rule names and internal parser state variables.
+  [+] Any file path not exposed in [;packages/yamd/package.json]'s [;exports] field.

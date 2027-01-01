@@ -40,11 +40,15 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Build packages & demo
+      - name: Build packages, docs & demo
         run: npm run build
 
       - name: Verify npm package (publint & attw)
         run: npm run verify:pkg
+
+      - name: Stage docs into Pages artifact
+        if: github.event_name != 'pull_request'
+        run: cp -r docs/dist apps/web/dist/docs
 
       - name: Configure Pages
         if: github.event_name != 'pull_request'
