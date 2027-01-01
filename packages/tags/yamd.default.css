@@ -37,8 +37,59 @@
 .yamd p:first-child,
 .yamd blockquote:first-child,
 .yamd pre:first-child,
+.yamd ul:first-child,
+.yamd ol:first-child,
+.yamd table:first-child,
 .yamd hr:first-child {
   margin-top: 0;
+}
+
+.yamd ul,
+.yamd ol {
+  margin: 0.65em 0;
+  padding-left: 1.5rem;
+}
+
+.yamd li + li {
+  margin-top: 0.25em;
+}
+
+.yamd li > p:first-child,
+.yamd td > p:first-child,
+.yamd th > p:first-child {
+  margin-top: 0;
+}
+
+.yamd li > p:last-child,
+.yamd td > p:last-child,
+.yamd th > p:last-child {
+  margin-bottom: 0;
+}
+
+.yamd table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.85em 0;
+}
+
+.yamd caption {
+  caption-side: bottom;
+  padding-top: 0.4rem;
+  font-size: 0.88em;
+  opacity: 0.8;
+}
+
+.yamd th,
+.yamd td {
+  border: 1px solid var(--yamd-border);
+  padding: 0.4rem 0.65rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.yamd th {
+  background: var(--yamd-surface-subtle);
+  font-weight: 600;
 }
 
 .yamd p {

@@ -10,6 +10,7 @@ import {
   type BlockNode,
   type InlineLiteralNode,
   type LiteralBlockNode,
+  type Slot,
   type TagNode,
   type TextNode,
 } from "./ast.ts";
@@ -32,8 +33,38 @@ const parser = peggy.generate(grammarSource, {
 
 const text = (value: string): TextNode => ({ type: "text", value });
 const lit = (value: string): InlineLiteralNode => ({ type: "inline_literal", value });
-const tag = (name: string, children: AstNode[]): TagNode => ({ type: "tag", name, children });
-const block = (name: string, children: AstNode[]): BlockNode => ({ type: "block", name, children });
+const leaf = (children: AstNode[], named: Record<string, Slot[]> = {}): Slot => ({
+  named,
+  body: { type: "leaf", children },
+});
+const list = (dimension: number, items: Slot[], named: Record<string, Slot[]> = {}): Slot => ({
+  named,
+  body: { type: "list", dimension, items },
+});
+const tag = (name: string, children: AstNode[]): TagNode => ({
+  type: "tag",
+  name,
+  named: {},
+  body: { type: "leaf", children },
+});
+const tagSlot = (name: string, s: Slot): TagNode => ({
+  type: "tag",
+  name,
+  named: s.named,
+  body: s.body,
+});
+const block = (name: string, children: AstNode[]): BlockNode => ({
+  type: "block",
+  name,
+  named: {},
+  body: { type: "leaf", children },
+});
+const blockSlot = (name: string, s: Slot): BlockNode => ({
+  type: "block",
+  name,
+  named: s.named,
+  body: s.body,
+});
 const litBlock = (children: AstNode[]): LiteralBlockNode => ({ type: "literal_block", children });
 
 function parse(input: string, name: string): AstNode[] {
@@ -55,15 +86,23 @@ function cases(suiteName: string, list: readonly (readonly [name: string, input:
 describe("AST schema validation", () => {
   it("rejects extra auxiliary fields on nodes", () => {
     expect(AstSchema.safeParse([{ type: "text", value: "hi", level: 0 }]).success).toBe(false);
-    expect(AstSchema.safeParse([{ type: "tag", name: "a", children: [], closedBy: "]" }]).success).toBe(false);
+    expect(
+      AstSchema.safeParse([
+        { type: "tag", name: "a", named: {}, body: { type: "leaf", children: [] }, closedBy: "]" },
+      ]).success
+    ).toBe(false);
     expect(AstSchema.safeParse([{ type: "literal_block", children: [], mode: "raw" }]).success).toBe(false);
   });
 
   it("rejects invalid node types, missing fields, and non-array roots", () => {
     expect(AstSchema.safeParse({ type: "text", value: "hi" }).success).toBe(false);
     expect(AstSchema.safeParse([{ type: "unknown" }]).success).toBe(false);
-    expect(AstSchema.safeParse([{ type: "block", children: [] }]).success).toBe(false);
-    expect(AstSchema.safeParse([{ type: "tag", name: "x", children: [{ type: "inline_literal" }] }]).success).toBe(false);
+    expect(AstSchema.safeParse([{ type: "block", named: {}, body: { type: "leaf", children: [] } }]).success).toBe(false);
+    expect(
+      AstSchema.safeParse([
+        { type: "tag", name: "x", named: {}, body: { type: "leaf", children: [{ type: "inline_literal" }] } },
+      ]).success
+    ).toBe(false);
   });
 });
 
@@ -280,7 +319,7 @@ cases("tags & names", [
   ["word tag [foo bar]", "[foo bar]", [tag("foo", [text("bar")])]],
   ["alphanumeric tag names with digits", "[h1 title] [123 abc] [a1B2 text]", [tag("h1", [text("title")]), text(" "), tag("123", [text("abc")]), text(" "), tag("a1B2", [text("text")])]],
   ["symbol tag [**bold]", "[**bold]", [tag("**", [text("bold")])]],
-  ["every whitelisted symbol char in TAG_NAME", "[>a][!a][$a][%a][^a][&a][*a][+a][=a][~a][?a][/a][#a][_a][-a][;a][\"a]['a][\\a]", [
+  ["every whitelisted symbol char in TAG_NAME", "[>a][!a][$a][%a][^a][&a][*a][=a][~a][?a][/a][#a][_a][-a][;a][\"a]['a][\\a]", [
     tag(">", [text("a")]),
     tag("!", [text("a")]),
     tag("$", [text("a")]),
@@ -288,7 +327,6 @@ cases("tags & names", [
     tag("^", [text("a")]),
     tag("&", [text("a")]),
     tag("*", [text("a")]),
-    tag("+", [text("a")]),
     tag("=", [text("a")]),
     tag("~", [text("a")]),
     tag("?", [text("a")]),
@@ -412,4 +450,215 @@ cases("state isolation across backtracks and parses", [
   ["multiple parses do not leak state across calls", ":::|\n|", [litBlock([])]],
   ["parse after failed gutter keeps root state clean", "  [<@>.>] :::|<\n | not nested", [text("  "), block(">", [litBlock([])]), text("\n | not nested")]],
   ["follow-up normal parse after failed gutter", "[**ok] `yes`", [tag("**", [text("ok")]), text(" "), lit("yes")]],
+]);
+
+cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
+  [
+    "1D list with [+] prefixes",
+    "[@ul]\n  [+] First\n  [+] Second",
+    [blockSlot("ul", list(1, [leaf([text("First\n")]), leaf([text("Second")])]))],
+  ],
+  [
+    "1D list with [@+] blocks and implicit item between them",
+    "[@ul]\n  [@+] First\n  Second\n  [@+] Third",
+    [blockSlot("ul", list(1, [leaf([text("First")]), leaf([text("\nSecond\n")]), leaf([text("Third")])]))],
+  ],
+  [
+    "1D list mixing [+] and [@+] freely",
+    "[@ul]\n  [@+] One\n  [+] Two\n  [@+] Three",
+    [blockSlot("ul", list(1, [leaf([text("One")]), leaf([text("Two\n")]), leaf([text("Three")])]))],
+  ],
+  [
+    "leading and trailing empty cells with [+]",
+    "[@ul]\n  [+] [+] b\n  [+] ",
+    [blockSlot("ul", list(1, [leaf([]), leaf([text("b\n")]), leaf([])]))],
+  ],
+  [
+    "LaTeX-style 2D table with bottom [:caption]",
+    "[@table]\n  a [+] b [++]\n  c [+] d\n  [:caption] Quarterly [*Results]",
+    [
+      blockSlot(
+        "table",
+        list(
+          2,
+          [
+            list(1, [leaf([text("a ")]), leaf([text("b ")])]),
+            list(1, [leaf([text("\nc ")]), leaf([text("d\n")])]),
+          ],
+          { caption: [leaf([text("Quarterly "), tag("*", [text("Results")])])] }
+        )
+      ),
+    ],
+  ],
+  [
+    "2D table with top [:caption] and [++] rows",
+    "[@table]\n  [:caption] Quarterly [*Results]\n  [++] Metric [+] Q1 [+] Q2\n  [++] Revenue [+] $120k [+] $145k",
+    [
+      blockSlot(
+        "table",
+        list(
+          2,
+          [
+            list(1, [leaf([text("Metric ")]), leaf([text("Q1 ")]), leaf([text("Q2\n")])]),
+            list(1, [leaf([text("Revenue ")]), leaf([text("$120k ")]), leaf([text("$145k")])]),
+          ],
+          { caption: [leaf([text("Quarterly "), tag("*", [text("Results")]), text("\n")])] }
+        )
+      ),
+    ],
+  ],
+  [
+    "nested-list-style 2D table with multi-paragraph cell",
+    "[@table]\n  [++]\n    [+] aaaa\n    [+] bbbb\n\n    still bbbb\n  [++]\n    [+] cccc\n    [+] dddd",
+    [
+      blockSlot(
+        "table",
+        list(2, [
+          list(1, [leaf([text("aaaa\n  ")]), leaf([text("bbbb\n\n  still bbbb\n")])]),
+          list(1, [leaf([text("cccc\n  ")]), leaf([text("dddd")])]),
+        ])
+      ),
+    ],
+  ],
+  [
+    "[@++] block rows with [+] cells and single-cell promotion",
+    "[@table]\n  [@++] only one\n  [@++] a [+] b",
+    [
+      blockSlot(
+        "table",
+        list(2, [
+          list(1, [leaf([text("only one")])]),
+          list(1, [leaf([text("a ")]), leaf([text("b")])]),
+        ])
+      ),
+    ],
+  ],
+  [
+    "two named 2D grids via [@:before] and [@:after] blocks",
+    "[@diff]\n  [:caption] Matrix diff\n  [@:before]\n    a [+] b [++]\n    c [+] d\n  [@:after]\n    a [+] b [++]\n    c [+] e",
+    [
+      blockSlot(
+        "diff",
+        leaf([text("\n")], {
+          caption: [leaf([text("Matrix diff\n")])],
+          before: [
+            list(2, [
+              list(1, [leaf([text("a ")]), leaf([text("b ")])]),
+              list(1, [leaf([text("\nc ")]), leaf([text("d")])]),
+            ]),
+          ],
+          after: [
+            list(2, [
+              list(1, [leaf([text("a ")]), leaf([text("b ")])]),
+              list(1, [leaf([text("\nc ")]), leaf([text("e")])]),
+            ]),
+          ],
+        })
+      ),
+    ],
+  ],
+  [
+    "prefix [:before] and [:after] only consume up to [+] (not [:] > [+])",
+    "[@diff]\n  [:caption] Matrix diff\n  [:before]\n    a [+] b [++]\n    c [+] d\n  [:after]\n    a [+] b [++]\n    c [+] e",
+    [
+      blockSlot(
+        "diff",
+        list(
+          2,
+          [
+            list(1, [leaf([text("b ")])]),
+            list(1, [leaf([text("\n  c ")]), leaf([text("d\n")])]),
+            list(1, [leaf([text("b ")])]),
+            list(1, [leaf([text("\n  c ")]), leaf([text("e")])]),
+          ],
+          {
+            caption: [leaf([text("Matrix diff\n")])],
+            before: [leaf([text("\n  a ")])],
+            after: [leaf([text("\n  a ")])],
+          }
+        )
+      ),
+    ],
+  ],
+  [
+    "repeated named slots preserved in order without parse errors",
+    "[@table]\n  [:caption] One\n  [:caption] Two\n  [++] a [+] b",
+    [
+      blockSlot(
+        "table",
+        list(2, [list(1, [leaf([text("a ")]), leaf([text("b")])])], {
+          caption: [leaf([text("One\n")]), leaf([text("Two\n")])],
+        })
+      ),
+    ],
+  ],
+  [
+    "hoisted [@:caption] between rows keeps rows separate and does not glue text",
+    "[@table]\n  [@++] a [+] b\n  [@:caption] Sales\n  [@++] c [+] d",
+    [
+      blockSlot(
+        "table",
+        list(
+          2,
+          [
+            list(1, [leaf([text("a ")]), leaf([text("b")])]),
+            list(1, [leaf([text("c ")]), leaf([text("d")])]),
+          ],
+          { caption: [leaf([text("Sales")])] }
+        )
+      ),
+    ],
+  ],
+  [
+    "[:] empty-name prefix exits named prefix back to default slot",
+    "[card [:title] Hello [:] Body]",
+    [tagSlot("card", leaf([text("Body")], { title: [leaf([text("Hello ")])] }))],
+  ],
+  [
+    "semantic records: [@+] blocks containing [:field] prefixes",
+    "[@datatable]\n  [@+]\n    [:lang] [**yamd]\n    [:escapes] None\n  [@+]\n    [:lang] Markdown\n    [:escapes] Backslash",
+    [
+      blockSlot(
+        "datatable",
+        list(1, [
+          leaf([], {
+            lang: [leaf([tag("**", [text("yamd")]), text("\n")])],
+            escapes: [leaf([text("None")])],
+          }),
+          leaf([], {
+            lang: [leaf([text("Markdown\n")])],
+            escapes: [leaf([text("Backslash")])],
+          }),
+        ])
+      ),
+    ],
+  ],
+  [
+    "3D skipped dimension produces uniform 3D array",
+    "[@cube]\n  a [+] b [+++]\n  c [+] d",
+    [
+      blockSlot(
+        "cube",
+        list(3, [
+          list(2, [list(1, [leaf([text("a ")]), leaf([text("b ")])])]),
+          list(2, [list(1, [leaf([text("\nc ")]), leaf([text("d")])])]),
+        ])
+      ),
+    ],
+  ],
+  [
+    "level-escalated slots inside :::|< nested block",
+    ":::|<\n  | [<@table>]\n  |   a [<+>] b",
+    [litBlock([blockSlot("table", list(1, [leaf([text("a ")]), leaf([text("b")])]))])],
+  ],
+  [
+    "slot markers at Document root and unclosed slot headers degrade cleanly",
+    "[+] [table [:cap",
+    [tag("", [text("+")]), text(" "), tag("table", [tag("", [text(":cap")])])],
+  ],
+  [
+    "prototype slot names like [:toString] do not collide",
+    "[box [:toString] safe]",
+    [tagSlot("box", leaf([], { toString: [leaf([text("safe")])] }))],
+  ],
 ]);

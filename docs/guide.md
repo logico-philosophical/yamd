@@ -57,9 +57,45 @@ Every symbol tag has an alphanumeric alias that does the exact same thing—use 
 | `[;;;]` *(adapter)* | `[hl]` | Highlighted code block (via injected `HighlightAdapter`) |
 | `[$$]` *(adapter)* | `[dmath]` | Display math (via injected `MathAdapter`) |
 
-Minor HTML tags without symbols: `[p]`, `[u]`, `[s]`, `[sup]`, `[sub]`, `[hr]`, `[img]`.
+Minor HTML tags without symbols: `[p]`, `[u]`, `[s]`, `[sup]`, `[sub]`, `[hr]`, `[img]`, `[ul]`, `[ol]`, `[table]`.
 
-## 3. Blocks (`[@...]`) vs. Inline (`[...]`)
+## 3. Lists, Tables & Slots (`[+]`, `[++]`, `[:name]`)
+
+Multi-item elements use **positional slot prefixes** (`[+]`, `[++]`, …) or **positional slot blocks** (`[@+]`, `[@++]`, …), and **named slots** (`[:name]` / `[@:name]`):
+
+### Lists (`[@ul]` / `[@ol]`)
+```text
+[@ul]
+  [+] First item
+  [+] Second item
+    [@ol]
+      [+] Nested item 1
+      [+] Nested item 2
+```
+
+### Tables (`[@table]`)
+Write tables compactly (LaTeX-style) or multi-line, with `[:caption]` at either the top or bottom:
+
+```text
+[@table]
+  a [+] b [++]
+  c [+] d
+  [:caption] Simple [*table]
+```
+
+```text
+[@table]
+  [++]
+    [+] aaaa
+    [+] bbbb
+
+    still bbbb
+  [++]
+    [+] cccc
+    [+] dddd
+```
+
+## 4. Blocks (`[@...]`) vs. Inline (`[...]`)
 
 Any tag can be written in **inline** form (`[...]`) or **block** form (`[@...]`). They evaluate identically—pick whichever is cleaner to read.
 
@@ -170,23 +206,24 @@ Because `\` is never an escape character in yamd, LaTeX commands like `\frac`, `
 The renderer starts with zero built-in elements. Standard tags and custom tags use the exact same `renderer.define(...)` API:
 
 ```ts
-import { createRenderer, escapeHtml, renderOk } from "@yamd/renderer";
-import { registerDefaultTags } from "@yamd/tags";
+import { createRenderer, escapeHtml, registerDefaultTags, renderOk } from "yamd";
 
 const renderer = registerDefaultTags(createRenderer())
   .define(["!", "note"], {
+    type: "leaf",
     accepts: "blocks",
     emits: "block",
     render: (html) => renderOk(`<aside class="note">${html}</aside>`),
   })
   .define("#", {
+    type: "leaf",
     accepts: "plain",
     emits: "inline",
     render: (text) => renderOk(`<span class="tag">#${escapeHtml(text)}</span>`),
   });
 ```
 
-Symbols like `#`, `!`, `?`, `+`, `%`, `^`, and `_` are intentionally unassigned by default so you can bind them to whatever fits your project.
+Symbols like `#`, `!`, `?`, `%`, `^`, `-`, and `_` are intentionally unassigned by default so you can bind them to whatever fits your project.
 
 ### Element Kinds
 Every tag declares what it **`accepts`** and what it **`emits`**:

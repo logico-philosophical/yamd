@@ -7,42 +7,48 @@ import {
   renderError,
   renderOk,
   type ElementDef,
+  type EvaluatedSlotBody,
   type RenderError,
   type Renderer,
 } from "./render.ts";
 
 function createTestRenderer(onError?: (error: RenderError) => string): Renderer {
   return createRenderer(onError != null ? { onError } : {})
-    .define("p", { accepts: "inline", emits: "block", render: (s) => renderOk(`<p>${s}</p>`) })
+    .define("p", { type: "leaf", accepts: "inline", emits: "block", render: (s) => renderOk(`<p>${s}</p>`) })
     .define(">", {
+      type: "leaf",
       accepts: "blocks",
       emits: "block",
       render: (s) => renderOk(`<blockquote>${s}</blockquote>`),
     })
-    .define("**", { accepts: "inline", emits: "inline", render: (s) => renderOk(`<b>${s}</b>`) })
-    .define("=", { accepts: "inline", emits: "block", render: (s) => renderOk(`<h1>${s}</h1>`) })
+    .define("**", { type: "leaf", accepts: "inline", emits: "inline", render: (s) => renderOk(`<b>${s}</b>`) })
+    .define("=", { type: "leaf", accepts: "inline", emits: "block", render: (s) => renderOk(`<h1>${s}</h1>`) })
     .define(";;", {
+      type: "leaf",
       accepts: "inline",
       emits: "block",
       render: (s) => renderOk(`<pre><code>${s}</code></pre>`),
     })
     .define(";;;", {
+      type: "leaf",
       accepts: "plain",
       emits: "block",
       render: (s) => renderOk(`<pre class="hl"><code>${escapeHtml(s)}</code></pre>`),
     })
     .define("$", {
+      type: "leaf",
       accepts: "plain",
       emits: "inline",
       render: (s) => renderOk(`<span class="math">${escapeHtml(s)}</span>`),
     })
     .define("$$", {
+      type: "leaf",
       accepts: "plain",
       emits: "block",
       render: (s) => renderOk(`<div class="math">${escapeHtml(s)}</div>`),
     })
-    .define('"', { accepts: "plain", emits: "plain", render: (s) => renderOk(`“${s}”`) })
-    .define(["\\", "br"], { accepts: "plain", emits: "inline", render: () => renderOk("<br>") });
+    .define('"', { type: "leaf", accepts: "plain", emits: "plain", render: (s) => renderOk(`“${s}”`) })
+    .define(["\\", "br"], { type: "leaf", accepts: "plain", emits: "inline", render: () => renderOk("<br>") });
 }
 
 function renderSource(input: string, renderer: Renderer = createTestRenderer()) {
@@ -68,8 +74,9 @@ describe("renderer registration API", () => {
     ]);
 
     empty
-      .define("p", { accepts: "inline", emits: "block", render: (s) => renderOk(`<p>${s}</p>`) })
+      .define("p", { type: "leaf", accepts: "inline", emits: "block", render: (s) => renderOk(`<p>${s}</p>`) })
       .define(["**", "b"], {
+        type: "leaf",
         accepts: "inline",
         emits: "inline",
         render: (s) => renderOk(`<b>${s}</b>`),
@@ -83,12 +90,13 @@ describe("renderer registration API", () => {
 
   it("snapshots definitions passed to define() so later mutations cannot bypass the API", () => {
     const def: ElementDef = {
+      type: "leaf",
       accepts: "inline",
       emits: "inline",
       render: (s) => renderOk(`<em>${s}</em>`),
     };
     const r = createRenderer()
-      .define("p", { accepts: "inline", emits: "block", render: (s) => renderOk(`<p>${s}</p>`) })
+      .define("p", { type: "leaf", accepts: "inline", emits: "block", render: (s) => renderOk(`<p>${s}</p>`) })
       .define("em", def);
     def.render = () => renderOk("MUTATED");
     expectOk("[em safe]", "<p><em>safe</em></p>", r);
@@ -96,6 +104,7 @@ describe("renderer registration API", () => {
 
   it("allows overriding a registered tag through define()", () => {
     const r = createTestRenderer().define("p", {
+      type: "leaf",
       accepts: "inline",
       emits: "block",
       render: (s) => renderOk(`<div class="para">${s}</div>`),
@@ -201,6 +210,206 @@ describe("plain-emitting tags & no double-escaping", () => {
   });
 });
 
+describe("structured elements, named slots & multi-dimensional evaluation", () => {
+  function createSlotRenderer(): Renderer {
+    const gridToText = (body: EvaluatedSlotBody): string =>
+      body.type === "list"
+        ? body.items
+            .map((row) =>
+              row.body.type === "list"
+                ? row.body.items.map((cell) => (cell.body.type === "leaf" ? cell.body.value : "")).join("|")
+                : ""
+            )
+            .join(";")
+        : "";
+
+    return createTestRenderer()
+      .define("ul", {
+        type: "list",
+        accepts: "blocks",
+        emits: "block",
+        render: ({ items }) => renderOk(`<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>`),
+      })
+      .define("table", {
+        type: "grid",
+        accepts: "blocks",
+        emits: "block",
+        slots: {
+          caption: { accepts: "inline", dimension: 0, cardinality: "optional" },
+        },
+        render: ({ rows, slots }) => {
+          const capList = slots.caption;
+          const capEntry = capList != null && capList.length > 0 ? capList[0] : null;
+          const cap =
+            capEntry != null && capEntry.body.type === "leaf"
+              ? `<caption>${capEntry.body.value}</caption>`
+              : "";
+          const trs = rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("");
+          return renderOk(`<table>${cap}<tbody>${trs}</tbody></table>`);
+        },
+      })
+      .define("diff", {
+        type: "structured",
+        accepts: "plain",
+        dimension: 0,
+        emits: "block",
+        slots: {
+          caption: { accepts: "inline", dimension: 0, cardinality: "optional" },
+          before: { accepts: "inline", dimension: 2, cardinality: "required" },
+          after: { accepts: "inline", dimension: 2, cardinality: "required" },
+        },
+        render: ({ slots }) => {
+          const capList = slots.caption;
+          const capEntry = capList != null && capList.length > 0 ? capList[0] : null;
+          const cap =
+            capEntry != null && capEntry.body.type === "leaf" ? capEntry.body.value : "";
+          const beforeList = slots.before;
+          const afterList = slots.after;
+          const before = beforeList != null && beforeList.length > 0 ? gridToText(beforeList[0].body) : "";
+          const after = afterList != null && afterList.length > 0 ? gridToText(afterList[0].body) : "";
+          return renderOk(`<div class="diff" data-cap="${cap}">${before} => ${after}</div>`);
+        },
+      })
+      .define("notes", {
+        type: "leaf",
+        accepts: "inline",
+        emits: "block",
+        slots: {
+          note: { accepts: "inline", dimension: 0, cardinality: "many" },
+        },
+        render: (content, slots) => {
+          const list = (slots.note ?? [])
+            .map((s) => (s.body.type === "leaf" ? `<span>${s.body.value}</span>` : ""))
+            .join("");
+          return renderOk(`<section>${content}${list}</section>`);
+        },
+      });
+  }
+
+  it("renders 1D lists with prefixes, blocks, mixed forms, and implicit items", () => {
+    const r = createSlotRenderer();
+    expectOk("[@ul]\n  [+] One\n  [+] Two", "<ul><li><p>One</p></li><li><p>Two</p></li></ul>", r);
+    expectOk(
+      "[@ul]\n  [@+] One\n  Two\n  [@+] Three",
+      "<ul><li><p>One</p></li><li><p>Two</p></li><li><p>Three</p></li></ul>",
+      r
+    );
+    expectOk("[@ul]", "<ul></ul>", r);
+    expectOk("[@ul]\n  Only item", "<ul><li><p>Only item</p></li></ul>", r);
+  });
+
+  it("renders 2D tables with caption at top or bottom and multi-paragraph cells", () => {
+    const r = createSlotRenderer();
+    expectOk(
+      "[@table]\n  [:caption] Quarterly [**Results]\n  [++] a [+] b\n  [++] c [+] d",
+      "<table><caption>Quarterly <b>Results</b></caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>",
+      r
+    );
+    expectOk(
+      "[@table]\n  a [+] b [++]\n  c [+] d\n  [:caption] Bottom",
+      "<table><caption>Bottom</caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>",
+      r
+    );
+    expectOk(
+      "[@table]\n  [++]\n    [+] aaaa\n    [+] bbbb\n\n    still bbbb",
+      "<table><tbody><tr><td><p>aaaa</p></td><td><p>bbbb</p><p>still bbbb</p></td></tr></tbody></table>",
+      r
+    );
+  });
+
+  it("renders custom component with two named 2D grids via [@:before] / [@:after] and rejects prefix form", () => {
+    const r = createSlotRenderer();
+    expectOk(
+      "[@diff]\n  [:caption] Matrix\n  [@:before]\n    a [+] b [++]\n    c [+] d\n  [@:after]\n    a [+] b [++]\n    c [+] e",
+      '<div class="diff" data-cap="Matrix">a|b;c|d => a|b;c|e</div>',
+      r
+    );
+
+    const bad = renderSource(
+      "[@diff]\n  [:caption] Matrix\n  [:before]\n    a [+] b [++]\n    c [+] d\n  [:after]\n    a [+] b [++]\n    c [+] e",
+      r
+    );
+    expect(bad.errors).toEqual([
+      {
+        type: "invalid_dimension",
+        name: "diff",
+        slotName: "",
+        expected: 0,
+        actual: 2,
+        nodeType: "block",
+        parentAccepts: "blocks",
+      },
+    ]);
+  });
+
+  it("supports repeatable named slots with cardinality 'many' and validates slot errors loudly", () => {
+    const r = createSlotRenderer();
+    expectOk(
+      "[notes Main [:note] First [:note] Second]",
+      "<section>Main <span>First</span><span>Second</span></section>",
+      r
+    );
+
+    const dup = renderSource("[@table]\n  [:caption] One\n  [:caption] Two\n  a [+] b", r);
+    expect(dup.errors).toEqual([
+      {
+        type: "too_many_slots",
+        name: "table",
+        slotName: "caption",
+        count: 2,
+        nodeType: "block",
+        parentAccepts: "blocks",
+      },
+    ]);
+
+    const unknown = renderSource("[** [:foo] bar]", r);
+    expect(unknown.errors).toEqual([
+      {
+        type: "unknown_slot",
+        name: "**",
+        slotName: "foo",
+        nodeType: "tag",
+        parentAccepts: "blocks",
+      },
+    ]);
+
+    const missing = renderSource("[@diff]\n  [@:before]\n    a [+] b", r);
+    expect(missing.errors).toEqual([
+      {
+        type: "missing_slot",
+        name: "diff",
+        slotName: "after",
+        nodeType: "block",
+        parentAccepts: "blocks",
+      },
+    ]);
+
+    const badDim = renderSource("[** a [+] b]", r);
+    expect(badDim.errors).toEqual([
+      {
+        type: "invalid_dimension",
+        name: "**",
+        slotName: "",
+        expected: 0,
+        actual: 1,
+        nodeType: "tag",
+        parentAccepts: "blocks",
+      },
+    ]);
+
+    const badCapContent = renderSource("[@table]\n  [:caption] [>nope]\n  a [+] b", r);
+    expect(badCapContent.errors).toEqual([
+      {
+        type: "incompatible_content",
+        name: ">",
+        nodeType: "tag",
+        parentAccepts: "inline",
+        emits: "block",
+      },
+    ]);
+  });
+});
+
 describe("non-fatal error reporting & placeholders", () => {
   it("reports block inside inline ([**[>hey]] and [p [p inner]])", () => {
     const r1 = renderSource("[**[>hey]]");
@@ -278,6 +487,7 @@ describe("non-fatal error reporting & placeholders", () => {
 
   it("reports tag-level validation errors via renderError() in both HTML and plain contexts", () => {
     const r = createTestRenderer().define("even", {
+      type: "leaf",
       accepts: "plain",
       emits: "plain",
       render: (s) => (s.length % 2 === 0 ? renderOk(s) : renderError("Must have even length")),

@@ -20,7 +20,8 @@ type YamdState = {
 };
 
 const SYMBOL_NAME_RE =
-  /^(?:>+|!+|\$+|%+|\^+|&+|\*+|\++|=+|~+|\?+|\/+|#+|_+|"+|'+|-+|;+|\\+)/;
+  /^(?:>+|!+|\$+|%+|\^+|&+|\*+|=+|~+|\?+|\/+|#+|_+|"+|'+|-+|;+|\\+)/;
+const SLOT_MARKER_RE = /^(?::[a-zA-Z0-9_-]*|\++)/;
 const WORD_NAME_RE = /^[a-zA-Z0-9]+/;
 
 function gutterOf(indent: string): string {
@@ -103,6 +104,9 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
 
     if (state.expectTagName) {
       state.expectTagName = false;
+      if (stream.match(SLOT_MARKER_RE)) {
+        return "atom";
+      }
       if (stream.match(SYMBOL_NAME_RE) || stream.match(WORD_NAME_RE)) {
         return "tagName";
       }

@@ -10,20 +10,49 @@ export const InlineLiteralNodeSchema = z.strictObject({
   value: z.string(),
 });
 
-export const TagNodeSchema = z.strictObject({
-  type: z.literal("tag"),
-  name: z.string(),
+export const LeafSlotBodySchema = z.strictObject({
+  type: z.literal("leaf"),
   get children(): z.ZodArray<typeof AstNodeSchema> {
     return z.array(AstNodeSchema);
   },
 });
 
+export const ListSlotBodySchema = z.strictObject({
+  type: z.literal("list"),
+  dimension: z.number().int().min(1),
+  get items(): z.ZodArray<typeof SlotSchema> {
+    return z.array(SlotSchema);
+  },
+});
+
+export const SlotBodySchema = z.discriminatedUnion("type", [
+  LeafSlotBodySchema,
+  ListSlotBodySchema,
+]);
+
+export const SlotSchema = z.strictObject({
+  get named(): z.ZodRecord<z.ZodString, z.ZodArray<typeof SlotSchema>> {
+    return z.record(z.string(), z.array(SlotSchema));
+  },
+  body: SlotBodySchema,
+});
+
+export const TagNodeSchema = z.strictObject({
+  type: z.literal("tag"),
+  name: z.string(),
+  get named(): z.ZodRecord<z.ZodString, z.ZodArray<typeof SlotSchema>> {
+    return z.record(z.string(), z.array(SlotSchema));
+  },
+  body: SlotBodySchema,
+});
+
 export const BlockNodeSchema = z.strictObject({
   type: z.literal("block"),
   name: z.string(),
-  get children(): z.ZodArray<typeof AstNodeSchema> {
-    return z.array(AstNodeSchema);
+  get named(): z.ZodRecord<z.ZodString, z.ZodArray<typeof SlotSchema>> {
+    return z.record(z.string(), z.array(SlotSchema));
   },
+  body: SlotBodySchema,
 });
 
 export const LiteralBlockNodeSchema = z.strictObject({
@@ -45,6 +74,10 @@ export const AstSchema = z.array(AstNodeSchema);
 
 export type TextNode = z.infer<typeof TextNodeSchema>;
 export type InlineLiteralNode = z.infer<typeof InlineLiteralNodeSchema>;
+export type LeafSlotBody = z.infer<typeof LeafSlotBodySchema>;
+export type ListSlotBody = z.infer<typeof ListSlotBodySchema>;
+export type SlotBody = z.infer<typeof SlotBodySchema>;
+export type Slot = z.infer<typeof SlotSchema>;
 export type TagNode = z.infer<typeof TagNodeSchema>;
 export type BlockNode = z.infer<typeof BlockNodeSchema>;
 export type LiteralBlockNode = z.infer<typeof LiteralBlockNodeSchema>;

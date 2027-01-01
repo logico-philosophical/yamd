@@ -24,16 +24,48 @@ Even automatic paragraphs use the registered `"p"` tag (never a hardcoded `<p>`)
 ```ts
 type Emits = "plain" | "inline" | "block";
 type Accepts = "plain" | "inline" | "blocks";
+type SlotCardinality = "optional" | "required" | "many";
+
+type SlotSpec = {
+  accepts: Accepts;
+  dimension?: number;
+  cardinality?: SlotCardinality;
+};
 
 type ElementRenderResult =
   | { readonly type: "ok"; readonly value: string }
   | { readonly type: "error"; readonly message: string };
 
-type ElementDef = {
-  accepts: Accepts;
-  emits: Emits;
-  render: (content: string) => ElementRenderResult;
-};
+type ElementDef =
+  | {
+      type: "leaf";
+      accepts: Accepts;
+      emits: Emits;
+      slots?: Readonly<Record<string, SlotSpec>>;
+      render: (content: string, slots: EvaluatedNamedSlots) => ElementRenderResult;
+    }
+  | {
+      type: "list";
+      accepts: Accepts;
+      emits: Emits;
+      slots?: Readonly<Record<string, SlotSpec>>;
+      render: (input: { items: readonly string[]; slots: EvaluatedNamedSlots }) => ElementRenderResult;
+    }
+  | {
+      type: "grid";
+      accepts: Accepts;
+      emits: Emits;
+      slots?: Readonly<Record<string, SlotSpec>>;
+      render: (input: { rows: readonly (readonly string[])[]; slots: EvaluatedNamedSlots }) => ElementRenderResult;
+    }
+  | {
+      type: "structured";
+      accepts: Accepts;
+      dimension: number;
+      emits: Emits;
+      slots?: Readonly<Record<string, SlotSpec>>;
+      render: (input: { body: EvaluatedSlotBody; slots: EvaluatedNamedSlots }) => ElementRenderResult;
+    };
 ```
 
 Document root evaluates with `accepts: "blocks"`.
@@ -65,8 +97,8 @@ Document root evaluates with `accepts: "blocks"`.
 - Empty runs (or runs containing only whitespace-only `"source_text"`) are dropped. Remaining runs are wrapped via `defs.p.render(...)`.
 
 ### 6. Non-Fatal, Loud Error Handling
-Unknown elements, `accepts`/`emits` mismatches, tag-level validation failures (`renderError(message)`), and missing `p` definitions never throw, abort rendering, auto-split tags, or silently unwrap:
-- Each error is recorded in `result.errors` (discriminated on `type`: `"unknown_element"`, `"incompatible_content"`, `"element_error"`, `"missing_paragraph_def"`).
+Unknown elements, `accepts`/`emits` mismatches, slot errors (`unknown_slot`, `missing_slot`, `too_many_slots`, `invalid_dimension`), tag-level validation failures (`renderError(message)`), and missing `p` definitions never throw, abort rendering, auto-split tags, or silently unwrap:
+- Each error is recorded in `result.errors` (discriminated on `type`: `"unknown_element"`, `"incompatible_content"`, `"unknown_slot"`, `"missing_slot"`, `"too_many_slots"`, `"invalid_dimension"`, `"element_error"`, `"missing_paragraph_def"`).
 - A placeholder is emitted via `options.onError(error)` (defaulting to `defaultOnError`, which emits plain text when `parentAccepts === "plain"` and `<span class="yamd-error">…</span>` in HTML contexts).
 
 ## Standard Tag Suite (`@yamd/tags`)
@@ -96,16 +128,18 @@ Math (`$`/`$$`) and syntax-highlighted code (`;;;`) have **no built-in default i
 | `&` | `entity` | `"plain"` | `"inline"` | `&…;` (strictly validated named/numeric entity) |
 | `~` | `link` | `"plain"` | `"inline"` | `<a href="…">…</a>` (OWASP-validated URL; `rel="noopener noreferrer"` on external URLs) |
 | — | `img` | `"plain"` | `"block"` | `<img src="…" alt="">` (OWASP-validated HTTP(S) or relative URL) |
+| — | `ul` | `"blocks"` (1D `list`) | `"block"` | `<ul><li>…</li></ul>` |
+| — | `ol` | `"blocks"` (1D `list`) | `"block"` | `<ol><li>…</li></ol>` |
+| — | `table` | `"blocks"` (2D `grid`, optional inline `caption` slot) | `"block"` | `<table><caption>…</caption><tbody><tr><td>…</td></tr></tbody></table>` |
 | `;;;` *(opt-in)* | `hl` | `"plain"` | `"block"` | `<pre class="hl"><code>${adapter.highlight(s)}</code></pre>` |
 | `$` *(opt-in)* | `math` | `"plain"` | `"inline"` | `adapter.render(s, { displayMode: false })` |
 | `$$` *(opt-in)* | `dmath` | `"plain"` | `"block"` | `adapter.render(s, { displayMode: true })` |
 
 `@yamd/tags/styles.css` ships an optional `.yamd`-scoped starter stylesheet (`packages/tags/yamd.default.css`).
 
-## Open / Planned Spec Decisions
+## Open / Planned Spec Decisions (TODO)
 
 These items are still under discussion and not yet implemented:
 
+- **Header attributes & semantic tables:** Design attribute syntax on closed headers (`th`, `align=center`, `lang=ts`, `[:href]` links, `[:alt]` images) and semantic tables (`[@datatable]` supporting desktop table, transpose, and mobile card/list views).
 - **Comments:** Decide between `[// ...]` tag (e.g. with a `"void"` emit kind) vs. dedicated raw comment syntax in the grammar.
-- **Links, images & multi-argument / attribute syntax:** Decide link/image tag names (e.g., `[~]`/`[a]` + `[img]`) and how tags accept extra parameters (URLs, alt text, code-block languages).
-- **Lists & horizontal rules:** Decide list item/container tags and `<hr>` syntax.

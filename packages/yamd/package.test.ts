@@ -56,7 +56,11 @@ describe("yamd built public API consumer smoke tests", () => {
       "AstSchema",
       "BlockNodeSchema",
       "InlineLiteralNodeSchema",
+      "LeafSlotBodySchema",
+      "ListSlotBodySchema",
       "LiteralBlockNodeSchema",
+      "SlotBodySchema",
+      "SlotSchema",
       "TagNodeSchema",
       "TextNodeSchema",
       "createRenderer",
@@ -79,18 +83,21 @@ describe("yamd built public API consumer smoke tests", () => {
         highlight: { highlight: (code) => `<em>${yamd.escapeHtml(code)}</em>` },
       })
       .define("!", {
+        type: "leaf",
         accepts: "blocks",
         emits: "block",
         render: (html) => (html ? yamd.renderOk(`<aside>${html}</aside>`) : yamd.renderError("Empty")),
       });
 
-    const ast = yamd.parse("[=Hi]\n\nWrite [**bold], [$x^2], and [~example.com].\n\n[@;;;] :::\n  a < b\n\n[@!] Note");
+    const ast = yamd.parse(
+      "[=Hi]\n\nWrite [**bold], [$x^2], and [~example.com].\n\n[@ul]\n  [+] One\n  [+] Two\n\n[@table]\n  a [+] b [++]\n  c [+] d\n  [:caption] Mini\n\n[@;;;] :::\n  a < b\n\n[@!] Note"
+    );
     expect(yamd.AstSchema.safeParse(ast).success).toBe(true);
 
     const { html, errors } = renderer.render(ast);
     expect(errors).toEqual([]);
     expect(html).toBe(
-      '<h1>Hi</h1><p>Write <b>bold</b>, <math data-d="false">x^2</math>, and <a href="https://example.com/" rel="noopener noreferrer">https://example.com/</a>.</p><pre class="hl"><code><em>a &lt; b</em></code></pre><aside><p>Note</p></aside>'
+      '<h1>Hi</h1><p>Write <b>bold</b>, <math data-d="false">x^2</math>, and <a href="https://example.com/" rel="noopener noreferrer">https://example.com/</a>.</p><ul><li><p>One</p></li><li><p>Two</p></li></ul><table><caption>Mini</caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table><pre class="hl"><code><em>a &lt; b</em></code></pre><aside><p>Note</p></aside>'
     );
   });
 

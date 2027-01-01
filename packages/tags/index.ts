@@ -42,6 +42,7 @@ function isValidEntity(value: string): boolean {
 export function registerMathTags(renderer: Renderer, adapter: MathAdapter): Renderer {
   return renderer
     .define(["$", "math"], {
+      type: "leaf",
       accepts: "plain",
       emits: "inline",
       render: (tex) => {
@@ -53,6 +54,7 @@ export function registerMathTags(renderer: Renderer, adapter: MathAdapter): Rend
       },
     })
     .define(["$$", "dmath"], {
+      type: "leaf",
       accepts: "plain",
       emits: "block",
       render: (tex) => {
@@ -67,6 +69,7 @@ export function registerMathTags(renderer: Renderer, adapter: MathAdapter): Rend
 
 export function registerHighlightTags(renderer: Renderer, adapter: HighlightAdapter): Renderer {
   return renderer.define([";;;", "hl"], {
+    type: "leaf",
     accepts: "plain",
     emits: "block",
     render: (code) => {
@@ -84,85 +87,140 @@ export function registerDefaultTags(
   options: DefaultTagOptions = {}
 ): Renderer {
   renderer
-    .define("p", { accepts: "inline", emits: "block", render: (s) => renderOk(`<p>${s}</p>`) })
+    .define("p", {
+      type: "leaf",
+      accepts: "inline",
+      emits: "block",
+      render: (s) => renderOk(`<p>${s}</p>`),
+    })
     .define([">", "quote"], {
+      type: "leaf",
       accepts: "blocks",
       emits: "block",
       render: (s) => renderOk(`<blockquote>${s}</blockquote>`),
     })
-    .define(["*", "i"], { accepts: "inline", emits: "inline", render: (s) => renderOk(`<i>${s}</i>`) })
+    .define(["*", "i"], {
+      type: "leaf",
+      accepts: "inline",
+      emits: "inline",
+      render: (s) => renderOk(`<i>${s}</i>`),
+    })
     .define(["**", "b"], {
+      type: "leaf",
       accepts: "inline",
       emits: "inline",
       render: (s) => renderOk(`<b>${s}</b>`),
     })
     .define(["***", "bi"], {
+      type: "leaf",
       accepts: "inline",
       emits: "inline",
       render: (s) => renderOk(`<b><i>${s}</i></b>`),
     })
-    .define("u", { accepts: "inline", emits: "inline", render: (s) => renderOk(`<u>${s}</u>`) })
-    .define("s", { accepts: "inline", emits: "inline", render: (s) => renderOk(`<s>${s}</s>`) })
+    .define("u", {
+      type: "leaf",
+      accepts: "inline",
+      emits: "inline",
+      render: (s) => renderOk(`<u>${s}</u>`),
+    })
+    .define("s", {
+      type: "leaf",
+      accepts: "inline",
+      emits: "inline",
+      render: (s) => renderOk(`<s>${s}</s>`),
+    })
     .define("sup", {
+      type: "leaf",
       accepts: "inline",
       emits: "inline",
       render: (s) => renderOk(`<sup>${s}</sup>`),
     })
     .define("sub", {
+      type: "leaf",
       accepts: "inline",
       emits: "inline",
       render: (s) => renderOk(`<sub>${s}</sub>`),
     })
     .define(["=", "h1"], {
+      type: "leaf",
       accepts: "inline",
       emits: "block",
       render: (s) => renderOk(`<h1>${s}</h1>`),
     })
     .define(["==", "h2"], {
+      type: "leaf",
       accepts: "inline",
       emits: "block",
       render: (s) => renderOk(`<h2>${s}</h2>`),
     })
     .define(["===", "h3"], {
+      type: "leaf",
       accepts: "inline",
       emits: "block",
       render: (s) => renderOk(`<h3>${s}</h3>`),
     })
     .define(["====", "h4"], {
+      type: "leaf",
       accepts: "inline",
       emits: "block",
       render: (s) => renderOk(`<h4>${s}</h4>`),
     })
     .define(["=====", "h5"], {
+      type: "leaf",
       accepts: "inline",
       emits: "block",
       render: (s) => renderOk(`<h5>${s}</h5>`),
     })
     .define(["======", "h6"], {
+      type: "leaf",
       accepts: "inline",
       emits: "block",
       render: (s) => renderOk(`<h6>${s}</h6>`),
     })
     .define([";", "code"], {
+      type: "leaf",
       accepts: "inline",
       emits: "inline",
       render: (s) => renderOk(`<code>${s}</code>`),
     })
     .define([";;", "pre"], {
+      type: "leaf",
       accepts: "inline",
       emits: "block",
       render: (s) => renderOk(`<pre><code>${s}</code></pre>`),
     })
-    .define(['"', "q"], { accepts: "plain", emits: "plain", render: (s) => renderOk(`“${s}”`) })
-    .define(["'", "sq"], { accepts: "plain", emits: "plain", render: (s) => renderOk(`‘${s}’`) })
-    .define(["\\", "br"], { accepts: "plain", emits: "inline", render: () => renderOk("<br>") })
-    .define("hr", { accepts: "plain", emits: "block", render: () => renderOk("<hr>") })
+    .define(['"', "q"], {
+      type: "leaf",
+      accepts: "plain",
+      emits: "plain",
+      render: (s) => renderOk(`“${s}”`),
+    })
+    .define(["'", "sq"], {
+      type: "leaf",
+      accepts: "plain",
+      emits: "plain",
+      render: (s) => renderOk(`‘${s}’`),
+    })
+    .define(["\\", "br"], {
+      type: "leaf",
+      accepts: "plain",
+      emits: "inline",
+      render: () => renderOk("<br>"),
+    })
+    .define("hr", {
+      type: "leaf",
+      accepts: "plain",
+      emits: "block",
+      render: () => renderOk("<hr>"),
+    })
     .define(["&", "entity"], {
+      type: "leaf",
       accepts: "plain",
       emits: "inline",
       render: (s) => (isValidEntity(s) ? renderOk(`&${s};`) : renderError("Invalid HTML entity")),
     })
     .define(["~", "link"], {
+      type: "leaf",
       accepts: "plain",
       emits: "inline",
       render: (s) =>
@@ -176,6 +234,7 @@ export function registerDefaultTags(
         }),
     })
     .define("img", {
+      type: "leaf",
       accepts: "plain",
       emits: "block",
       render: (s) =>
@@ -183,6 +242,50 @@ export function registerDefaultTags(
           error: (e) => renderError(e.error),
           ok: (res) => renderOk(`<img src="${escapeHtml(res.url)}" alt="">`),
         }),
+    })
+    .define("ul", {
+      type: "list",
+      accepts: "blocks",
+      emits: "block",
+      render: ({ items }) =>
+        renderOk(`<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>`),
+    })
+    .define("ol", {
+      type: "list",
+      accepts: "blocks",
+      emits: "block",
+      render: ({ items }) =>
+        renderOk(`<ol>${items.map((item) => `<li>${item}</li>`).join("")}</ol>`),
+    })
+    .define("table", {
+      type: "grid",
+      accepts: "blocks",
+      emits: "block",
+      slots: {
+        caption: { accepts: "inline", dimension: 0, cardinality: "optional" },
+      },
+      render: ({ rows, slots }) => {
+        const capList = slots.caption;
+        const capEntry = capList != null && capList.length > 0 ? capList[0] : null;
+        const caption =
+          capEntry != null && capEntry.body.type === "leaf"
+            ? `<caption>${capEntry.body.value}</caption>`
+            : "";
+        let maxCols = 0;
+        for (const row of rows) {
+          if (row.length > maxCols) maxCols = row.length;
+        }
+        const trs = rows
+          .map((row) => {
+            const cells = Array.from(
+              { length: maxCols },
+              (_, i) => `<td>${i < row.length ? row[i] : ""}</td>`
+            );
+            return `<tr>${cells.join("")}</tr>`;
+          })
+          .join("");
+        return renderOk(`<table>${caption}<tbody>${trs}</tbody></table>`);
+      },
     });
 
   if (options.math != null) {

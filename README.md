@@ -99,6 +99,7 @@ All tags are registered exclusively through `renderer.define(...)`. Return `rend
 import { createRenderer, registerDefaultTags, renderError, renderOk } from "yamd";
 
 const renderer = registerDefaultTags(createRenderer()).define(["!", "note"], {
+  type: "leaf",
   accepts: "blocks",
   emits: "block",
   render: (html) =>

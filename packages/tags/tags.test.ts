@@ -223,3 +223,57 @@ describe("dependency-injected math and syntax highlighting adapters", () => {
     ]);
   });
 });
+
+describe("lists ([ul], [ol]) and HTML tables ([table])", () => {
+  it("renders unordered and ordered lists with prefixes, blocks, and nested lists", () => {
+    expectOk(
+      "[@ul]\n  [+] One\n  [+] Two\n    [@ol]\n      [+] Nested A\n      [+] Nested B",
+      "<ul><li><p>One</p></li><li><p>Two</p><ol><li><p>Nested A</p></li><li><p>Nested B</p></li></ol></li></ul>"
+    );
+    expectOk(
+      "[@ol]\n  [@+] First\n  Second\n  [@+] Third",
+      "<ol><li><p>First</p></li><li><p>Second</p></li><li><p>Third</p></li></ol>"
+    );
+    expectOk("[@ul]", "<ul></ul>");
+  });
+
+  it("renders LaTeX-style and nested-list-style tables with top/bottom [:caption] and pads ragged rows", () => {
+    expectOk(
+      "[@table]\n  a [+] b [++]\n  c [+] d\n  [:caption] Simple [*table]",
+      "<table><caption>Simple <i>table</i></caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>"
+    );
+    expectOk(
+      "[@table]\n  [:caption] Top caption\n  [++] Metric [+] Q1 [+] Q2\n  [++] Revenue [+] $120k",
+      "<table><caption>Top caption</caption><tbody><tr><td><p>Metric</p></td><td><p>Q1</p></td><td><p>Q2</p></td></tr><tr><td><p>Revenue</p></td><td><p>$120k</p></td><td></td></tr></tbody></table>"
+    );
+    expectOk(
+      "[@table]\n  [++]\n    [+] aaaa\n    [+] bbbb\n\n    still bbbb\n  [++]\n    [+] cccc\n    [+] dddd",
+      "<table><tbody><tr><td><p>aaaa</p></td><td><p>bbbb</p><p>still bbbb</p></td></tr><tr><td><p>cccc</p></td><td><p>dddd</p></td></tr></tbody></table>"
+    );
+  });
+
+  it("rejects block content inside [:caption] and duplicate [:caption] slots", () => {
+    const badCap = renderSource("[@table]\n  [:caption] [>nope]\n  a [+] b");
+    expect(badCap.errors).toEqual([
+      {
+        type: "incompatible_content",
+        name: ">",
+        nodeType: "tag",
+        parentAccepts: "inline",
+        emits: "block",
+      },
+    ]);
+
+    const dupCap = renderSource("[@table]\n  [:caption] First\n  [:caption] Second\n  a [+] b");
+    expect(dupCap.errors).toEqual([
+      {
+        type: "too_many_slots",
+        name: "table",
+        slotName: "caption",
+        count: 2,
+        nodeType: "block",
+        parentAccepts: "blocks",
+      },
+    ]);
+  });
+});

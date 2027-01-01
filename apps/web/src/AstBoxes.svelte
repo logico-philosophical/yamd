@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { AstNode } from "@yamd/parser/ast";
+  import type { AstNode, Slot, SlotBody } from "@yamd/parser/ast";
   import { assertNever } from "@yamd/utils";
 
   let { nodes }: { nodes: readonly AstNode[] } = $props();
@@ -53,6 +53,46 @@
   <div class="exact-text">{#if value.length === 0}<span class="empty-token">∅ empty</span>{:else}{#each tokenizeExact(value) as part, index (index)}{#if part.type === "text"}<span>{part.value}</span>{:else if part.type === "space"}<span class="ws ws-space" title="Space">·</span>{:else if part.type === "tab"}<span class="ws ws-tab" title="Tab (\t)">⇥</span>{:else if part.type === "eol"}<span class="ws ws-eol" title={part.title}>{part.label}</span><br />{:else}{assertNever(part)}{/if}{/each}{/if}</div>
 {/snippet}
 
+{#snippet slotView(named: Record<string, Slot[]>, body: SlotBody)}
+  {#if Object.keys(named).length > 0}
+    <div class="named-slots">
+      {#each Object.entries(named) as [slotName, entries] (slotName)}
+        {#each entries as entry, idx (idx)}
+          <div class="node node-named-slot">
+            <div class="node-header">
+              <span class="badge badge-slot">:{slotName}</span>
+              {#if entries.length > 1}
+                <span class="len">#{idx}</span>
+              {/if}
+            </div>
+            <div class="children">
+              {@render slotView(entry.named, entry.body)}
+            </div>
+          </div>
+        {/each}
+      {/each}
+    </div>
+  {/if}
+  {#if body.type === "leaf"}
+    {@render nodeList(body.children)}
+  {:else if body.type === "list"}
+    <div class="slot-list">
+      {#each body.items as item, idx (idx)}
+        <div class="node node-slot-item">
+          <div class="node-header">
+            <span class="badge badge-slot-item">{"+".repeat(body.dimension)} [{idx}]</span>
+          </div>
+          <div class="children">
+            {@render slotView(item.named, item.body)}
+          </div>
+        </div>
+      {/each}
+    </div>
+  {:else}
+    {assertNever(body)}
+  {/if}
+{/snippet}
+
 {#snippet nodeList(list: readonly AstNode[])}
   {#if list.length === 0}
     <div class="empty-children">∅ no children</div>
@@ -86,7 +126,7 @@
               {/if}
             </div>
             <div class="children">
-              {@render nodeList(node.children)}
+              {@render slotView(node.named, node.body)}
             </div>
           </div>
         {:else if node.type === "block"}
@@ -100,7 +140,7 @@
               {/if}
             </div>
             <div class="children">
-              {@render nodeList(node.children)}
+              {@render slotView(node.named, node.body)}
             </div>
           </div>
         {:else if node.type === "literal_block"}
@@ -177,6 +217,37 @@
     background: color-mix(in srgb, #0d9488 6%, var(--surface));
   }
 
+  .named-slots,
+  .slot-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .named-slots {
+    margin-bottom: 0.45rem;
+  }
+
+  .node-named-slot {
+    border-color: #db2777;
+    background: color-mix(in srgb, #db2777 6%, var(--surface));
+  }
+
+  .node-slot-item {
+    border-color: #059669;
+    background: color-mix(in srgb, #059669 6%, var(--surface));
+  }
+
+  .badge-slot {
+    background: color-mix(in srgb, #db2777 18%, transparent);
+    color: #be185d;
+  }
+
+  .badge-slot-item {
+    background: color-mix(in srgb, #059669 18%, transparent);
+    color: #047857;
+  }
+
   .node-header {
     display: flex;
     align-items: center;
@@ -232,6 +303,14 @@
 
     .badge-literal-block {
       color: #5eead4;
+    }
+
+    .badge-slot {
+      color: #f472b6;
+    }
+
+    .badge-slot-item {
+      color: #34d399;
     }
   }
 

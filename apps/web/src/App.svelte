@@ -26,6 +26,18 @@ Smart ["quoted <text>], ['single], [&nabla], [~example.com], raw \`a < b\`, and 
 [@>]
   Indented block with [**nested markup] and [\\]line break.
 
+[@ul]
+  [+] Lists use \`[+]\` prefixes (or \`[@+]\` blocks)
+  [+] Nesting works naturally
+    [@ol]
+      [+] Ordered sub-item 1
+      [+] Ordered sub-item 2
+
+[@table]
+  [:caption] Compact LaTeX-style [*table]
+  [++] Metric [+] Q1 [+] Q2
+  [++] Revenue [+] $120k [+] $145k
+
 [hr]
 
 [@;;;] :::
@@ -38,6 +50,29 @@ Smart ["quoted <text>], ['single], [&nabla], [~example.com], raw \`a < b\`, and 
   |
   |   still nested
   | back to gutter`,
+    "Lists & Tables": `[==Lists & Tables]
+
+[@ul]
+  [+] First item
+  [+] Second item
+  [@+] Block item
+  Implicit item between blocks
+  [@+] Last item
+
+[@table]
+  a [+] b [++]
+  c [+] d
+  [:caption] Bottom caption
+
+[@table]
+  [++]
+    [+] aaaa
+    [+] bbbb
+
+    still bbbb
+  [++]
+    [+] cccc
+    [+] dddd`,
     "Math (KaTeX)": `[==Quadratic Formula]
 
 Inline math: [$ax^2 + bx + c = 0].

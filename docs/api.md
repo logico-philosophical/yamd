@@ -29,6 +29,10 @@ Parses yamd source text into a validated AST (`AstNode[]`). Never throws on uncl
 #### Zod Schemas
 - `TextNodeSchema`
 - `InlineLiteralNodeSchema`
+- `LeafSlotBodySchema`
+- `ListSlotBodySchema`
+- `SlotBodySchema`
+- `SlotSchema`
 - `TagNodeSchema`
 - `BlockNodeSchema`
 - `LiteralBlockNodeSchema`
@@ -39,8 +43,12 @@ Parses yamd source text into a validated AST (`AstNode[]`). Never throws on uncl
 ```ts
 type TextNode = { type: "text"; value: string };
 type InlineLiteralNode = { type: "inline_literal"; value: string };
-type TagNode = { type: "tag"; name: string; children: AstNode[] };
-type BlockNode = { type: "block"; name: string; children: AstNode[] };
+type LeafSlotBody = { type: "leaf"; children: AstNode[] };
+type ListSlotBody = { type: "list"; dimension: number; items: Slot[] };
+type SlotBody = LeafSlotBody | ListSlotBody;
+type Slot = { named: Record<string, Slot[]>; body: SlotBody };
+type TagNode = { type: "tag"; name: string; named: Record<string, Slot[]>; body: SlotBody };
+type BlockNode = { type: "block"; name: string; named: Record<string, Slot[]>; body: SlotBody };
 type LiteralBlockNode = { type: "literal_block"; children: AstNode[] };
 type AstNode = TextNode | InlineLiteralNode | TagNode | BlockNode | LiteralBlockNode;
 type Ast = AstNode[];
@@ -56,6 +64,24 @@ Creates a new renderer instance with a private tag registry.
 ```ts
 type Accepts = "plain" | "inline" | "blocks";
 type Emits = "plain" | "inline" | "block";
+type SlotCardinality = "optional" | "required" | "many";
+
+type SlotSpec = {
+  accepts: Accepts;
+  dimension?: number;
+  cardinality?: SlotCardinality;
+};
+
+type EvaluatedSlotBody =
+  | { readonly type: "leaf"; readonly value: string }
+  | { readonly type: "list"; readonly dimension: number; readonly items: readonly EvaluatedSlot[] };
+
+type EvaluatedSlot = {
+  readonly named: Readonly<Record<string, readonly EvaluatedSlot[]>>;
+  readonly body: EvaluatedSlotBody;
+};
+
+type EvaluatedNamedSlots = Partial<Readonly<Record<string, readonly EvaluatedSlot[]>>>;
 
 type ElementRenderOk = {
   readonly type: "ok";
@@ -69,11 +95,46 @@ type ElementRenderError = {
 
 type ElementRenderResult = ElementRenderOk | ElementRenderError;
 
-type ElementDef = {
+type LeafElementDef = {
+  type: "leaf";
   accepts: Accepts;
   emits: Emits;
-  render: (content: string) => ElementRenderResult;
+  slots?: Readonly<Record<string, SlotSpec>>;
+  render: (content: string, slots: EvaluatedNamedSlots) => ElementRenderResult;
 };
+
+type ListElementDef = {
+  type: "list";
+  accepts: Accepts;
+  emits: Emits;
+  slots?: Readonly<Record<string, SlotSpec>>;
+  render: (input: { items: readonly string[]; slots: EvaluatedNamedSlots }) => ElementRenderResult;
+};
+
+type GridElementDef = {
+  type: "grid";
+  accepts: Accepts;
+  emits: Emits;
+  slots?: Readonly<Record<string, SlotSpec>>;
+  render: (input: {
+    rows: readonly (readonly string[])[];
+    slots: EvaluatedNamedSlots;
+  }) => ElementRenderResult;
+};
+
+type StructuredElementDef = {
+  type: "structured";
+  accepts: Accepts;
+  dimension: number;
+  emits: Emits;
+  slots?: Readonly<Record<string, SlotSpec>>;
+  render: (input: {
+    body: EvaluatedSlotBody;
+    slots: EvaluatedNamedSlots;
+  }) => ElementRenderResult;
+};
+
+type ElementDef = LeafElementDef | ListElementDef | GridElementDef | StructuredElementDef;
 
 type RenderError =
   | {
@@ -88,6 +149,37 @@ type RenderError =
       nodeType: "tag" | "block";
       parentAccepts: Accepts;
       emits: Emits;
+    }
+  | {
+      type: "unknown_slot";
+      name: string;
+      slotName: string;
+      nodeType: "tag" | "block";
+      parentAccepts: Accepts;
+    }
+  | {
+      type: "missing_slot";
+      name: string;
+      slotName: string;
+      nodeType: "tag" | "block";
+      parentAccepts: Accepts;
+    }
+  | {
+      type: "too_many_slots";
+      name: string;
+      slotName: string;
+      count: number;
+      nodeType: "tag" | "block";
+      parentAccepts: Accepts;
+    }
+  | {
+      type: "invalid_dimension";
+      name: string;
+      slotName: string;
+      expected: number;
+      actual: number;
+      nodeType: "tag" | "block";
+      parentAccepts: Accepts;
     }
   | {
       type: "element_error";
@@ -154,6 +246,7 @@ Core registered tags (all symbol tags share an `ElementDef` with their alphanume
 - `;` / `code`, `;;` / `pre`
 - `"` / `q`, `'` / `sq`, `\` / `br`, `hr`
 - `&` / `entity`, `~` / `link`, `img`
+- `ul`, `ol`, `table` (with optional inline `caption` slot)
 
 User-reserved symbols (`#`, `!`, `?`) are intentionally left unassigned.
 
