@@ -24,6 +24,7 @@
     "@yamd/tags": "*",
     "@yamd/utils": "*",
     "katex": "^0.16.22",
+    "yamd": "*",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -34,7 +35,6 @@
     "peggy": "^4.2.0",
     "svelte": "^5.0.0",
     "svelte-check": "^4.0.0",
-    "typescript": "^6.0.3",
     "vite": "^7.0.0"
   }
 }

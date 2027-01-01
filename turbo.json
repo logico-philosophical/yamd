@@ -8,13 +8,29 @@
     "lint": {
       "dependsOn": ["^build"]
     },
+    "@yamd/parser#lint": {
+      "dependsOn": ["build"]
+    },
     "typecheck": {
       "dependsOn": ["^build"]
+    },
+    "@yamd/parser#typecheck": {
+      "dependsOn": ["build"]
     },
     "test": {
       "dependsOn": ["^build"]
     },
+    "@yamd/parser#test": {
+      "dependsOn": ["build"]
+    },
+    "yamd#test": {
+      "dependsOn": ["build"]
+    },
+    "verify:pkg": {
+      "dependsOn": ["build"]
+    },
     "dev": {
+      "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
     }

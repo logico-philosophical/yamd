@@ -14,7 +14,7 @@
     placeholder,
   } from "@codemirror/view";
   import { onMount } from "svelte";
-  import { yamdHighlighting } from "./yamdHighlight";
+  import { yamdHighlighting } from "yamd/codemirror";
 
   let {
     value = $bindable(""),

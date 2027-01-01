@@ -8,9 +8,10 @@ This is a **Turborepo** monorepo managed with **npm workspaces** (`packages/*`, 
 
 ```text
 yamd/
-├── docs/                  # Language specification (Markdown for now)
+├── docs/                  # Language specification & SemVer API reference (Markdown for now)
 ├── packages/
-│   ├── parser/            # @yamd/parser — Peggy grammar, Zod AST schema, parser tests
+│   ├── yamd/              # yamd — Publishable portable ESM bundle (yamd, yamd/codemirror, yamd/styles.css)
+│   ├── parser/            # @yamd/parser — Peggy grammar, build-time pre-compiler, Zod AST schema
 │   ├── renderer/          # @yamd/renderer — Pure evaluator/renderer engine (zero built-in tags)
 │   ├── tags/              # @yamd/tags — Standard tag suite registered via renderer.define()
 │   └── utils/             # @yamd/utils — Exhaustive union matching (matchString, matchObject, assertNever)
@@ -24,8 +25,9 @@ Run from the repository root:
 
 - `npm run lint` — Runs ESLint (`typescript-eslint` `strictTypeChecked` + `eslint-plugin-svelte`) across all `.ts` and `.svelte` files.
 - `npm run typecheck` — Runs TypeScript 7 (`tsc --noEmit` and `svelte-check --tsgo`) across all workspaces.
-- `npm test` — Runs Vitest across `@yamd/parser`, `@yamd/renderer`, `@yamd/tags`, and `@yamd/utils`.
-- `npm run build` — Builds `@yamd/web` via Vite.
+- `npm test` — Runs Vitest across `@yamd/parser`, `@yamd/renderer`, `@yamd/tags`, `@yamd/utils`, and `yamd` (portability & built-bundle consumer tests).
+- `npm run build` — Pre-compiles `@yamd/parser`, bundles `yamd` (`dist/*.js`, `dist/*.d.ts`, `dist/styles.css`), and builds `@yamd/web` via Vite.
+- `npm run verify:pkg` — Runs `publint --strict` and `attw --pack --profile esm-only` on `packages/yamd`.
 - `npm run dev` — Starts the web playground dev server.
 
 Targeted workspace commands also work, e.g. `npm -w @yamd/parser test` or `npm -w @yamd/renderer test`.
@@ -107,10 +109,12 @@ We practice **type-driven development** and want Rust-enum-level static exhausti
 
 ## Change & Verification Checklist
 
-1. Do not change language semantics silently—update [docs/](./docs/) alongside grammar or evaluator changes.
-2. Add or update tests in `packages/parser/grammar.test.ts` (syntax/AST), `packages/renderer/render.test.ts` (evaluator engine), and `packages/tags/tags.test.ts` (standard tag suite).
-3. Run all four checks and confirm zero errors and zero warnings:
+1. Do not change language semantics or public API silently—update [docs/](./docs/) (including [docs/api.md](./docs/api.md)) and [CHANGELOG.md](./CHANGELOG.md) alongside grammar, evaluator, or API changes.
+2. Add or update tests in `packages/parser/grammar.test.ts` (syntax/AST), `packages/renderer/render.test.ts` (evaluator engine), `packages/tags/tags.test.ts` (standard tag suite), and `packages/yamd/package.test.ts` (built-bundle portability & consumer API).
+3. Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `build:`, `ci:`, `chore:`, with `!` or `BREAKING CHANGE:` for breaking changes) so commits drive SemVer bumps, changelogs, and release notes. Mark AI-authored commits clearly with `[AI]` in the subject and a `Generated-by: Antigravity AI` trailer.
+4. Run all five checks and confirm zero errors and zero warnings:
    - `npm run lint`
    - `npm run typecheck`
    - `npm test`
    - `npm run build`
+   - `npm run verify:pkg`

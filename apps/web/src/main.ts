@@ -1,4 +1,4 @@
-import "@yamd/tags/styles.css";
+import "yamd/styles.css";
 import "katex/dist/katex.min.css";
 import { mount } from "svelte";
 import App from "./App.svelte";

@@ -1,0 +1,91 @@
+{
+  "name": "yamd",
+  "version": "0.5.0-alpha.0",
+  "description": "Yet another markdown alternative — minimal, portable, zero-escape-sequence plain-text markup language",
+  "license": "MIT",
+  "author": "logico-philosophical",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/logico-philosophical/yamd.git",
+    "directory": "packages/yamd"
+  },
+  "homepage": "https://logico-philosophical.github.io/yamd/",
+  "bugs": {
+    "url": "https://github.com/logico-philosophical/yamd/issues"
+  },
+  "keywords": [
+    "yamd",
+    "markup",
+    "markup-language",
+    "markdown-alternative",
+    "parser",
+    "peggy",
+    "ast",
+    "html",
+    "zero-escape",
+    "codemirror"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "sideEffects": [
+    "./dist/styles.css"
+  ],
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./codemirror": {
+      "types": "./dist/codemirror.d.ts",
+      "import": "./dist/codemirror.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "scripts": {
+    "build": "tsdown && node scripts/copy-assets.mjs",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "verify:pkg": "publint --strict && attw --pack . --profile esm-only --exclude-entrypoints=./styles.css"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@codemirror/language": "^6.0.0",
+    "@codemirror/state": "^6.0.0",
+    "@lezer/highlight": "^1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@codemirror/language": {
+      "optional": true
+    },
+    "@codemirror/state": {
+      "optional": true
+    },
+    "@lezer/highlight": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@codemirror/language": "^6.11.0",
+    "@codemirror/state": "^6.5.2",
+    "@lezer/highlight": "^1.2.1",
+    "@types/node": "^26.6.12",
+    "@yamd/parser": "*",
+    "@yamd/renderer": "*",
+    "@yamd/tags": "*",
+    "@yamd/utils": "*",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.13",
+    "vitest": "^5.1.2"
+  }
+}

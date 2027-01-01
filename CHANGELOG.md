@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to **yamd** will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) based on the public API documented in [docs/api.md](./docs/api.md).
+
+## [Unreleased] (`0.5.0-alpha.0`)
+
+Complete ground-up redesign of **yamd** as a portable, zero-escape-sequence markup language and ESM library.
+
+### Added
+- **Portable, pre-compiled ESM package (`yamd`):** Zero `node:*` imports, zero DOM globals, and zero runtime `peggy` dependency—runs identically in Node.js (≥ 20.19.0), browsers, Deno, Bun, Cloudflare Workers, and edge runtimes.
+- **Validated 5-node AST:** Strict Zod v4 schemas (`AstSchema`, `AstNodeSchema`, and individual node schemas) covering `text`, `inline_literal`, `tag`, `block`, and `literal_block`.
+- **Bracket level escalation & literal blocks:** `[<...>]` / `[<<...>>]` delimiters, raw `:::` / `:::<` blocks, and guttered `:::|` / `:::|<` blocks for exact whitespace and ASCII art.
+- **Zero-built-in functional renderer (`createRenderer`):** Private tag registry with `.define()`, strict `Accepts` / `Emits` type compatibility, auto-paragraphs via registered `p`, tagged-union `renderOk` / `renderError` results, and structured non-fatal `{ html, errors }` reporting.
+- **Zero-dependency standard tag suite (`registerDefaultTags`):** Core tags with alphanumeric counterparts (`*`/`i`, `**`/`b`, `***`/`bi`, `>`/`quote`, `=`–`======`/`h1`–`h6`, `;`/`code`, `;;`/`pre`, `"`/`q`, `'`/`sq`, `\`/`br`, `&`/`entity`, `~`/`link`, `img`, `p`, `u`, `s`, `sup`, `sub`, `hr`) and OWASP-aligned `normalizeUrl`.
+- **Library-agnostic DI adapters:** `registerMathTags` (`MathAdapter`) and `registerHighlightTags` (`HighlightAdapter`) with no bundled math or syntax-highlighting dependencies.
+- **CodeMirror 6 subpath (`yamd/codemirror`):** Stateful `yamdHighlighting` extension with optional peer dependencies.
+- **Scoped starter stylesheet (`yamd/styles.css`):** `.yamd`-scoped CSS with `--yamd-*` custom properties.
+- **Public API & SemVer spec:** Documented in [docs/api.md](./docs/api.md).
+
+### Breaking Changes from `0.4.0`
+- **ESM-only (`"type": "module"`):** Dropped CommonJS `require()` build, Webpack UMD bundle, and Node < 20.19 support.
+- **Functional POJO API replaces OO classes:** Replaced `new Tag(...)`, `yamd.render()`, `yamd.cascade()`, and `yamd.set()` with `parse(input)` + `createRenderer().define(...)` + `registerDefaultTags(renderer, options)`.
+- **Explicit error & result types:** `renderer.render(ast)` returns `{ html, errors }` instead of a bare HTML string; custom `ElementDef.render` returns `renderOk(value)` or `renderError(message)`.
+- **DI adapters replace `options.katex` / `options.hljs`:** Pass library-agnostic `MathAdapter` / `HighlightAdapter` objects to `registerDefaultTags`, `registerMathTags`, or `registerHighlightTags`.
+- **CodeMirror 6 replaces CodeMirror 5:** Replaced `addCodeMirrorMode` with `import { yamdHighlighting } from "yamd/codemirror"`.
+- **New block & literal grammar:** Uses `[@name]` blocks, `:::` / `:::|` literal blocks, and `[<...>]` escalation; lists, tables, tag attributes, and comments are intentionally deferred to upcoming `0.5.0` design work.
