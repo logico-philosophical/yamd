@@ -90,10 +90,11 @@ Inline math: [$ax^2 + bx + c = 0].
     "Error cases": `Before [typo hello], [**[>bad]], [~javascript:alert(1)], [&bad;], [;;; [**nope]], and [:;;; "ts" lang=ts] x After`,
   };
 
+  type OutputView = "preview" | "html" | "ast" | "json";
+
   let input = $state(PRESETS.Overview);
   let showWhitespace = $state(false);
-  let astView = $state<"boxes" | "json">("boxes");
-  let renderView = $state<"preview" | "html">("preview");
+  let outputView = $state<OutputView>("preview");
   let copied = $state(false);
   let copyTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -199,9 +200,19 @@ Inline math: [$ax^2 + bx + c = 0].
     <section class="pane">
       <div class="pane-header">
         <div class="header-left">
-          <span>AST</span>
+          <span>Output</span>
           {#if result.type === "ok"}
-            <span class="meta">{result.ast.length} node{result.ast.length === 1 ? "" : "s"}</span>
+            {#if outputView === "ast" || outputView === "json"}
+              <span class="meta">
+                {result.ast.length} node{result.ast.length === 1 ? "" : "s"}
+              </span>
+            {:else if result.rendered.errors.length > 0}
+              <span class="meta error-label">
+                {result.rendered.errors.length} error{result.rendered.errors.length === 1
+                  ? ""
+                  : "s"}
+              </span>
+            {/if}
           {:else if result.type === "validation_error"}
             <span class="meta error-label">Invalid AST</span>
           {:else if result.type === "syntax_error"}
@@ -210,18 +221,36 @@ Inline math: [$ax^2 + bx + c = 0].
             {assertNever(result)}
           {/if}
         </div>
-        <div class="segmented" role="group" aria-label="AST view mode">
+        <div class="segmented" role="group" aria-label="Output view mode">
           <button
             type="button"
-            class={{ active: astView === "boxes" }}
-            onclick={() => (astView = "boxes")}
+            class={{ active: outputView === "preview" }}
+            aria-pressed={outputView === "preview"}
+            onclick={() => (outputView = "preview")}
           >
-            Boxes
+            Preview
           </button>
           <button
             type="button"
-            class={{ active: astView === "json" }}
-            onclick={() => (astView = "json")}
+            class={{ active: outputView === "html" }}
+            aria-pressed={outputView === "html"}
+            onclick={() => (outputView = "html")}
+          >
+            HTML
+          </button>
+          <button
+            type="button"
+            class={{ active: outputView === "ast" }}
+            aria-pressed={outputView === "ast"}
+            onclick={() => (outputView = "ast")}
+          >
+            AST
+          </button>
+          <button
+            type="button"
+            class={{ active: outputView === "json" }}
+            aria-pressed={outputView === "json"}
+            onclick={() => (outputView = "json")}
           >
             JSON
           </button>
@@ -229,56 +258,22 @@ Inline math: [$ax^2 + bx + c = 0].
       </div>
       {#if result.type !== "ok"}
         <pre class="error-box">{result.error}</pre>
-      {:else if astView === "boxes"}
-        <AstBoxes nodes={result.ast} />
-      {:else if astView === "json"}
-        <pre class="output">{result.astJson}</pre>
       {:else}
-        {assertNever(astView)}
-      {/if}
-    </section>
-
-    <section class="pane">
-      <div class="pane-header">
-        <div class="header-left">
-          <span>Rendered</span>
-          {#if result.type === "ok" && result.rendered.errors.length > 0}
-            <span class="meta error-label">
-              {result.rendered.errors.length} error{result.rendered.errors.length === 1 ? "" : "s"}
-            </span>
-          {/if}
-        </div>
-        <div class="segmented" role="group" aria-label="Rendered view mode">
-          <button
-            type="button"
-            class={{ active: renderView === "preview" }}
-            onclick={() => (renderView = "preview")}
-          >
-            Preview
-          </button>
-          <button
-            type="button"
-            class={{ active: renderView === "html" }}
-            onclick={() => (renderView = "html")}
-          >
-            HTML
-          </button>
-        </div>
-      </div>
-      {#if result.type !== "ok"}
-        <pre class="error-box">{result.error}</pre>
-      {:else}
-        {#if renderView === "preview"}
+        {#if outputView === "preview"}
           <div class="yamd preview">
             <!-- eslint-disable-next-line svelte/no-at-html-tags -- intentional HTML preview of renderer output -->
             {@html result.rendered.html}
           </div>
-        {:else if renderView === "html"}
+        {:else if outputView === "html"}
           <HtmlViewer code={result.rendered.html} />
+        {:else if outputView === "ast"}
+          <AstBoxes nodes={result.ast} />
+        {:else if outputView === "json"}
+          <pre class="output">{result.astJson}</pre>
         {:else}
-          {assertNever(renderView)}
+          {assertNever(outputView)}
         {/if}
-        {#if result.rendered.errors.length > 0}
+        {#if (outputView === "preview" || outputView === "html") && result.rendered.errors.length > 0}
           <div class="render-errors">
             <div class="render-errors-title">Render errors ({result.rendered.errors.length})</div>
             <ul>
@@ -365,7 +360,7 @@ Inline math: [$ax^2 + bx + c = 0].
   .panes {
     flex: 1;
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: 1fr 1fr;
     min-height: 0;
   }
 
@@ -515,10 +510,10 @@ Inline math: [$ax^2 + bx + c = 0].
     font-size: 0.76rem;
   }
 
-  @media (max-width: 1024px) {
+  @media (max-width: 800px) {
     .panes {
       grid-template-columns: 1fr;
-      grid-template-rows: 1fr 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
     }
 
     .pane + .pane {
