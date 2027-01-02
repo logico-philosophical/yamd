@@ -166,7 +166,7 @@ Note that at level [$k \ge 1], a bare block named [;>] must include whitespace b
 Attributes attach metadata to inline tags, blocks, positional slots, and named slots without nesting square brackets:
 
 [:ul]
-  [+] [**Inline tags:] Only [;`@(...)`] and double-quoted shorthand [;`@"..."`] immediately after [;TAG_NAME] open attributes ([;`@'...'`] and [;`` @`...` ``] require parentheses: [;`@('...')`], [;`` @(`...`) ``]). A space after [;TAG_NAME] (e.g. [;`[; @(x)]`]) disables attributes so literal [;@(...)] or [;@"…"] stays in the body.
+  [+] [**Inline tags:] Only [;`@(...)`] and double-quoted shorthand [;`@"..."`] immediately after [;TAG_NAME] open attributes ([;`@'...'`] and [;`` @`...` ``] require parentheses: [;`@('...')`], [;`` @(`...`) ``]). A space after [;TAG_NAME] (e.g. [;`[; @(x)]`]) disables attributes so literal [; @(...)] or [; @"…"] stays in the body.
   [+] [**Closed headers ([;`[:...]`], [;`[+...]`], [;`[:+...]`], [;`[@name ...]`], [;`[:@name ...]`]):] Everything after the header's name (or [;+] run) up to [;TAG_CLOSE] is an attribute list (no [;@] required). Headers may wrap across multiple lines while keeping [;lineIndent] anchored to the opening line.
 
 Inside an attribute list, entries are separated by optional whitespace ([;`[ \t\r\n]*`]) and parsed into three ordered forms:

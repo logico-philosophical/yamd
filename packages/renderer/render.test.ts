@@ -678,3 +678,279 @@ describe("renderTree and framework-agnostic RenderNode IR", () => {
     ).toBe('<p>Hi <span data-c="badge">beta</span>!</p>');
   });
 });
+
+describe("typed attribute validation and inference", () => {
+  it("validates flags, strings, enums, numbers, default-key aliasing, and compile-time types", () => {
+    const r = createTestRenderer()
+      .define("code", {
+        type: "leaf",
+        accepts: "plain",
+        emits: "block",
+        attrs: {
+          lang: { type: "string", default: true },
+          linenos: { type: "flag" },
+          start: { type: "number", integer: true, min: 1 },
+          theme: { type: "enum", values: ["light", "dark"] },
+          tag: { type: "string", count: "many" },
+        },
+        render: (content, _slots, _nodes, attrs) => {
+          const lang: string | null = attrs.lang;
+          const linenos = attrs.linenos;
+          const start: number | null = attrs.start;
+          const theme: "light" | "dark" | null = attrs.theme;
+          const tags = attrs.tag;
+
+          function assertCompileTimeErrors(): unknown[] {
+            // @ts-expect-error flag attr is boolean, not string
+            const badFlag: string = attrs.linenos;
+            return [
+              badFlag,
+              // @ts-expect-error optional string attr can be null
+              attrs.lang.toUpperCase(),
+              // @ts-expect-error enum is narrowed to "light" | "dark" | null
+              attrs.theme === "solarized",
+              // @ts-expect-error undeclared attr does not exist
+              attrs.unknown,
+            ];
+          }
+          expect(typeof assertCompileTimeErrors).toBe("function");
+
+          return renderOk(
+            `<code data-lang="${lang ?? ""}" data-ln="${String(linenos)}" data-start="${String(start ?? 0)}" data-theme="${theme ?? ""}" data-tags="${tags.join(",")}">${escapeHtml(content)}</code>`
+          );
+        },
+      })
+      .define("req", {
+        type: "leaf",
+        accepts: "plain",
+        emits: "inline",
+        attrs: {
+          id: { type: "string", count: "required", default: true },
+        },
+        render: (content, _slots, _nodes, attrs) => {
+          const id = attrs.id;
+          return renderOk(`<a id="${escapeHtml(id)}">${escapeHtml(content)}</a>`);
+        },
+      })
+      .define("noattrs", {
+        type: "leaf",
+        accepts: "plain",
+        emits: "inline",
+        render: (content, _slots, _nodes, attrs) => {
+          function assertNoAttrs(): unknown {
+            // @ts-expect-error element without attrs exposes no keys
+            return attrs.anything;
+          }
+          expect(typeof assertNoAttrs).toBe("function");
+          return renderOk(content);
+        },
+      });
+
+    expectOk(
+      '[:code "ts" linenos start=10 theme="dark" tag=a tag=b] x',
+      '<code data-lang="ts" data-ln="true" data-start="10" data-theme="dark" data-tags="a,b">x</code>',
+      r
+    );
+    expectOk(
+      "[:code =py] y",
+      '<code data-lang="py" data-ln="false" data-start="0" data-theme="" data-tags="">y</code>',
+      r
+    );
+    expectOk(
+      '[req@"top" hi]',
+      '<p><a id="top">hi</a></p>',
+      r
+    );
+    expectOk("[noattrs ok]", "<p>ok</p>", r);
+
+    // [:code "ts" lang=ts] is the same KV written twice!
+    const dupDefault = renderSource('[:code "ts" lang=ts] x', r);
+    expect(dupDefault.errors).toEqual([
+      {
+        type: "too_many_attrs",
+        name: "code",
+        attrName: "lang",
+        count: 2,
+        slotName: "",
+        nodeType: "block",
+        parentAccepts: "blocks",
+      },
+    ]);
+
+    // Duplicate flag
+    const dupFlag = renderSource("[:code linenos linenos] x", r);
+    expect(dupFlag.errors).toEqual([
+      {
+        type: "too_many_attrs",
+        name: "code",
+        attrName: "linenos",
+        count: 2,
+        slotName: "",
+        nodeType: "block",
+        parentAccepts: "blocks",
+      },
+    ]);
+
+    // Unknown attr and unexpected unnamed value
+    expect(renderSource("[noattrs@(foo) x]", r).errors).toEqual([
+      {
+        type: "unknown_attr",
+        name: "noattrs",
+        attrName: "foo",
+        slotName: "",
+        nodeType: "tag",
+        parentAccepts: "blocks",
+      },
+    ]);
+    expect(renderSource('[noattrs@"x" y]', r).errors).toEqual([
+      {
+        type: "unknown_attr",
+        name: "noattrs",
+        attrName: "",
+        slotName: "",
+        nodeType: "tag",
+        parentAccepts: "blocks",
+      },
+    ]);
+
+    // Missing required attr
+    expect(renderSource("[req hi]", r).errors).toEqual([
+      {
+        type: "missing_attr",
+        name: "req",
+        attrName: "id",
+        slotName: "",
+        nodeType: "tag",
+        parentAccepts: "blocks",
+      },
+    ]);
+
+    // Invalid attr values: flag with value, string as flag, enum mismatch, bad numbers
+    expect(renderSource("[:code linenos=yes] x", r).errors[0]?.type).toBe("invalid_attr_value");
+    expect(renderSource("[:code lang] x", r).errors[0]?.type).toBe("invalid_attr_value");
+    expect(renderSource('[:code theme="neon"] x', r).errors[0]?.type).toBe("invalid_attr_value");
+    expect(renderSource("[:code start=abc] x", r).errors[0]?.type).toBe("invalid_attr_value");
+    expect(renderSource("[:code start=1.5] x", r).errors[0]?.type).toBe("invalid_attr_value");
+    expect(renderSource("[:code start=0] x", r).errors[0]?.type).toBe("invalid_attr_value");
+    expect(renderSource('[:code start=""] x', r).errors[0]?.type).toBe("invalid_attr_value");
+  });
+
+  it("validates named slot attrs, list itemAttrs, and grid rowAttrs / cellAttrs", () => {
+    const r = createTestRenderer()
+      .define("mlist", {
+        type: "list",
+        accepts: "inline",
+        emits: "block",
+        itemAttrs: {
+          checked: { type: "flag" },
+        },
+        render: ({ items, itemAttrs }) =>
+          renderOk(
+            `<ul>${items.map((item, i) => `<li data-c="${String(itemAttrs[i].checked)}">${item}</li>`).join("")}</ul>`
+          ),
+      })
+      .define("mgrid", {
+        type: "grid",
+        accepts: "inline",
+        emits: "block",
+        slots: {
+          caption: {
+            accepts: "inline",
+            attrs: {
+              align: { type: "enum", values: ["left", "right"], default: true },
+            },
+          },
+        },
+        rowAttrs: {
+          th: { type: "flag" },
+        },
+        cellAttrs: {
+          th: { type: "flag" },
+          align: { type: "enum", values: ["left", "center", "right"] },
+          colspan: { type: "number", integer: true, min: 1 },
+        },
+        render: ({ rows, rowAttrs, cellAttrs, slots }) => {
+          const capAlign: "left" | "right" | null =
+            slots.caption != null ? slots.caption.attrs.align : null;
+          const cap =
+            slots.caption != null
+              ? `<caption data-a="${capAlign ?? ""}">${slots.caption.body.value}</caption>`
+              : "";
+          const trs = rows
+            .map((row, ri) => {
+              const rowTh: boolean = rowAttrs[ri].th;
+              const cells = row
+                .map((cell, ci) => {
+                  const ca = cellAttrs[ri][ci];
+                  const tag = rowTh || ca.th ? "th" : "td";
+                  const alignAttr = ca.align != null ? ` align="${ca.align}"` : "";
+                  const spanAttr = ca.colspan != null ? ` colspan="${String(ca.colspan)}"` : "";
+                  return `<${tag}${alignAttr}${spanAttr}>${cell}</${tag}>`;
+                })
+                .join("");
+              return `<tr>${cells}</tr>`;
+            })
+            .join("");
+          return renderOk(`<table>${cap}${trs}</table>`);
+        },
+      });
+
+    expectOk(
+      "[:mlist]\n  [+ checked] Done\n  [+] Todo",
+      '<ul><li data-c="true">Done</li><li data-c="false">Todo</li></ul>',
+      r
+    );
+
+    expectOk(
+      '[:mgrid]\n  [@caption "right"] Q1\n  [++th] H1 [+ align="center"] H2\n  [++] [+th] R1 [+ colspan=2] V',
+      '<table><caption data-a="right">Q1</caption><tr><th>H1</th><th align="center">H2</th></tr><tr><th>R1</th><td colspan="2">V</td></tr></table>',
+      r
+    );
+
+    // Auto-promoted 1D row inside 2D grid still validates cell attrs & defaults rowAttrs
+    expectOk(
+      '[:mgrid]\n  A [+ align="right"] B',
+      '<table><tr><td>A</td><td align="right">B</td></tr></table>',
+      r
+    );
+
+    // Invalid slot / cell attr errors report the slotName cleanly
+    expect(renderSource('[:mgrid]\n  [@caption "bogus"] Q1', r).errors).toEqual([
+      {
+        type: "invalid_attr_value",
+        name: "mgrid",
+        attrName: "align",
+        value: "bogus",
+        reason: 'expected one of "left", "right", got "bogus"',
+        slotName: "caption",
+        nodeType: "block",
+        parentAccepts: "blocks",
+      },
+    ]);
+    expect(renderSource("[:mgrid]\n  [++ bogus] A", r).errors).toEqual([
+      {
+        type: "unknown_attr",
+        name: "mgrid",
+        attrName: "bogus",
+        slotName: "++",
+        nodeType: "block",
+        parentAccepts: "blocks",
+      },
+    ]);
+  });
+
+  it("throws on define() if multiple default attributes are declared", () => {
+    expect(() => {
+      createRenderer().define("bad", {
+        type: "leaf",
+        accepts: "plain",
+        emits: "inline",
+        attrs: {
+          a: { type: "string", default: true },
+          b: { type: "string", default: true },
+        },
+        render: () => renderOk(""),
+      });
+    }).toThrow(/Multiple default attributes/);
+  });
+});

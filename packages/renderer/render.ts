@@ -1,4 +1,4 @@
-import type { AstNode, BlockNode, Slot, SlotBody, TagNode } from "@yamd/parser/ast";
+import type { AstNode, Attr, BlockNode, Slot, SlotBody, TagNode } from "@yamd/parser/ast";
 import { assertNever, matchObject, matchString } from "@yamd/utils";
 import {
   appendRenderNodes,
@@ -34,11 +34,90 @@ export {
 export type Emits = "plain" | "inline" | "block";
 export type Accepts = "plain" | "inline" | "blocks";
 export type SlotCount = "optional" | "required" | "many";
+export type AttrCount = "optional" | "required" | "many";
 
-export type SlotSpec = {
+export type FlagAttrSpec = {
+  readonly type: "flag";
+};
+
+export type StringAttrSpec = {
+  readonly type: "string";
+  readonly count?: AttrCount;
+  readonly default?: boolean;
+};
+
+export type EnumAttrSpec<
+  TValues extends readonly [string, ...string[]] = readonly [string, ...string[]],
+> = {
+  readonly type: "enum";
+  readonly values: TValues;
+  readonly count?: AttrCount;
+  readonly default?: boolean;
+};
+
+export type NumberAttrSpec = {
+  readonly type: "number";
+  readonly integer?: boolean;
+  readonly min?: number;
+  readonly max?: number;
+  readonly count?: AttrCount;
+  readonly default?: boolean;
+};
+
+export type AttrSpec =
+  | FlagAttrSpec
+  | StringAttrSpec
+  | EnumAttrSpec
+  | NumberAttrSpec;
+
+export type AttrSpecMap = Readonly<Record<string, AttrSpec>>;
+
+type AttrCountOf<TSpec extends AttrSpec> = [TSpec] extends [
+  { readonly count: infer C extends AttrCount },
+]
+  ? C
+  : TSpec extends { readonly count?: infer C extends AttrCount }
+    ? C | "optional"
+    : "optional";
+
+type ApplyAttrCount<TValue, TCount extends AttrCount> =
+  TCount extends "required"
+    ? TValue
+    : TCount extends "optional"
+      ? TValue | null
+      : TCount extends "many"
+        ? readonly TValue[]
+        : never;
+
+type EvaluatedAttrValue<TSpec extends AttrSpec> = TSpec extends FlagAttrSpec
+  ? boolean
+  : TSpec extends { readonly type: "string" }
+    ? ApplyAttrCount<string, AttrCountOf<TSpec>>
+    : TSpec extends { readonly type: "number" }
+      ? ApplyAttrCount<number, AttrCountOf<TSpec>>
+      : TSpec extends {
+            readonly type: "enum";
+            readonly values: readonly (infer V extends string)[];
+          }
+        ? ApplyAttrCount<V, AttrCountOf<TSpec>>
+        : never;
+
+declare const NO_ATTRS: unique symbol;
+type NoAttrs = { readonly [NO_ATTRS]?: never };
+
+export type EvaluatedAttrs<TAttrs extends AttrSpecMap = AttrSpecMap> = [
+  keyof TAttrs & string,
+] extends [never]
+  ? NoAttrs
+  : {
+      readonly [K in keyof TAttrs & string]: EvaluatedAttrValue<TAttrs[K]>;
+    };
+
+export type SlotSpec<TAttrs extends AttrSpecMap = AttrSpecMap> = {
   readonly accepts: Accepts;
   readonly dimension?: number;
   readonly count?: SlotCount;
+  readonly attrs?: TAttrs;
 };
 
 export type SlotSpecMap = Readonly<Record<string, SlotSpec>>;
@@ -71,7 +150,12 @@ export type EvaluatedSlotBody<TDim extends number = number> = number extends TDi
     ? EvaluatedLeafBody
     : EvaluatedListBody<TDim>;
 
-export type EvaluatedSlot<TDim extends number = number> = {
+export type EvaluatedSlot<
+  TDim extends number = number,
+  TAttrs extends AttrSpecMap = NoAttrs,
+> = {
+  readonly attrs: EvaluatedAttrs<TAttrs>;
+  readonly rawAttrs: readonly Attr[];
   readonly named: Readonly<Record<string, readonly EvaluatedSlot[]>>;
   readonly body: EvaluatedSlotBody<TDim>;
 };
@@ -92,14 +176,23 @@ type SlotCountOf<TSpec extends SlotSpec> = [TSpec] extends [
     ? NonNullable<TSpec["count"]> | "optional"
     : "optional";
 
-type EvaluatedSlotForCount<TCount extends SlotCount, TDim extends number> =
-  TCount extends "required"
-    ? EvaluatedSlot<TDim>
-    : TCount extends "optional"
-      ? EvaluatedSlot<TDim> | null
-      : TCount extends "many"
-        ? readonly EvaluatedSlot<TDim>[]
-        : never;
+type SlotAttrsOf<TSpec extends SlotSpec> = [TSpec] extends [
+  { readonly attrs: infer A extends AttrSpecMap },
+]
+  ? A
+  : NoAttrs;
+
+type EvaluatedSlotForCount<
+  TCount extends SlotCount,
+  TDim extends number,
+  TAttrs extends AttrSpecMap,
+> = TCount extends "required"
+  ? EvaluatedSlot<TDim, TAttrs>
+  : TCount extends "optional"
+    ? EvaluatedSlot<TDim, TAttrs> | null
+    : TCount extends "many"
+      ? readonly EvaluatedSlot<TDim, TAttrs>[]
+      : never;
 
 declare const NO_SLOTS: unique symbol;
 type NoSlots = { readonly [NO_SLOTS]?: never };
@@ -111,48 +204,74 @@ export type EvaluatedNamedSlots<TSlots extends SlotSpecMap = SlotSpecMap> = [
   : {
       readonly [K in keyof TSlots & string]: EvaluatedSlotForCount<
         SlotCountOf<TSlots[K]>,
-        SlotDimOf<TSlots[K]>
+        SlotDimOf<TSlots[K]>,
+        SlotAttrsOf<TSlots[K]>
       >;
     };
 
-export type LeafElementDef<TSlots extends SlotSpecMap = SlotSpecMap> = {
+export type LeafElementDef<
+  TSlots extends SlotSpecMap = SlotSpecMap,
+  TAttrs extends AttrSpecMap = AttrSpecMap,
+> = {
   type: "leaf";
   accepts: Accepts;
   emits: Emits;
   slots?: TSlots;
+  attrs?: TAttrs;
   render: (
     content: string,
     slots: EvaluatedNamedSlots<NoInfer<TSlots>>,
-    contentNodes: readonly RenderNode[]
+    contentNodes: readonly RenderNode[],
+    attrs: EvaluatedAttrs<NoInfer<TAttrs>>
   ) => ElementRenderResult;
 };
 
-export type ListElementDef<TSlots extends SlotSpecMap = SlotSpecMap> = {
+export type ListElementDef<
+  TSlots extends SlotSpecMap = SlotSpecMap,
+  TAttrs extends AttrSpecMap = AttrSpecMap,
+  TItemAttrs extends AttrSpecMap = AttrSpecMap,
+> = {
   type: "list";
   accepts: Accepts;
   emits: Emits;
   slots?: TSlots;
+  attrs?: TAttrs;
+  itemAttrs?: TItemAttrs;
   render: (input: {
     items: readonly string[];
     itemNodes: readonly (readonly RenderNode[])[];
+    itemAttrs: readonly EvaluatedAttrs<NoInfer<TItemAttrs>>[];
     slots: EvaluatedNamedSlots<NoInfer<TSlots>>;
+    attrs: EvaluatedAttrs<NoInfer<TAttrs>>;
   }) => ElementRenderResult;
 };
 
-export type GridElementDef<TSlots extends SlotSpecMap = SlotSpecMap> = {
+export type GridElementDef<
+  TSlots extends SlotSpecMap = SlotSpecMap,
+  TAttrs extends AttrSpecMap = AttrSpecMap,
+  TRowAttrs extends AttrSpecMap = AttrSpecMap,
+  TCellAttrs extends AttrSpecMap = AttrSpecMap,
+> = {
   type: "grid";
   accepts: Accepts;
   emits: Emits;
   slots?: TSlots;
+  attrs?: TAttrs;
+  rowAttrs?: TRowAttrs;
+  cellAttrs?: TCellAttrs;
   render: (input: {
     rows: readonly (readonly string[])[];
     rowNodes: readonly (readonly (readonly RenderNode[])[])[];
+    rowAttrs: readonly EvaluatedAttrs<NoInfer<TRowAttrs>>[];
+    cellAttrs: readonly (readonly EvaluatedAttrs<NoInfer<TCellAttrs>>[])[];
     slots: EvaluatedNamedSlots<NoInfer<TSlots>>;
+    attrs: EvaluatedAttrs<NoInfer<TAttrs>>;
   }) => ElementRenderResult;
 };
 
 export type StructuredElementDef<
   TSlots extends SlotSpecMap = SlotSpecMap,
+  TAttrs extends AttrSpecMap = AttrSpecMap,
   TDim extends number = number,
 > = {
   type: "structured";
@@ -160,20 +279,26 @@ export type StructuredElementDef<
   dimension: TDim;
   emits: Emits;
   slots?: TSlots;
+  attrs?: TAttrs;
   render: (input: {
     body: EvaluatedSlotBody<NoInfer<TDim>>;
     slots: EvaluatedNamedSlots<NoInfer<TSlots>>;
+    attrs: EvaluatedAttrs<NoInfer<TAttrs>>;
   }) => ElementRenderResult;
 };
 
 export type ElementDef<
   TSlots extends SlotSpecMap = SlotSpecMap,
+  TAttrs extends AttrSpecMap = AttrSpecMap,
+  TItemAttrs extends AttrSpecMap = AttrSpecMap,
+  TRowAttrs extends AttrSpecMap = AttrSpecMap,
+  TCellAttrs extends AttrSpecMap = AttrSpecMap,
   TDim extends number = number,
 > =
-  | LeafElementDef<TSlots>
-  | ListElementDef<TSlots>
-  | GridElementDef<TSlots>
-  | StructuredElementDef<TSlots, TDim>;
+  | LeafElementDef<TSlots, TAttrs>
+  | ListElementDef<TSlots, TAttrs, TItemAttrs>
+  | GridElementDef<TSlots, TAttrs, TRowAttrs, TCellAttrs>
+  | StructuredElementDef<TSlots, TAttrs, TDim>;
 
 export type RenderError =
   | {
@@ -221,6 +346,41 @@ export type RenderError =
       parentAccepts: Accepts;
     }
   | {
+      type: "unknown_attr";
+      name: string;
+      attrName: string;
+      slotName: string;
+      nodeType: "tag" | "block";
+      parentAccepts: Accepts;
+    }
+  | {
+      type: "missing_attr";
+      name: string;
+      attrName: string;
+      slotName: string;
+      nodeType: "tag" | "block";
+      parentAccepts: Accepts;
+    }
+  | {
+      type: "too_many_attrs";
+      name: string;
+      attrName: string;
+      count: number;
+      slotName: string;
+      nodeType: "tag" | "block";
+      parentAccepts: Accepts;
+    }
+  | {
+      type: "invalid_attr_value";
+      name: string;
+      attrName: string;
+      value: string;
+      reason: string;
+      slotName: string;
+      nodeType: "tag" | "block";
+      parentAccepts: Accepts;
+    }
+  | {
       type: "element_error";
       name: string;
       nodeType: "tag" | "block";
@@ -249,17 +409,23 @@ export type TreeRenderResult = {
 export type Renderer = {
   define: <
     const TSlots extends SlotSpecMap = NoSlots,
+    const TAttrs extends AttrSpecMap = NoAttrs,
+    const TItemAttrs extends AttrSpecMap = NoAttrs,
+    const TRowAttrs extends AttrSpecMap = NoAttrs,
+    const TCellAttrs extends AttrSpecMap = NoAttrs,
     const TDim extends number = number,
   >(
     name: string | readonly string[],
-    def: ElementDef<TSlots, TDim>
+    def: ElementDef<TSlots, TAttrs, TItemAttrs, TRowAttrs, TCellAttrs, TDim>
   ) => Renderer;
   has: (name: string) => boolean;
   render: (nodes: readonly AstNode[]) => RenderResult;
   renderTree: (nodes: readonly AstNode[]) => TreeRenderResult;
 };
 
-type StoredNamedSlotValue = EvaluatedSlot | readonly EvaluatedSlot[] | null;
+type StoredAttrValue = boolean | string | number | readonly (string | number)[] | null;
+type StoredEvaluatedAttrs = Readonly<Record<string, StoredAttrValue>>;
+type StoredNamedSlotValue = EvaluatedSlot<number, AttrSpecMap> | readonly EvaluatedSlot<number, AttrSpecMap>[] | null;
 type StoredNamedSlots = Readonly<Record<string, StoredNamedSlotValue>>;
 type StoredElementDef = ElementDef;
 
@@ -275,6 +441,10 @@ const BLANK_LINE_RE = /(?:\r\n|\n|\r)(?:[ \t]*(?:\r\n|\n|\r))+/;
 const CLOSING_DEDENT_RE = /^(?:\r\n|\n|\r)[ \t]*$/;
 const WHITESPACE_ONLY_RE = /^[ \t\r\n]*$/;
 
+function formatErrorTarget(name: string, slotName: string): string {
+  return slotName === "" ? `element "${name}"` : `slot "${slotName}" on "${name}"`;
+}
+
 function formatError(error: RenderError): string {
   return matchObject(error, {
     unknown_element: (e) => `Unknown element "${e.name}"`,
@@ -284,11 +454,20 @@ function formatError(error: RenderError): string {
     missing_slot: (e) => `Missing required slot "${e.slotName}" on element "${e.name}"`,
     too_many_slots: (e) =>
       `Slot "${e.slotName}" on element "${e.name}" expects at most 1 entry, got ${String(e.count)}`,
-    invalid_dimension: (e) => {
-      const target =
-        e.slotName === "" ? `element "${e.name}"` : `slot "${e.slotName}" on "${e.name}"`;
-      return `Invalid dimension on ${target}: expected at most ${String(e.expected)}D, got ${String(e.actual)}D`;
+    invalid_dimension: (e) =>
+      `Invalid dimension on ${formatErrorTarget(e.name, e.slotName)}: expected at most ${String(e.expected)}D, got ${String(e.actual)}D`,
+    unknown_attr: (e) => {
+      const target = formatErrorTarget(e.name, e.slotName);
+      return e.attrName === ""
+        ? `Unexpected unnamed attribute value on ${target}`
+        : `Unknown attribute "${e.attrName}" on ${target}`;
     },
+    missing_attr: (e) =>
+      `Missing required attribute "${e.attrName}" on ${formatErrorTarget(e.name, e.slotName)}`,
+    too_many_attrs: (e) =>
+      `Attribute "${e.attrName}" on ${formatErrorTarget(e.name, e.slotName)} expects at most 1 value, got ${String(e.count)}`,
+    invalid_attr_value: (e) =>
+      `Invalid attribute "${e.attrName}" on ${formatErrorTarget(e.name, e.slotName)}: ${e.reason}`,
     element_error: (e) => `[${e.name}]: ${e.message}`,
     missing_paragraph_def: () => 'Missing required "p" element definition for auto-paragraph',
   });
@@ -303,6 +482,10 @@ export function defaultOnError(error: RenderError): string {
     missing_slot: (e) => e.parentAccepts === "plain",
     too_many_slots: (e) => e.parentAccepts === "plain",
     invalid_dimension: (e) => e.parentAccepts === "plain",
+    unknown_attr: (e) => e.parentAccepts === "plain",
+    missing_attr: (e) => e.parentAccepts === "plain",
+    too_many_attrs: (e) => e.parentAccepts === "plain",
+    invalid_attr_value: (e) => e.parentAccepts === "plain",
     element_error: (e) => e.parentAccepts === "plain",
     missing_paragraph_def: () => false,
   });
@@ -379,51 +562,345 @@ function slotBodyDimension(body: SlotBody): number {
   });
 }
 
-function snapshotSlots(slots?: SlotSpecMap): SlotSpecMap | null {
-  if (slots == null) return null;
-  const copy: Record<string, SlotSpec> = {};
-  for (const [key, spec] of Object.entries(slots)) {
-    copy[key] = { ...spec };
+function snapshotAttrs(attrs?: AttrSpecMap): AttrSpecMap | null {
+  if (attrs == null) return null;
+  const copy: Record<string, AttrSpec> = {};
+  let defaultKey: string | null = null;
+  for (const [key, spec] of Object.entries(attrs)) {
+    const cloned: AttrSpec = matchObject(spec, {
+      flag: (): FlagAttrSpec => ({ type: "flag" }),
+      string: (s): StringAttrSpec => ({ ...s }),
+      enum: (s): EnumAttrSpec => ({ ...s, values: [...s.values] as [string, ...string[]] }),
+      number: (s): NumberAttrSpec => ({ ...s }),
+    });
+    if (cloned.type !== "flag" && cloned.default === true) {
+      if (defaultKey != null) {
+        throw new Error(
+          `Multiple default attributes declared ("${defaultKey}" and "${key}")`
+        );
+      }
+      defaultKey = key;
+    }
+    copy[key] = cloned;
   }
   return copy;
 }
 
-function snapshotDef<TSlots extends SlotSpecMap, TDim extends number>(
-  def: ElementDef<TSlots, TDim>
+function snapshotSlots(slots?: SlotSpecMap): SlotSpecMap | null {
+  if (slots == null) return null;
+  const copy: Record<string, SlotSpec> = {};
+  for (const [key, spec] of Object.entries(slots)) {
+    const slotAttrs = snapshotAttrs(spec.attrs);
+    copy[key] = {
+      accepts: spec.accepts,
+      ...(spec.dimension != null ? { dimension: spec.dimension } : {}),
+      ...(spec.count != null ? { count: spec.count } : {}),
+      ...(slotAttrs != null ? { attrs: slotAttrs } : {}),
+    };
+  }
+  return copy;
+}
+
+function snapshotDef<
+  TSlots extends SlotSpecMap,
+  TAttrs extends AttrSpecMap,
+  TItemAttrs extends AttrSpecMap,
+  TRowAttrs extends AttrSpecMap,
+  TCellAttrs extends AttrSpecMap,
+  TDim extends number,
+>(
+  def: ElementDef<TSlots, TAttrs, TItemAttrs, TRowAttrs, TCellAttrs, TDim>
 ): StoredElementDef {
   const slots = snapshotSlots(def.slots);
+  const attrs = snapshotAttrs(def.attrs);
   return matchObject(def, {
     leaf: (d): LeafElementDef => ({
       type: "leaf",
       accepts: d.accepts,
       emits: d.emits,
       ...(slots != null ? { slots } : {}),
-      // Runtime slot count & dimension checks guarantee the narrowed `TSlots` shape before invocation.
+      ...(attrs != null ? { attrs } : {}),
+      // Runtime slot & attribute validation guarantees the narrowed generic shapes before invocation.
       render: d.render as unknown as LeafElementDef["render"],
     }),
-    list: (d): ListElementDef => ({
-      type: "list",
-      accepts: d.accepts,
-      emits: d.emits,
-      ...(slots != null ? { slots } : {}),
-      render: d.render as unknown as ListElementDef["render"],
-    }),
-    grid: (d): GridElementDef => ({
-      type: "grid",
-      accepts: d.accepts,
-      emits: d.emits,
-      ...(slots != null ? { slots } : {}),
-      render: d.render as unknown as GridElementDef["render"],
-    }),
+    list: (d): ListElementDef => {
+      const itemAttrs = snapshotAttrs(d.itemAttrs);
+      return {
+        type: "list",
+        accepts: d.accepts,
+        emits: d.emits,
+        ...(slots != null ? { slots } : {}),
+        ...(attrs != null ? { attrs } : {}),
+        ...(itemAttrs != null ? { itemAttrs } : {}),
+        render: d.render as unknown as ListElementDef["render"],
+      };
+    },
+    grid: (d): GridElementDef => {
+      const rowAttrs = snapshotAttrs(d.rowAttrs);
+      const cellAttrs = snapshotAttrs(d.cellAttrs);
+      return {
+        type: "grid",
+        accepts: d.accepts,
+        emits: d.emits,
+        ...(slots != null ? { slots } : {}),
+        ...(attrs != null ? { attrs } : {}),
+        ...(rowAttrs != null ? { rowAttrs } : {}),
+        ...(cellAttrs != null ? { cellAttrs } : {}),
+        render: d.render as unknown as GridElementDef["render"],
+      };
+    },
     structured: (d): StructuredElementDef => ({
       type: "structured",
       accepts: d.accepts,
       dimension: d.dimension,
       emits: d.emits,
       ...(slots != null ? { slots } : {}),
+      ...(attrs != null ? { attrs } : {}),
       render: d.render as unknown as StructuredElementDef["render"],
     }),
   });
+}
+
+type ParsedAttrValueResult =
+  | { type: "ok"; value: string | number }
+  | { type: "error"; reason: string };
+
+function parseTypedAttrValue(
+  raw: string,
+  spec: Exclude<AttrSpec, FlagAttrSpec>
+): ParsedAttrValueResult {
+  return matchObject(spec, {
+    string: (): ParsedAttrValueResult => ({ type: "ok", value: raw }),
+    enum: (s): ParsedAttrValueResult => {
+      if (s.values.includes(raw)) {
+        return { type: "ok", value: raw };
+      }
+      const allowed = s.values.map((v) => `"${v}"`).join(", ");
+      return { type: "error", reason: `expected one of ${allowed}, got "${raw}"` };
+    },
+    number: (s): ParsedAttrValueResult => {
+      const trimmed = raw.trim();
+      if (trimmed.length === 0) {
+        return { type: "error", reason: "expected a number, got empty value" };
+      }
+      const num = Number(trimmed);
+      if (!Number.isFinite(num)) {
+        return { type: "error", reason: `expected a number, got "${raw}"` };
+      }
+      if (s.integer === true && !Number.isInteger(num)) {
+        return { type: "error", reason: `expected an integer, got "${raw}"` };
+      }
+      if (s.min != null && num < s.min) {
+        return { type: "error", reason: `must be at least ${String(s.min)}, got ${String(num)}` };
+      }
+      if (s.max != null && num > s.max) {
+        return { type: "error", reason: `must be at most ${String(s.max)}, got ${String(num)}` };
+      }
+      return { type: "ok", value: num };
+    },
+  });
+}
+
+type AttrValidationResult =
+  | { type: "ok"; attrs: StoredEvaluatedAttrs }
+  | { type: "error"; error: RenderError };
+
+function validateAttrs(
+  rawAttrs: readonly Attr[],
+  specMap: AttrSpecMap,
+  node: TagNode | BlockNode,
+  slotName: string,
+  parentAccepts: Accepts
+): AttrValidationResult {
+  let defaultKey: string | null = null;
+  for (const [key, spec] of Object.entries(specMap)) {
+    if (spec.type !== "flag" && spec.default === true) {
+      defaultKey = key;
+      break;
+    }
+  }
+
+  const counts = new Map<string, number>();
+  const collectedValues = new Map<string, (string | number)[]>();
+
+  for (const attr of rawAttrs) {
+    const stepError = matchObject(attr, {
+      flag: (a): RenderError | null => {
+        if (!Object.hasOwn(specMap, a.name)) {
+          return {
+            type: "unknown_attr",
+            name: node.name,
+            attrName: a.name,
+            slotName,
+            nodeType: node.type,
+            parentAccepts,
+          };
+        }
+        const spec = specMap[a.name];
+        if (spec.type !== "flag") {
+          return {
+            type: "invalid_attr_value",
+            name: node.name,
+            attrName: a.name,
+            value: "",
+            reason: "requires a value",
+            slotName,
+            nodeType: node.type,
+            parentAccepts,
+          };
+        }
+        counts.set(a.name, (counts.get(a.name) ?? 0) + 1);
+        return null;
+      },
+      value: (a): RenderError | null => {
+        if (defaultKey == null) {
+          return {
+            type: "unknown_attr",
+            name: node.name,
+            attrName: "",
+            slotName,
+            nodeType: node.type,
+            parentAccepts,
+          };
+        }
+        const spec = specMap[defaultKey];
+        if (spec.type === "flag") {
+          return {
+            type: "unknown_attr",
+            name: node.name,
+            attrName: "",
+            slotName,
+            nodeType: node.type,
+            parentAccepts,
+          };
+        }
+        const parsed = parseTypedAttrValue(a.value, spec);
+        if (parsed.type === "error") {
+          return {
+            type: "invalid_attr_value",
+            name: node.name,
+            attrName: defaultKey,
+            value: a.value,
+            reason: parsed.reason,
+            slotName,
+            nodeType: node.type,
+            parentAccepts,
+          };
+        }
+        counts.set(defaultKey, (counts.get(defaultKey) ?? 0) + 1);
+        const list = collectedValues.get(defaultKey) ?? [];
+        list.push(parsed.value);
+        collectedValues.set(defaultKey, list);
+        return null;
+      },
+      kv: (a): RenderError | null => {
+        if (!Object.hasOwn(specMap, a.key)) {
+          return {
+            type: "unknown_attr",
+            name: node.name,
+            attrName: a.key,
+            slotName,
+            nodeType: node.type,
+            parentAccepts,
+          };
+        }
+        const spec = specMap[a.key];
+        if (spec.type === "flag") {
+          return {
+            type: "invalid_attr_value",
+            name: node.name,
+            attrName: a.key,
+            value: a.value,
+            reason: "flag does not take a value",
+            slotName,
+            nodeType: node.type,
+            parentAccepts,
+          };
+        }
+        const parsed = parseTypedAttrValue(a.value, spec);
+        if (parsed.type === "error") {
+          return {
+            type: "invalid_attr_value",
+            name: node.name,
+            attrName: a.key,
+            value: a.value,
+            reason: parsed.reason,
+            slotName,
+            nodeType: node.type,
+            parentAccepts,
+          };
+        }
+        counts.set(a.key, (counts.get(a.key) ?? 0) + 1);
+        const list = collectedValues.get(a.key) ?? [];
+        list.push(parsed.value);
+        collectedValues.set(a.key, list);
+        return null;
+      },
+    });
+
+    if (stepError != null) {
+      return { type: "error", error: stepError };
+    }
+  }
+
+  const out: Record<string, StoredAttrValue> = {};
+  for (const [key, spec] of Object.entries(specMap)) {
+    const seen = counts.get(key) ?? 0;
+    if (spec.type === "flag") {
+      if (seen > 1) {
+        return {
+          type: "error",
+          error: {
+            type: "too_many_attrs",
+            name: node.name,
+            attrName: key,
+            count: seen,
+            slotName,
+            nodeType: node.type,
+            parentAccepts,
+          },
+        };
+      }
+      out[key] = seen === 1;
+    } else {
+      const count = spec.count ?? "optional";
+      if (count !== "many" && seen > 1) {
+        return {
+          type: "error",
+          error: {
+            type: "too_many_attrs",
+            name: node.name,
+            attrName: key,
+            count: seen,
+            slotName,
+            nodeType: node.type,
+            parentAccepts,
+          },
+        };
+      }
+      if (count === "required" && seen === 0) {
+        return {
+          type: "error",
+          error: {
+            type: "missing_attr",
+            name: node.name,
+            attrName: key,
+            slotName,
+            nodeType: node.type,
+            parentAccepts,
+          },
+        };
+      }
+      const vals = collectedValues.get(key) ?? [];
+      out[key] = matchString(count, {
+        required: (): StoredAttrValue => vals[0],
+        optional: (): StoredAttrValue => (seen > 0 ? vals[0] : null),
+        many: (): StoredAttrValue => vals,
+      });
+    }
+  }
+
+  return { type: "ok", attrs: out };
 }
 
 function extractLeafStrings(body: EvaluatedSlotBody): string[] {
@@ -452,6 +929,13 @@ function extractLeafNodeLists(body: EvaluatedSlotBody): (readonly RenderNode[])[
   });
 }
 
+function extractLeafAttrs(body: EvaluatedSlotBody): readonly StoredEvaluatedAttrs[] {
+  return matchObject(body, {
+    leaf: () => [{}],
+    list: (l) => l.items.map((item) => item.attrs as unknown as StoredEvaluatedAttrs),
+  });
+}
+
 function extractGridStrings(body: EvaluatedSlotBody): string[][] {
   return matchObject(body, {
     leaf: (l) => [[l.value]],
@@ -463,6 +947,22 @@ function extractGridNodeLists(body: EvaluatedSlotBody): (readonly RenderNode[])[
   return matchObject(body, {
     leaf: (l) => [[l.nodes]],
     list: (l) => l.items.map((row) => extractLeafNodeLists(row.body)),
+  });
+}
+
+function extractGridRowAttrs(body: EvaluatedSlotBody): readonly StoredEvaluatedAttrs[] {
+  return matchObject(body, {
+    leaf: () => [{}],
+    list: (l) => l.items.map((row) => row.attrs as unknown as StoredEvaluatedAttrs),
+  });
+}
+
+function extractGridCellAttrs(
+  body: EvaluatedSlotBody
+): readonly (readonly StoredEvaluatedAttrs[])[] {
+  return matchObject(body, {
+    leaf: () => [[{}]],
+    list: (l) => l.items.map((row) => extractLeafAttrs(row.body)),
   });
 }
 
@@ -512,64 +1012,189 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
       return children;
     }
 
+    type SlotBodyEvalResult =
+      | { type: "ok"; body: EvaluatedSlotBody }
+      | { type: "error"; error: RenderError };
+
+    type SlotEvalResult =
+      | { type: "ok"; slot: EvaluatedSlot<number, AttrSpecMap> }
+      | { type: "error"; error: RenderError };
+
     function evaluateSlotBody(
       body: SlotBody,
       accepts: Accepts,
       expectedDim: number,
       trimInline: boolean,
-      stripTagDedent: boolean
-    ): EvaluatedSlotBody {
+      stripTagDedent: boolean,
+      depthAttrSpecs: Readonly<Record<number, AttrSpecMap>> | null,
+      ownerNode: TagNode | BlockNode,
+      ownerParentAccepts: Accepts
+    ): SlotBodyEvalResult {
       const actualDim = slotBodyDimension(body);
 
       if (expectedDim === 0) {
         return matchObject(body, {
-          leaf: (leaf): EvaluatedSlotBody => {
+          leaf: (leaf): SlotBodyEvalResult => {
             const children = stripTagDedent ? stripClosingDedent(leaf.children) : leaf.children;
             const evaluated = evaluateList(children, accepts, false);
             const assembled = assemble(evaluated, accepts, trimInline);
-            return { type: "leaf", value: assembled.value, nodes: assembled.nodes };
+            return {
+              type: "ok",
+              body: { type: "leaf", value: assembled.value, nodes: assembled.nodes },
+            };
           },
-          list: () => ({ type: "leaf", value: "", nodes: [] }),
+          list: (): SlotBodyEvalResult => ({
+            type: "ok",
+            body: { type: "leaf", value: "", nodes: [] },
+          }),
         });
       }
 
       if (body.type === "leaf" && isEmptyNodes(body.children)) {
-        return { type: "list", dimension: expectedDim, items: [] };
+        return { type: "ok", body: { type: "list", dimension: expectedDim, items: [] } };
       }
 
       if (actualDim < expectedDim) {
-        const inner = evaluateSlotBody(body, accepts, expectedDim - 1, true, false);
+        const specAtDim =
+          depthAttrSpecs != null && Object.hasOwn(depthAttrSpecs, expectedDim)
+            ? depthAttrSpecs[expectedDim]
+            : null;
+        let validatedAttrs: StoredEvaluatedAttrs = {};
+        if (specAtDim != null) {
+          const check = validateAttrs(
+            [],
+            specAtDim,
+            ownerNode,
+            "+".repeat(expectedDim),
+            ownerParentAccepts
+          );
+          if (check.type === "error") return check;
+          validatedAttrs = check.attrs;
+        }
+        const inner = evaluateSlotBody(
+          body,
+          accepts,
+          expectedDim - 1,
+          true,
+          false,
+          depthAttrSpecs,
+          ownerNode,
+          ownerParentAccepts
+        );
+        if (inner.type === "error") return inner;
         return {
-          type: "list",
-          dimension: expectedDim,
-          items: [{ named: {}, body: inner }],
+          type: "ok",
+          body: {
+            type: "list",
+            dimension: expectedDim,
+            items: [
+              {
+                attrs: validatedAttrs,
+                rawAttrs: [],
+                named: {},
+                body: inner.body,
+              },
+            ],
+          },
         };
       }
 
       return matchObject(body, {
-        leaf: () => ({ type: "list", dimension: expectedDim, items: [] }),
-        list: (l): EvaluatedSlotBody => ({
-          type: "list",
-          dimension: expectedDim,
-          items: l.items.map((item) => evaluateNestedSlot(item, accepts, expectedDim - 1)),
+        leaf: (): SlotBodyEvalResult => ({
+          type: "ok",
+          body: { type: "list", dimension: expectedDim, items: [] },
         }),
+        list: (l): SlotBodyEvalResult => {
+          const specAtDim =
+            depthAttrSpecs != null && Object.hasOwn(depthAttrSpecs, expectedDim)
+              ? depthAttrSpecs[expectedDim]
+              : null;
+          const items: EvaluatedSlot[] = [];
+          for (const item of l.items) {
+            const evaluated = evaluateNestedSlot(
+              item,
+              accepts,
+              expectedDim - 1,
+              specAtDim,
+              depthAttrSpecs,
+              ownerNode,
+              "+".repeat(expectedDim),
+              ownerParentAccepts
+            );
+            if (evaluated.type === "error") return evaluated;
+            items.push(evaluated.slot);
+          }
+          return {
+            type: "ok",
+            body: { type: "list", dimension: expectedDim, items },
+          };
+        },
       });
     }
 
     function evaluateNestedSlot(
       slot: Slot,
       accepts: Accepts,
-      expectedDim: number
-    ): EvaluatedSlot {
+      expectedDim: number,
+      slotAttrSpec: AttrSpecMap | null,
+      depthAttrSpecs: Readonly<Record<number, AttrSpecMap>> | null,
+      ownerNode: TagNode | BlockNode,
+      slotName: string,
+      ownerParentAccepts: Accepts
+    ): SlotEvalResult {
+      let validatedAttrs: StoredEvaluatedAttrs = {};
+      if (slotAttrSpec != null) {
+        const check = validateAttrs(
+          slot.attrs,
+          slotAttrSpec,
+          ownerNode,
+          slotName,
+          ownerParentAccepts
+        );
+        if (check.type === "error") return check;
+        validatedAttrs = check.attrs;
+      }
+
       const evaluatedNamed: Record<string, readonly EvaluatedSlot[]> = {};
       for (const [key, list] of Object.entries(slot.named)) {
-        evaluatedNamed[key] = list.map((entry) =>
-          evaluateNestedSlot(entry, accepts, slotBodyDimension(entry.body))
-        );
+        const entries: EvaluatedSlot[] = [];
+        for (const entry of list) {
+          const evaluated = evaluateNestedSlot(
+            entry,
+            accepts,
+            slotBodyDimension(entry.body),
+            null,
+            null,
+            ownerNode,
+            key,
+            ownerParentAccepts
+          );
+          if (evaluated.type === "error") return evaluated;
+          entries.push(evaluated.slot);
+        }
+        evaluatedNamed[key] = entries;
       }
+
+      const evaluatedBody = evaluateSlotBody(
+        slot.body,
+        accepts,
+        expectedDim,
+        true,
+        false,
+        depthAttrSpecs,
+        ownerNode,
+        ownerParentAccepts
+      );
+      if (evaluatedBody.type === "error") return evaluatedBody;
+
       return {
-        named: evaluatedNamed,
-        body: evaluateSlotBody(slot.body, accepts, expectedDim, true, false),
+        type: "ok",
+        slot: {
+          attrs: validatedAttrs as unknown as EvaluatedAttrs,
+          rawAttrs: slot.attrs,
+          named: evaluatedNamed,
+          body: evaluatedBody.body,
+        },
       };
     }
 
@@ -655,6 +1280,13 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
         return;
       }
 
+      const attrValidation = validateAttrs(node.attrs, def.attrs ?? {}, node, "", parentAccepts);
+      if (attrValidation.type === "error") {
+        pushErrorItem(out, attrValidation.error, parentAccepts);
+        return;
+      }
+      const typedAttrs = attrValidation.attrs as unknown as EvaluatedAttrs;
+
       const expectedDim = matchObject(def, {
         leaf: () => 0,
         list: () => 1,
@@ -681,7 +1313,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
       }
 
       const slotSpecs = def.slots ?? {};
-      const rawEvaluated: Record<string, readonly EvaluatedSlot[]> = {};
+      const rawEvaluated: Record<string, readonly EvaluatedSlot<number, AttrSpecMap>[]> = {};
 
       for (const [slotName, slotEntries] of Object.entries(node.named)) {
         if (!Object.hasOwn(slotSpecs, slotName)) {
@@ -718,7 +1350,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
         }
 
         const specDim = spec.dimension ?? 0;
-        const evaluatedEntries: EvaluatedSlot[] = [];
+        const evaluatedEntries: EvaluatedSlot<number, AttrSpecMap>[] = [];
         for (const entry of slotEntries) {
           const entryDim = slotBodyDimension(entry.body);
           if (entryDim > specDim) {
@@ -737,7 +1369,21 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
             );
             return;
           }
-          evaluatedEntries.push(evaluateNestedSlot(entry, spec.accepts, specDim));
+          const evaluatedEntry = evaluateNestedSlot(
+            entry,
+            spec.accepts,
+            specDim,
+            spec.attrs ?? {},
+            null,
+            node,
+            slotName,
+            parentAccepts
+          );
+          if (evaluatedEntry.type === "error") {
+            pushErrorItem(out, evaluatedEntry.error, parentAccepts);
+            return;
+          }
+          evaluatedEntries.push(evaluatedEntry.slot);
         }
         rawEvaluated[slotName] = evaluatedEntries;
       }
@@ -770,33 +1416,55 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
 
       const typedNamed: StoredNamedSlots = evaluatedNamed;
 
-      const evaluatedBody = evaluateSlotBody(
+      const depthAttrSpecs: Readonly<Record<number, AttrSpecMap>> | null = matchObject(def, {
+        leaf: () => null,
+        list: (d) => ({ 1: d.itemAttrs ?? {} }),
+        grid: (d) => ({ 2: d.rowAttrs ?? {}, 1: d.cellAttrs ?? {} }),
+        structured: () => null,
+      });
+
+      const evaluatedBodyRes = evaluateSlotBody(
         node.body,
         def.accepts,
         expectedDim,
         expectedDim > 0,
-        node.type === "tag" && expectedDim === 0
+        node.type === "tag" && expectedDim === 0,
+        depthAttrSpecs,
+        node,
+        parentAccepts
       );
+      if (evaluatedBodyRes.type === "error") {
+        pushErrorItem(out, evaluatedBodyRes.error, parentAccepts);
+        return;
+      }
+      const evaluatedBody = evaluatedBodyRes.body;
 
       const rendered = matchObject(def, {
         leaf: (d) =>
           matchObject(evaluatedBody, {
-            leaf: (l) => d.render(l.value, typedNamed, l.nodes),
-            list: () => d.render("", typedNamed, []),
+            leaf: (l) => d.render(l.value, typedNamed, l.nodes, typedAttrs),
+            list: () => d.render("", typedNamed, [], typedAttrs),
           }),
         list: (d) =>
           d.render({
             items: extractLeafStrings(evaluatedBody),
             itemNodes: extractLeafNodeLists(evaluatedBody),
+            itemAttrs: extractLeafAttrs(evaluatedBody) as unknown as readonly EvaluatedAttrs[],
             slots: typedNamed,
+            attrs: typedAttrs,
           }),
         grid: (d) =>
           d.render({
             rows: extractGridStrings(evaluatedBody),
             rowNodes: extractGridNodeLists(evaluatedBody),
+            rowAttrs: extractGridRowAttrs(evaluatedBody) as unknown as readonly EvaluatedAttrs[],
+            cellAttrs: extractGridCellAttrs(
+              evaluatedBody
+            ) as unknown as readonly (readonly EvaluatedAttrs[])[],
             slots: typedNamed,
+            attrs: typedAttrs,
           }),
-        structured: (d) => d.render({ body: evaluatedBody, slots: typedNamed }),
+        structured: (d) => d.render({ body: evaluatedBody, slots: typedNamed, attrs: typedAttrs }),
       });
 
       emitRenderedResult(out, rendered, node, def.emits, parentAccepts);
@@ -878,7 +1546,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
               return;
             }
 
-            matchObject(pDef.render(inlineHtml, {}, inlineNodes), {
+            matchObject(pDef.render(inlineHtml, {}, inlineNodes, {}), {
               error: (err) => {
                 const error: RenderError = {
                   type: "element_error",
