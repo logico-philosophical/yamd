@@ -306,6 +306,150 @@ describe("yamd built public API consumer smoke tests", () => {
     }
   });
 
+  it("supports stripLeadingH1, injectHeadingIds, onRenderErrors, ElementRenderNode headings, and ComponentRenderNode in yamd/astro", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "yamd-astro-opts-"));
+    try {
+      fs.writeFileSync(path.join(tmpDir, "doc.yamd"), "[=Keep Me]\n\n[==Sub]", "utf8");
+      fs.writeFileSync(path.join(tmpDir, "broken.yamd"), "[unknown-tag boom]", "utf8");
+      fs.writeFileSync(
+        path.join(tmpDir, "nodes.yamd"),
+        "[=Nodes]\n\n[:pinnedH2] Pinned [badge v1]\n\n[:autoH3] Auto Title [badge v2]\n\n[:widget] hi",
+        "utf8",
+      );
+
+      type StoredEntry = {
+        id: string;
+        data: Record<string, unknown>;
+        rendered?: {
+          html: string;
+          metadata?: { headings?: unknown[]; nodes?: yamd.RenderNode[] };
+        };
+      };
+
+      function createMockContext(entries: Map<string, StoredEntry>): LoaderContext {
+        return {
+          collection: "docs",
+          config: { root: pathToFileURL(`${tmpDir}${path.sep}`) },
+          store: {
+            clear: () => {
+              entries.clear();
+            },
+            set: (entry: StoredEntry) => {
+              entries.set(entry.id, entry);
+              return true;
+            },
+            delete: (id: string) => {
+              entries.delete(id);
+            },
+          },
+          parseData: ({ data }: { data: Record<string, unknown> }) => Promise.resolve(data),
+          generateDigest: (value: string) => `digest:${String(value.length)}`,
+        } as unknown as LoaderContext;
+      }
+
+      // 1. Default onRenderErrors throws on render errors
+      const defaultEntries = new Map<string, StoredEntry>();
+      await expect(
+        yamdLoader({ base: tmpDir }).load(createMockContext(defaultEntries)),
+      ).rejects.toThrow(/yamd render errors/);
+
+      // 2. stripLeadingH1: false, injectHeadingIds: false, and custom non-throwing onRenderErrors
+      const reported: { filePath: string; types: string[] }[] = [];
+      const customEntries = new Map<string, StoredEntry>();
+      const customRenderer = yamd
+        .registerDefaultTags(yamd.createRenderer())
+        .define("pinnedH2", {
+          type: "leaf",
+          accepts: "inline",
+          emits: "block",
+          render: (_html, _slots, nodes) => yamd.renderElement("h2", nodes, { id: "pinned-id" }),
+        })
+        .define("autoH3", {
+          type: "leaf",
+          accepts: "inline",
+          emits: "block",
+          render: (_html, _slots, nodes) => yamd.renderElement("h3", nodes),
+        })
+        .define("badge", {
+          type: "leaf",
+          accepts: "plain",
+          emits: "inline",
+          render: (text) => yamd.renderComponent("Badge", { text: text.trim() }),
+        })
+        .define("widget", {
+          type: "leaf",
+          accepts: "plain",
+          emits: "block",
+          render: (text) => yamd.renderComponent("DemoWidget", { label: text.trim() }),
+        });
+
+      await yamdLoader({
+        base: tmpDir,
+        renderer: customRenderer,
+        stripLeadingH1: false,
+        injectHeadingIds: false,
+        onRenderErrors: (errors, filePath) => {
+          reported.push({ filePath, types: errors.map((e) => e.type) });
+        },
+      }).load(createMockContext(customEntries));
+
+      expect(reported).toHaveLength(1);
+      expect(reported[0]?.filePath.endsWith("broken.yamd")).toBe(true);
+      expect(reported[0]?.types).toEqual(["unknown_element"]);
+
+      const doc = customEntries.get("doc");
+      expect(doc?.data).toEqual({ title: "Keep Me" });
+      expect(doc?.rendered?.html).toBe("<h1>Keep Me</h1><h2>Sub</h2>");
+      expect(doc?.rendered?.metadata?.headings).toEqual([
+        { depth: 1, slug: "keep-me", text: "Keep Me" },
+        { depth: 2, slug: "sub", text: "Sub" },
+      ]);
+
+      // 3. injectHeadingIds: true preserves existing ElementRenderNode id, injects missing id, and preserves ComponentRenderNode
+      const treeEntries = new Map<string, StoredEntry>();
+      await yamdLoader({
+        base: tmpDir,
+        renderer: customRenderer,
+        onRenderErrors: () => {
+          // ignore broken.yamd in this pass
+        },
+      }).load(createMockContext(treeEntries));
+
+      const nodesEntry = treeEntries.get("nodes");
+      expect(nodesEntry?.rendered?.metadata?.headings).toEqual([
+        { depth: 2, slug: "pinned-id", text: "Pinned" },
+        { depth: 3, slug: "auto-title", text: "Auto Title" },
+      ]);
+      expect(nodesEntry?.rendered?.metadata?.nodes).toEqual([
+        {
+          type: "element",
+          tag: "h2",
+          attrs: { id: "pinned-id" },
+          children: [
+            { type: "html", html: "Pinned " },
+            { type: "component", name: "Badge", props: { text: "v1" } },
+          ],
+        },
+        {
+          type: "element",
+          tag: "h3",
+          attrs: { id: "auto-title" },
+          children: [
+            { type: "html", html: "Auto Title " },
+            { type: "component", name: "Badge", props: { text: "v2" } },
+          ],
+        },
+        {
+          type: "component",
+          name: "DemoWidget",
+          props: { label: "hi" },
+        },
+      ]);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
   it("verifies all executable [:example] Input -> Output pairs and [ref] links in docs/spec/index.yamd", () => {
     const specPath = path.resolve(import.meta.dirname, "../../docs/spec/index.yamd");
     const specAst = yamd.parse(fs.readFileSync(specPath, "utf8"));
