@@ -3,7 +3,7 @@ import { docsSchema } from "@astrojs/starlight/schema";
 import { javascriptLanguage } from "@codemirror/lang-javascript";
 import { classHighlighter, highlightTree } from "@lezer/highlight";
 import katex from "katex";
-import { createRenderer, escapeHtml, registerDefaultTags, renderOk } from "yamd";
+import { createRenderer, escapeHtml, registerDefaultTags, renderComponent } from "yamd";
 import { yamdLoader } from "yamd/astro";
 
 const tsParser = javascriptLanguage.parser.configure({ dialect: "ts" });
@@ -40,35 +40,21 @@ const renderer = registerDefaultTags(createRenderer(), {
     in: { accepts: "plain", cardinality: "required" },
     out: { accepts: "plain", cardinality: "optional" },
   },
-  render: (noteHtml, slots) => {
+  render: (_noteHtml, slots, noteNodes) => {
     const titleSlot = slots.title?.[0];
     const inSlot = slots.in?.[0];
     const outSlot = slots.out?.[0];
     const titleHtml = titleSlot?.body.type === "leaf" ? titleSlot.body.value : "";
-    const inputText = inSlot?.body.type === "leaf" ? inSlot.body.value : "";
-    const hasOut = outSlot != null && outSlot.body.type === "leaf";
-    const outputText = hasOut ? outSlot.body.value : "";
+    const input = inSlot?.body.type === "leaf" ? inSlot.body.value : "";
+    const output =
+      outSlot != null && outSlot.body.type === "leaf"
+        ? { type: "html", value: outSlot.body.value }
+        : { type: "none" };
 
-    const inPane =
-      `<div class="spec-example-pane">` +
-      `<div class="spec-example-label">Input</div>` +
-      `<pre><code>${escapeHtml(inputText)}</code></pre>` +
-      `</div>`;
-
-    const panes = hasOut
-      ? `<div class="spec-example-grid">${inPane}` +
-        `<div class="spec-example-pane">` +
-        `<div class="spec-example-label">Output</div>` +
-        `<pre><code>${escapeHtml(outputText)}</code></pre>` +
-        `</div></div>`
-      : `<div class="spec-example-single">${inPane}</div>`;
-
-    const note = noteHtml ? `<div class="spec-example-note">${noteHtml}</div>` : "";
-    return renderOk(
-      `<figure class="spec-example">` +
-        `<figcaption class="spec-example-header">${titleHtml}</figcaption>` +
-        `${panes}${note}` +
-        `</figure>`
+    return renderComponent(
+      "example",
+      { titleHtml, input, output },
+      noteNodes.length > 0 ? { children: noteNodes } : {}
     );
   },
 });

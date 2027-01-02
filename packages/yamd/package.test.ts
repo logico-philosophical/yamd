@@ -80,12 +80,17 @@ describe("yamd built public API consumer smoke tests", () => {
       "createRenderer",
       "defaultOnError",
       "escapeHtml",
+      "foldRenderNodes",
       "normalizeUrl",
       "parse",
       "registerDefaultTags",
       "registerHighlightTags",
       "registerMathTags",
+      "renderComponent",
+      "renderElement",
       "renderError",
+      "renderNodes",
+      "renderNodesToHtml",
       "renderOk",
     ]);
   });
@@ -145,7 +150,10 @@ describe("yamd built public API consumer smoke tests", () => {
       type StoredEntry = {
         id: string;
         data: Record<string, unknown>;
-        rendered?: { html: string; metadata?: { headings?: unknown[] } };
+        rendered?: {
+          html: string;
+          metadata?: { headings?: unknown[]; nodes?: yamd.RenderNode[] };
+        };
       };
       const entries = new Map<string, StoredEntry>();
 
@@ -184,6 +192,12 @@ describe("yamd built public API consumer smoke tests", () => {
       expect(home?.rendered?.metadata?.headings).toEqual([
         { depth: 2, slug: "section", text: "Section" },
         { depth: 2, slug: "section-1", text: "Section" },
+      ]);
+      expect(home?.rendered?.metadata?.nodes).toEqual([
+        {
+          type: "html",
+          html: '<p>Intro</p><h2 id="section">Section</h2><p>Body</p><h2 id="section-1">Section</h2><p>Second</p>',
+        },
       ]);
 
       const guide = entries.get("guides/getting-started");

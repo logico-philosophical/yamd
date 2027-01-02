@@ -1,4 +1,11 @@
-import { escapeHtml, renderError, renderOk, type Renderer } from "@yamd/renderer";
+import {
+  escapeHtml,
+  renderElement,
+  renderError,
+  renderOk,
+  type ElementRenderNode,
+  type Renderer,
+} from "@yamd/renderer";
 import { matchObject } from "@yamd/utils";
 import { normalizeUrl } from "./url.ts";
 
@@ -91,103 +98,105 @@ export function registerDefaultTags(
       type: "leaf",
       accepts: "inline",
       emits: "block",
-      render: (s) => renderOk(`<p>${s}</p>`),
+      render: (_s, _slots, nodes) => renderElement("p", nodes),
     })
     .define([">", "quote"], {
       type: "leaf",
       accepts: "blocks",
       emits: "block",
-      render: (s) => renderOk(`<blockquote>${s}</blockquote>`),
+      render: (_s, _slots, nodes) => renderElement("blockquote", nodes),
     })
     .define(["*", "i"], {
       type: "leaf",
       accepts: "inline",
       emits: "inline",
-      render: (s) => renderOk(`<i>${s}</i>`),
+      render: (_s, _slots, nodes) => renderElement("i", nodes),
     })
     .define(["**", "b"], {
       type: "leaf",
       accepts: "inline",
       emits: "inline",
-      render: (s) => renderOk(`<b>${s}</b>`),
+      render: (_s, _slots, nodes) => renderElement("b", nodes),
     })
     .define(["***", "bi"], {
       type: "leaf",
       accepts: "inline",
       emits: "inline",
-      render: (s) => renderOk(`<b><i>${s}</i></b>`),
+      render: (_s, _slots, nodes) =>
+        renderElement("b", [{ type: "element", tag: "i", children: nodes }]),
     })
     .define("u", {
       type: "leaf",
       accepts: "inline",
       emits: "inline",
-      render: (s) => renderOk(`<u>${s}</u>`),
+      render: (_s, _slots, nodes) => renderElement("u", nodes),
     })
     .define("s", {
       type: "leaf",
       accepts: "inline",
       emits: "inline",
-      render: (s) => renderOk(`<s>${s}</s>`),
+      render: (_s, _slots, nodes) => renderElement("s", nodes),
     })
     .define("sup", {
       type: "leaf",
       accepts: "inline",
       emits: "inline",
-      render: (s) => renderOk(`<sup>${s}</sup>`),
+      render: (_s, _slots, nodes) => renderElement("sup", nodes),
     })
     .define("sub", {
       type: "leaf",
       accepts: "inline",
       emits: "inline",
-      render: (s) => renderOk(`<sub>${s}</sub>`),
+      render: (_s, _slots, nodes) => renderElement("sub", nodes),
     })
     .define(["=", "h1"], {
       type: "leaf",
       accepts: "inline",
       emits: "block",
-      render: (s) => renderOk(`<h1>${s}</h1>`),
+      render: (_s, _slots, nodes) => renderElement("h1", nodes),
     })
     .define(["==", "h2"], {
       type: "leaf",
       accepts: "inline",
       emits: "block",
-      render: (s) => renderOk(`<h2>${s}</h2>`),
+      render: (_s, _slots, nodes) => renderElement("h2", nodes),
     })
     .define(["===", "h3"], {
       type: "leaf",
       accepts: "inline",
       emits: "block",
-      render: (s) => renderOk(`<h3>${s}</h3>`),
+      render: (_s, _slots, nodes) => renderElement("h3", nodes),
     })
     .define(["====", "h4"], {
       type: "leaf",
       accepts: "inline",
       emits: "block",
-      render: (s) => renderOk(`<h4>${s}</h4>`),
+      render: (_s, _slots, nodes) => renderElement("h4", nodes),
     })
     .define(["=====", "h5"], {
       type: "leaf",
       accepts: "inline",
       emits: "block",
-      render: (s) => renderOk(`<h5>${s}</h5>`),
+      render: (_s, _slots, nodes) => renderElement("h5", nodes),
     })
     .define(["======", "h6"], {
       type: "leaf",
       accepts: "inline",
       emits: "block",
-      render: (s) => renderOk(`<h6>${s}</h6>`),
+      render: (_s, _slots, nodes) => renderElement("h6", nodes),
     })
     .define([";", "code"], {
       type: "leaf",
       accepts: "inline",
       emits: "inline",
-      render: (s) => renderOk(`<code>${s}</code>`),
+      render: (_s, _slots, nodes) => renderElement("code", nodes),
     })
     .define([";;", "pre"], {
       type: "leaf",
       accepts: "inline",
       emits: "block",
-      render: (s) => renderOk(`<pre><code>${s}</code></pre>`),
+      render: (_s, _slots, nodes) =>
+        renderElement("pre", [{ type: "element", tag: "code", children: nodes }]),
     })
     .define(['"', "q"], {
       type: "leaf",
@@ -247,15 +256,21 @@ export function registerDefaultTags(
       type: "list",
       accepts: "blocks",
       emits: "block",
-      render: ({ items }) =>
-        renderOk(`<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>`),
+      render: ({ itemNodes }) =>
+        renderElement(
+          "ul",
+          itemNodes.map((children): ElementRenderNode => ({ type: "element", tag: "li", children }))
+        ),
     })
     .define("ol", {
       type: "list",
       accepts: "blocks",
       emits: "block",
-      render: ({ items }) =>
-        renderOk(`<ol>${items.map((item) => `<li>${item}</li>`).join("")}</ol>`),
+      render: ({ itemNodes }) =>
+        renderElement(
+          "ol",
+          itemNodes.map((children): ElementRenderNode => ({ type: "element", tag: "li", children }))
+        ),
     })
     .define("table", {
       type: "grid",
@@ -264,27 +279,29 @@ export function registerDefaultTags(
       slots: {
         caption: { accepts: "inline", dimension: 0, cardinality: "optional" },
       },
-      render: ({ rows, slots }) => {
+      render: ({ rowNodes, slots }) => {
         const capList = slots.caption;
         const capEntry = capList != null && capList.length > 0 ? capList[0] : null;
-        const caption =
-          capEntry != null && capEntry.body.type === "leaf"
-            ? `<caption>${capEntry.body.value}</caption>`
-            : "";
+        const tableChildren: ElementRenderNode[] = [];
+        if (capEntry != null && capEntry.body.type === "leaf") {
+          tableChildren.push({ type: "element", tag: "caption", children: capEntry.body.nodes });
+        }
+
         let maxCols = 0;
-        for (const row of rows) {
+        for (const row of rowNodes) {
           if (row.length > maxCols) maxCols = row.length;
         }
-        const trs = rows
-          .map((row) => {
-            const cells = Array.from(
-              { length: maxCols },
-              (_, i) => `<td>${i < row.length ? row[i] : ""}</td>`
-            );
-            return `<tr>${cells.join("")}</tr>`;
-          })
-          .join("");
-        return renderOk(`<table>${caption}<tbody>${trs}</tbody></table>`);
+        const trs: ElementRenderNode[] = rowNodes.map((row) => ({
+          type: "element",
+          tag: "tr",
+          children: Array.from({ length: maxCols }, (_, i): ElementRenderNode => ({
+            type: "element",
+            tag: "td",
+            children: i < row.length ? row[i] : [],
+          })),
+        }));
+        tableChildren.push({ type: "element", tag: "tbody", children: trs });
+        return renderElement("table", tableChildren);
       },
     });
 

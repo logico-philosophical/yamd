@@ -5,6 +5,32 @@ export type Emits = "plain" | "inline" | "block";
 export type Accepts = "plain" | "inline" | "blocks";
 export type SlotCardinality = "optional" | "required" | "many";
 
+export type HtmlRenderNode = {
+  readonly type: "html";
+  readonly html: string;
+};
+
+export type ElementRenderNode = {
+  readonly type: "element";
+  readonly tag: string;
+  readonly attrs?: Readonly<Record<string, string>>;
+  readonly children: readonly RenderNode[];
+};
+
+export type ComponentRenderNode = {
+  readonly type: "component";
+  readonly name: string;
+  readonly props: Readonly<Record<string, unknown>>;
+  readonly children?: readonly RenderNode[];
+  readonly slots?: Readonly<Record<string, readonly RenderNode[]>>;
+};
+
+export type RenderNode = HtmlRenderNode | ElementRenderNode | ComponentRenderNode;
+
+export type RenderNodesToHtmlOptions = {
+  onComponent?: (node: ComponentRenderNode) => string;
+};
+
 export type SlotSpec = {
   accepts: Accepts;
   dimension?: number;
@@ -12,7 +38,11 @@ export type SlotSpec = {
 };
 
 export type EvaluatedSlotBody =
-  | { readonly type: "leaf"; readonly value: string }
+  | {
+      readonly type: "leaf";
+      readonly value: string;
+      readonly nodes: readonly RenderNode[];
+    }
   | {
       readonly type: "list";
       readonly dimension: number;
@@ -31,15 +61,52 @@ export type ElementRenderOk = {
   readonly value: string;
 };
 
+export type ElementRenderNodes = {
+  readonly type: "nodes";
+  readonly nodes: readonly RenderNode[];
+};
+
 export type ElementRenderError = {
   readonly type: "error";
   readonly message: string;
 };
 
-export type ElementRenderResult = ElementRenderOk | ElementRenderError;
+export type ElementRenderResult = ElementRenderOk | ElementRenderNodes | ElementRenderError;
 
 export function renderOk(value: string): ElementRenderOk {
   return { type: "ok", value };
+}
+
+export function renderNodes(nodes: readonly RenderNode[]): ElementRenderNodes {
+  return { type: "nodes", nodes };
+}
+
+export function renderElement(
+  tag: string,
+  children: readonly RenderNode[],
+  attrs?: Readonly<Record<string, string>>
+): ElementRenderNodes {
+  const node: ElementRenderNode =
+    attrs != null ? { type: "element", tag, attrs, children } : { type: "element", tag, children };
+  return { type: "nodes", nodes: [node] };
+}
+
+export function renderComponent(
+  name: string,
+  props: Readonly<Record<string, unknown>>,
+  options?: {
+    children?: readonly RenderNode[];
+    slots?: Readonly<Record<string, readonly RenderNode[]>>;
+  }
+): ElementRenderNodes {
+  const node: ComponentRenderNode = {
+    type: "component",
+    name,
+    props,
+    ...(options?.children != null ? { children: options.children } : {}),
+    ...(options?.slots != null ? { slots: options.slots } : {}),
+  };
+  return { type: "nodes", nodes: [node] };
 }
 
 export function renderError(message: string): ElementRenderError {
@@ -51,7 +118,11 @@ export type LeafElementDef = {
   accepts: Accepts;
   emits: Emits;
   slots?: Readonly<Record<string, SlotSpec>>;
-  render: (content: string, slots: EvaluatedNamedSlots) => ElementRenderResult;
+  render: (
+    content: string,
+    slots: EvaluatedNamedSlots,
+    contentNodes: readonly RenderNode[]
+  ) => ElementRenderResult;
 };
 
 export type ListElementDef = {
@@ -61,6 +132,7 @@ export type ListElementDef = {
   slots?: Readonly<Record<string, SlotSpec>>;
   render: (input: {
     items: readonly string[];
+    itemNodes: readonly (readonly RenderNode[])[];
     slots: EvaluatedNamedSlots;
   }) => ElementRenderResult;
 };
@@ -72,6 +144,7 @@ export type GridElementDef = {
   slots?: Readonly<Record<string, SlotSpec>>;
   render: (input: {
     rows: readonly (readonly string[])[];
+    rowNodes: readonly (readonly (readonly RenderNode[])[])[];
     slots: EvaluatedNamedSlots;
   }) => ElementRenderResult;
 };
@@ -152,6 +225,7 @@ export type RenderError =
 
 export type RendererOptions = {
   onError?: (error: RenderError) => string;
+  onComponent?: (node: ComponentRenderNode) => string;
 };
 
 export type RenderResult = {
@@ -159,23 +233,46 @@ export type RenderResult = {
   errors: RenderError[];
 };
 
+export type TreeRenderResult = {
+  nodes: RenderNode[];
+  errors: RenderError[];
+};
+
 export type Renderer = {
   define: (name: string | readonly string[], def: ElementDef) => Renderer;
   has: (name: string) => boolean;
   render: (nodes: readonly AstNode[]) => RenderResult;
+  renderTree: (nodes: readonly AstNode[]) => TreeRenderResult;
 };
 
 type EvaluatedItem =
   | { type: "source_text"; value: string }
   | { type: "plain"; value: string }
-  | { type: "inline"; html: string }
-  | { type: "block"; html: string };
+  | { type: "inline"; nodes: readonly RenderNode[] }
+  | { type: "block"; nodes: readonly RenderNode[] };
 
 type InlineItem = Exclude<EvaluatedItem, { type: "block" }>;
 
 const BLANK_LINE_RE = /(?:\r\n|\n|\r)(?:[ \t]*(?:\r\n|\n|\r))+/;
 const CLOSING_DEDENT_RE = /^(?:\r\n|\n|\r)[ \t]*$/;
 const WHITESPACE_ONLY_RE = /^[ \t\r\n]*$/;
+
+const VOID_HTML_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
 
 export function escapeHtml(text: string): string {
   return text
@@ -184,6 +281,118 @@ export function escapeHtml(text: string): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+}
+
+function serializeAttrs(attrs?: Readonly<Record<string, string>>): string {
+  if (attrs == null) return "";
+  let out = "";
+  for (const [key, val] of Object.entries(attrs)) {
+    out += ` ${key}="${escapeHtml(val)}"`;
+  }
+  return out;
+}
+
+function serializeElementNode(
+  node: ElementRenderNode,
+  options?: RenderNodesToHtmlOptions
+): string {
+  const attrs = serializeAttrs(node.attrs);
+  if (VOID_HTML_TAGS.has(node.tag.toLowerCase())) {
+    return `<${node.tag}${attrs}>`;
+  }
+  return `<${node.tag}${attrs}>${renderNodesToHtml(node.children, options)}</${node.tag}>`;
+}
+
+export function renderNodesToHtml(
+  nodes: readonly RenderNode[],
+  options?: RenderNodesToHtmlOptions
+): string {
+  let out = "";
+  for (const node of nodes) {
+    out += matchObject(node, {
+      html: (n) => n.html,
+      element: (n) => serializeElementNode(n, options),
+      component: (n) => {
+        if (options?.onComponent != null) return options.onComponent(n);
+        if (n.children != null) return renderNodesToHtml(n.children, options);
+        return "";
+      },
+    });
+  }
+  return out;
+}
+
+function containsComponent(nodes: readonly RenderNode[]): boolean {
+  for (const node of nodes) {
+    const found = matchObject(node, {
+      html: () => false,
+      element: (n) => containsComponent(n.children),
+      component: () => true,
+    });
+    if (found) return true;
+  }
+  return false;
+}
+
+function appendRenderNodes(target: RenderNode[], incoming: readonly RenderNode[]): void {
+  for (const node of incoming) {
+    if (node.type === "html") {
+      if (!node.html) continue;
+      const prev = target.length > 0 ? target[target.length - 1] : null;
+      if (prev != null && prev.type === "html") {
+        target[target.length - 1] = { type: "html", html: prev.html + node.html };
+      } else {
+        target.push(node);
+      }
+    } else {
+      target.push(node);
+    }
+  }
+}
+
+export function foldRenderNodes(nodes: readonly RenderNode[]): RenderNode[] {
+  const out: RenderNode[] = [];
+  for (const node of nodes) {
+    matchObject(node, {
+      html: (n) => {
+        appendRenderNodes(out, [n]);
+      },
+      element: (n) => {
+        const foldedChildren = foldRenderNodes(n.children);
+        if (!containsComponent(foldedChildren)) {
+          const folded: ElementRenderNode =
+            n.attrs != null
+              ? { type: "element", tag: n.tag, attrs: n.attrs, children: foldedChildren }
+              : { type: "element", tag: n.tag, children: foldedChildren };
+          appendRenderNodes(out, [{ type: "html", html: serializeElementNode(folded) }]);
+        } else {
+          const kept: ElementRenderNode =
+            n.attrs != null
+              ? { type: "element", tag: n.tag, attrs: n.attrs, children: foldedChildren }
+              : { type: "element", tag: n.tag, children: foldedChildren };
+          out.push(kept);
+        }
+      },
+      component: (n) => {
+        const foldedChildren = n.children != null ? foldRenderNodes(n.children) : null;
+        let foldedSlots: Record<string, readonly RenderNode[]> | null = null;
+        if (n.slots != null) {
+          foldedSlots = {};
+          for (const [k, v] of Object.entries(n.slots)) {
+            foldedSlots[k] = foldRenderNodes(v);
+          }
+        }
+        out.push({
+          type: "component",
+          name: n.name,
+          props: n.props,
+          ...(foldedChildren != null ? { children: foldedChildren } : {}),
+          ...(foldedSlots != null ? { slots: foldedSlots } : {}),
+        });
+      },
+    });
+  }
+  return out;
 }
 
 function formatError(error: RenderError): string {
@@ -196,7 +405,8 @@ function formatError(error: RenderError): string {
     too_many_slots: (e) =>
       `Slot "${e.slotName}" on element "${e.name}" expects at most 1 entry, got ${String(e.count)}`,
     invalid_dimension: (e) => {
-      const target = e.slotName === "" ? `element "${e.name}"` : `slot "${e.slotName}" on "${e.name}"`;
+      const target =
+        e.slotName === "" ? `element "${e.name}"` : `slot "${e.slotName}" on "${e.name}"`;
       return `Invalid dimension on ${target}: expected at most ${String(e.expected)}D, got ${String(e.actual)}D`;
     },
     element_error: (e) => `[${e.name}]: ${e.message}`,
@@ -257,16 +467,22 @@ function trimSourceTextEdges(items: readonly InlineItem[]): InlineItem[] {
   return trimmed;
 }
 
-function renderInlineItems(items: readonly InlineItem[]): string {
-  let out = "";
+function renderInlineItemsToNodes(items: readonly InlineItem[]): RenderNode[] {
+  const out: RenderNode[] = [];
   for (const item of items) {
-    out += matchObject(item, {
-      source_text: (t) => escapeHtml(t.value),
-      plain: (p) => escapeHtml(p.value),
-      inline: (i) => i.html,
+    matchObject(item, {
+      source_text: (t) => {
+        appendRenderNodes(out, [{ type: "html", html: escapeHtml(t.value) }]);
+      },
+      plain: (p) => {
+        appendRenderNodes(out, [{ type: "html", html: escapeHtml(p.value) }]);
+      },
+      inline: (i) => {
+        appendRenderNodes(out, i.nodes);
+      },
     });
   }
-  return out;
+  return foldRenderNodes(out);
 }
 
 function isEmptyNodes(nodes: readonly AstNode[]): boolean {
@@ -284,9 +500,9 @@ function slotBodyDimension(body: SlotBody): number {
 }
 
 function snapshotSlots(
-  slots: Readonly<Record<string, SlotSpec>> | undefined
-): Readonly<Record<string, SlotSpec>> | undefined {
-  if (slots == null) return undefined;
+  slots?: Readonly<Record<string, SlotSpec>>
+): Readonly<Record<string, SlotSpec>> | null {
+  if (slots == null) return null;
   const copy: Record<string, SlotSpec> = {};
   for (const [key, spec] of Object.entries(slots)) {
     copy[key] = { ...spec };
@@ -342,6 +558,19 @@ function extractLeafStrings(body: EvaluatedSlotBody): string[] {
   });
 }
 
+function extractLeafNodeLists(body: EvaluatedSlotBody): (readonly RenderNode[])[] {
+  return matchObject(body, {
+    leaf: (l) => [l.nodes],
+    list: (l) =>
+      l.items.map((item) =>
+        matchObject(item.body, {
+          leaf: (leaf) => leaf.nodes,
+          list: () => [],
+        })
+      ),
+  });
+}
+
 function extractGridStrings(body: EvaluatedSlotBody): string[][] {
   return matchObject(body, {
     leaf: (l) => [[l.value]],
@@ -349,9 +578,475 @@ function extractGridStrings(body: EvaluatedSlotBody): string[][] {
   });
 }
 
+function extractGridNodeLists(body: EvaluatedSlotBody): (readonly RenderNode[])[][] {
+  return matchObject(body, {
+    leaf: (l) => [[l.nodes]],
+    list: (l) => l.items.map((row) => extractLeafNodeLists(row.body)),
+  });
+}
+
 export function createRenderer(options: RendererOptions = {}): Renderer {
   const defs = new Map<string, ElementDef>();
   const onError = options.onError ?? defaultOnError;
+  const serializeOptions: RenderNodesToHtmlOptions =
+    options.onComponent != null ? { onComponent: options.onComponent } : {};
+
+  const evaluateToTree = (nodes: readonly AstNode[]): TreeRenderResult => {
+    const errors: RenderError[] = [];
+
+    function pushErrorItem(
+      out: EvaluatedItem[],
+      error: RenderError,
+      parentAccepts: Accepts
+    ): void {
+      errors.push(error);
+      const placeholder = onError(error);
+      if (!placeholder) return;
+      out.push(
+        matchString(parentAccepts, {
+          plain: (): EvaluatedItem => ({ type: "plain", value: placeholder }),
+          inline: (): EvaluatedItem => ({
+            type: "inline",
+            nodes: [{ type: "html", html: placeholder }],
+          }),
+          blocks: (): EvaluatedItem => ({
+            type: "inline",
+            nodes: [{ type: "html", html: placeholder }],
+          }),
+        })
+      );
+    }
+
+    function stripClosingDedent(children: readonly AstNode[]): readonly AstNode[] {
+      if (children.length < 2) return children;
+      const last = children[children.length - 1];
+      const prev = children[children.length - 2];
+      if (
+        prev.type === "literal_block" &&
+        last.type === "text" &&
+        CLOSING_DEDENT_RE.test(last.value)
+      ) {
+        return children.slice(0, -1);
+      }
+      return children;
+    }
+
+    function evaluateSlotBody(
+      body: SlotBody,
+      accepts: Accepts,
+      expectedDim: number,
+      trimInline: boolean,
+      stripTagDedent: boolean
+    ): EvaluatedSlotBody {
+      const actualDim = slotBodyDimension(body);
+
+      if (expectedDim === 0) {
+        return matchObject(body, {
+          leaf: (leaf): EvaluatedSlotBody => {
+            const children = stripTagDedent ? stripClosingDedent(leaf.children) : leaf.children;
+            const evaluated = evaluateList(children, accepts, false);
+            const assembled = assemble(evaluated, accepts, trimInline);
+            return { type: "leaf", value: assembled.value, nodes: assembled.nodes };
+          },
+          list: () => ({ type: "leaf", value: "", nodes: [] }),
+        });
+      }
+
+      if (body.type === "leaf" && isEmptyNodes(body.children)) {
+        return { type: "list", dimension: expectedDim, items: [] };
+      }
+
+      if (actualDim < expectedDim) {
+        const inner = evaluateSlotBody(body, accepts, expectedDim - 1, true, false);
+        return {
+          type: "list",
+          dimension: expectedDim,
+          items: [{ named: {}, body: inner }],
+        };
+      }
+
+      return matchObject(body, {
+        leaf: () => ({ type: "list", dimension: expectedDim, items: [] }),
+        list: (l): EvaluatedSlotBody => ({
+          type: "list",
+          dimension: expectedDim,
+          items: l.items.map((item) => evaluateNestedSlot(item, accepts, expectedDim - 1)),
+        }),
+      });
+    }
+
+    function evaluateNestedSlot(
+      slot: Slot,
+      accepts: Accepts,
+      expectedDim: number
+    ): EvaluatedSlot {
+      const evaluatedNamed: Record<string, readonly EvaluatedSlot[]> = {};
+      for (const [key, list] of Object.entries(slot.named)) {
+        evaluatedNamed[key] = list.map((entry) =>
+          evaluateNestedSlot(entry, accepts, slotBodyDimension(entry.body))
+        );
+      }
+      return {
+        named: evaluatedNamed,
+        body: evaluateSlotBody(slot.body, accepts, expectedDim, true, false),
+      };
+    }
+
+    function emitRenderedResult(
+      out: EvaluatedItem[],
+      rendered: ElementRenderResult,
+      node: TagNode | BlockNode,
+      emits: Emits,
+      parentAccepts: Accepts
+    ): void {
+      matchObject(rendered, {
+        error: (err) => {
+          pushErrorItem(
+            out,
+            {
+              type: "element_error",
+              name: node.name,
+              nodeType: node.type,
+              parentAccepts,
+              message: err.message,
+            },
+            parentAccepts
+          );
+        },
+        ok: (ok) => {
+          out.push(
+            matchString(emits, {
+              plain: (): EvaluatedItem => ({ type: "plain", value: ok.value }),
+              inline: (): EvaluatedItem => ({
+                type: "inline",
+                nodes: ok.value ? [{ type: "html", html: ok.value }] : [],
+              }),
+              block: (): EvaluatedItem => ({
+                type: "block",
+                nodes: ok.value ? [{ type: "html", html: ok.value }] : [],
+              }),
+            })
+          );
+        },
+        nodes: (res) => {
+          const folded = foldRenderNodes(res.nodes);
+          out.push(
+            matchString(emits, {
+              plain: (): EvaluatedItem => ({
+                type: "plain",
+                value: renderNodesToHtml(folded, serializeOptions),
+              }),
+              inline: (): EvaluatedItem => ({ type: "inline", nodes: folded }),
+              block: (): EvaluatedItem => ({ type: "block", nodes: folded }),
+            })
+          );
+        },
+      });
+    }
+
+    function evaluateElement(
+      out: EvaluatedItem[],
+      node: TagNode | BlockNode,
+      parentAccepts: Accepts
+    ): void {
+      const def = defs.get(node.name) ?? null;
+      if (def == null) {
+        pushErrorItem(
+          out,
+          { type: "unknown_element", name: node.name, nodeType: node.type, parentAccepts },
+          parentAccepts
+        );
+        return;
+      }
+
+      if (!isCompatible(parentAccepts, def.emits)) {
+        pushErrorItem(
+          out,
+          {
+            type: "incompatible_content",
+            name: node.name,
+            nodeType: node.type,
+            parentAccepts,
+            emits: def.emits,
+          },
+          parentAccepts
+        );
+        return;
+      }
+
+      const expectedDim = matchObject(def, {
+        leaf: () => 0,
+        list: () => 1,
+        grid: () => 2,
+        structured: (d) => d.dimension,
+      });
+
+      const actualDim = slotBodyDimension(node.body);
+      if (actualDim > expectedDim) {
+        pushErrorItem(
+          out,
+          {
+            type: "invalid_dimension",
+            name: node.name,
+            slotName: "",
+            expected: expectedDim,
+            actual: actualDim,
+            nodeType: node.type,
+            parentAccepts,
+          },
+          parentAccepts
+        );
+        return;
+      }
+
+      const slotSpecs = def.slots ?? {};
+      const evaluatedNamed: Record<string, readonly EvaluatedSlot[]> = {};
+
+      for (const [slotName, slotEntries] of Object.entries(node.named)) {
+        if (!Object.hasOwn(slotSpecs, slotName)) {
+          pushErrorItem(
+            out,
+            {
+              type: "unknown_slot",
+              name: node.name,
+              slotName,
+              nodeType: node.type,
+              parentAccepts,
+            },
+            parentAccepts
+          );
+          return;
+        }
+
+        const spec = slotSpecs[slotName];
+        const cardinality = spec.cardinality ?? "optional";
+        if (cardinality !== "many" && slotEntries.length > 1) {
+          pushErrorItem(
+            out,
+            {
+              type: "too_many_slots",
+              name: node.name,
+              slotName,
+              count: slotEntries.length,
+              nodeType: node.type,
+              parentAccepts,
+            },
+            parentAccepts
+          );
+          return;
+        }
+
+        const specDim = spec.dimension ?? 0;
+        const evaluatedEntries: EvaluatedSlot[] = [];
+        for (const entry of slotEntries) {
+          const entryDim = slotBodyDimension(entry.body);
+          if (entryDim > specDim) {
+            pushErrorItem(
+              out,
+              {
+                type: "invalid_dimension",
+                name: node.name,
+                slotName,
+                expected: specDim,
+                actual: entryDim,
+                nodeType: node.type,
+                parentAccepts,
+              },
+              parentAccepts
+            );
+            return;
+          }
+          evaluatedEntries.push(evaluateNestedSlot(entry, spec.accepts, specDim));
+        }
+        evaluatedNamed[slotName] = evaluatedEntries;
+      }
+
+      for (const [specName, spec] of Object.entries(slotSpecs)) {
+        if (spec.cardinality === "required" && !Object.hasOwn(evaluatedNamed, specName)) {
+          pushErrorItem(
+            out,
+            {
+              type: "missing_slot",
+              name: node.name,
+              slotName: specName,
+              nodeType: node.type,
+              parentAccepts,
+            },
+            parentAccepts
+          );
+          return;
+        }
+      }
+
+      const evaluatedBody = evaluateSlotBody(
+        node.body,
+        def.accepts,
+        expectedDim,
+        expectedDim > 0,
+        node.type === "tag" && expectedDim === 0
+      );
+
+      const rendered = matchObject(def, {
+        leaf: (d) =>
+          matchObject(evaluatedBody, {
+            leaf: (l) => d.render(l.value, evaluatedNamed, l.nodes),
+            list: () => d.render("", evaluatedNamed, []),
+          }),
+        list: (d) =>
+          d.render({
+            items: extractLeafStrings(evaluatedBody),
+            itemNodes: extractLeafNodeLists(evaluatedBody),
+            slots: evaluatedNamed,
+          }),
+        grid: (d) =>
+          d.render({
+            rows: extractGridStrings(evaluatedBody),
+            rowNodes: extractGridNodeLists(evaluatedBody),
+            slots: evaluatedNamed,
+          }),
+        structured: (d) => d.render({ body: evaluatedBody, slots: evaluatedNamed }),
+      });
+
+      emitRenderedResult(out, rendered, node, def.emits, parentAccepts);
+    }
+
+    function evaluateList(
+      list: readonly AstNode[],
+      parentAccepts: Accepts,
+      inLiteralBlock: boolean
+    ): EvaluatedItem[] {
+      const out: EvaluatedItem[] = [];
+      for (const node of list) {
+        matchObject(node, {
+          text: (n) => {
+            out.push({ type: inLiteralBlock ? "plain" : "source_text", value: n.value });
+          },
+          inline_literal: (n) => {
+            out.push({ type: "plain", value: n.value });
+          },
+          literal_block: (n) => {
+            out.push(...evaluateList(n.children, parentAccepts, true));
+          },
+          tag: (n) => {
+            evaluateElement(out, n, parentAccepts);
+          },
+          block: (n) => {
+            evaluateElement(out, n, parentAccepts);
+          },
+        });
+      }
+      return out;
+    }
+
+    function assemble(
+      items: readonly EvaluatedItem[],
+      accepts: Accepts,
+      trimInline: boolean
+    ): { value: string; nodes: RenderNode[] } {
+      return matchString(accepts, {
+        plain: () => {
+          let value = "";
+          for (const item of items) {
+            value += matchObject(item, {
+              source_text: (t) => t.value,
+              plain: (p) => p.value,
+              inline: () => assertNever(item as never),
+              block: () => assertNever(item as never),
+            });
+          }
+          const html = value ? escapeHtml(value) : "";
+          return { value, nodes: html ? [{ type: "html", html }] : [] };
+        },
+        inline: () => {
+          const inlineItems = items as readonly InlineItem[];
+          const nodes = renderInlineItemsToNodes(
+            trimInline ? trimSourceTextEdges(inlineItems) : inlineItems
+          );
+          return { value: renderNodesToHtml(nodes, serializeOptions), nodes };
+        },
+        blocks: () => {
+          const blockNodes: RenderNode[] = [];
+          let run: InlineItem[] = [];
+
+          function flush(): void {
+            const trimmedRun = trimSourceTextEdges(run);
+            run = [];
+            if (trimmedRun.length === 0) return;
+
+            const inlineNodes = renderInlineItemsToNodes(trimmedRun);
+            const inlineHtml = renderNodesToHtml(inlineNodes, serializeOptions);
+            const pDef = defs.get("p") ?? null;
+            if (pDef == null || pDef.type !== "leaf") {
+              const error: RenderError = { type: "missing_paragraph_def" };
+              errors.push(error);
+              const placeholder = onError(error);
+              if (placeholder) {
+                appendRenderNodes(blockNodes, [{ type: "html", html: placeholder }]);
+              }
+              return;
+            }
+
+            matchObject(pDef.render(inlineHtml, {}, inlineNodes), {
+              error: (err) => {
+                const error: RenderError = {
+                  type: "element_error",
+                  name: "p",
+                  nodeType: "block",
+                  parentAccepts: "blocks",
+                  message: err.message,
+                };
+                errors.push(error);
+                const placeholder = onError(error);
+                if (placeholder) {
+                  appendRenderNodes(blockNodes, [{ type: "html", html: placeholder }]);
+                }
+              },
+              ok: (ok) => {
+                if (ok.value) {
+                  appendRenderNodes(blockNodes, [{ type: "html", html: ok.value }]);
+                }
+              },
+              nodes: (res) => {
+                appendRenderNodes(blockNodes, foldRenderNodes(res.nodes));
+              },
+            });
+          }
+
+          for (const item of items) {
+            matchObject(item, {
+              block: (b) => {
+                flush();
+                appendRenderNodes(blockNodes, b.nodes);
+              },
+              source_text: (t) => {
+                const parts = t.value.split(BLANK_LINE_RE);
+                for (let i = 0; i < parts.length; i++) {
+                  if (i > 0) flush();
+                  if (parts[i]) {
+                    run.push({ type: "source_text", value: parts[i] });
+                  }
+                }
+              },
+              plain: (p) => {
+                run.push(p);
+              },
+              inline: (i) => {
+                run.push(i);
+              },
+            });
+          }
+          flush();
+
+          const folded = foldRenderNodes(blockNodes);
+          return { value: renderNodesToHtml(folded, serializeOptions), nodes: folded };
+        },
+      });
+    }
+
+    const rootItems = evaluateList(nodes, "blocks", false);
+    const assembled = assemble(rootItems, "blocks", false);
+    return { nodes: assembled.nodes, errors };
+  };
 
   const renderer: Renderer = {
     define: (name, def) => {
@@ -368,404 +1063,11 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
 
     has: (name) => defs.has(name),
 
+    renderTree: (nodes) => evaluateToTree(nodes),
+
     render: (nodes) => {
-      const errors: RenderError[] = [];
-
-      function pushErrorItem(
-        out: EvaluatedItem[],
-        error: RenderError,
-        parentAccepts: Accepts
-      ): void {
-        errors.push(error);
-        const placeholder = onError(error);
-        if (!placeholder) return;
-        out.push(
-          matchString(parentAccepts, {
-            plain: (): EvaluatedItem => ({ type: "plain", value: placeholder }),
-            inline: (): EvaluatedItem => ({ type: "inline", html: placeholder }),
-            blocks: (): EvaluatedItem => ({ type: "inline", html: placeholder }),
-          })
-        );
-      }
-
-      function stripClosingDedent(children: readonly AstNode[]): readonly AstNode[] {
-        if (children.length < 2) return children;
-        const last = children[children.length - 1];
-        const prev = children[children.length - 2];
-        if (
-          prev.type === "literal_block" &&
-          last.type === "text" &&
-          CLOSING_DEDENT_RE.test(last.value)
-        ) {
-          return children.slice(0, -1);
-        }
-        return children;
-      }
-
-      function evaluateSlotBody(
-        body: SlotBody,
-        accepts: Accepts,
-        expectedDim: number,
-        trimInline: boolean,
-        stripTagDedent: boolean
-      ): EvaluatedSlotBody {
-        const actualDim = slotBodyDimension(body);
-
-        if (expectedDim === 0) {
-          return matchObject(body, {
-            leaf: (leaf): EvaluatedSlotBody => {
-              const children = stripTagDedent ? stripClosingDedent(leaf.children) : leaf.children;
-              const evaluated = evaluateList(children, accepts, false);
-              return { type: "leaf", value: assemble(evaluated, accepts, trimInline) };
-            },
-            list: () => ({ type: "leaf", value: "" }),
-          });
-        }
-
-        // Empty 0D body inside a >=1D container yields an empty list (e.g. empty [@ul] or [@table]).
-        if (body.type === "leaf" && isEmptyNodes(body.children)) {
-          return { type: "list", dimension: expectedDim, items: [] };
-        }
-
-        // Promote lower-dimensional bodies (e.g. 0D single item or 1D single-row table) up to expectedDim.
-        if (actualDim < expectedDim) {
-          const inner = evaluateSlotBody(body, accepts, expectedDim - 1, true, false);
-          return {
-            type: "list",
-            dimension: expectedDim,
-            items: [{ named: {}, body: inner }],
-          };
-        }
-
-        return matchObject(body, {
-          leaf: () => ({ type: "list", dimension: expectedDim, items: [] }),
-          list: (l): EvaluatedSlotBody => ({
-            type: "list",
-            dimension: expectedDim,
-            items: l.items.map((item) => evaluateNestedSlot(item, accepts, expectedDim - 1)),
-          }),
-        });
-      }
-
-      function evaluateNestedSlot(
-        slot: Slot,
-        accepts: Accepts,
-        expectedDim: number
-      ): EvaluatedSlot {
-        const evaluatedNamed: Record<string, readonly EvaluatedSlot[]> = {};
-        for (const [key, list] of Object.entries(slot.named)) {
-          evaluatedNamed[key] = list.map((entry) =>
-            evaluateNestedSlot(entry, accepts, slotBodyDimension(entry.body))
-          );
-        }
-        return {
-          named: evaluatedNamed,
-          body: evaluateSlotBody(slot.body, accepts, expectedDim, true, false),
-        };
-      }
-
-      function evaluateElement(
-        out: EvaluatedItem[],
-        node: TagNode | BlockNode,
-        parentAccepts: Accepts
-      ): void {
-        const def = defs.get(node.name) ?? null;
-        if (def == null) {
-          pushErrorItem(
-            out,
-            { type: "unknown_element", name: node.name, nodeType: node.type, parentAccepts },
-            parentAccepts
-          );
-          return;
-        }
-
-        if (!isCompatible(parentAccepts, def.emits)) {
-          pushErrorItem(
-            out,
-            {
-              type: "incompatible_content",
-              name: node.name,
-              nodeType: node.type,
-              parentAccepts,
-              emits: def.emits,
-            },
-            parentAccepts
-          );
-          return;
-        }
-
-        const expectedDim = matchObject(def, {
-          leaf: () => 0,
-          list: () => 1,
-          grid: () => 2,
-          structured: (d) => d.dimension,
-        });
-
-        const actualDim = slotBodyDimension(node.body);
-        if (actualDim > expectedDim) {
-          pushErrorItem(
-            out,
-            {
-              type: "invalid_dimension",
-              name: node.name,
-              slotName: "",
-              expected: expectedDim,
-              actual: actualDim,
-              nodeType: node.type,
-              parentAccepts,
-            },
-            parentAccepts
-          );
-          return;
-        }
-
-        const slotSpecs = def.slots ?? {};
-        const evaluatedNamed: Record<string, readonly EvaluatedSlot[]> = {};
-
-        for (const [slotName, slotEntries] of Object.entries(node.named)) {
-          if (!Object.hasOwn(slotSpecs, slotName)) {
-            pushErrorItem(
-              out,
-              {
-                type: "unknown_slot",
-                name: node.name,
-                slotName,
-                nodeType: node.type,
-                parentAccepts,
-              },
-              parentAccepts
-            );
-            return;
-          }
-
-          const spec = slotSpecs[slotName];
-          const cardinality = spec.cardinality ?? "optional";
-          if (cardinality !== "many" && slotEntries.length > 1) {
-            pushErrorItem(
-              out,
-              {
-                type: "too_many_slots",
-                name: node.name,
-                slotName,
-                count: slotEntries.length,
-                nodeType: node.type,
-                parentAccepts,
-              },
-              parentAccepts
-            );
-            return;
-          }
-
-          const specDim = spec.dimension ?? 0;
-          const evaluatedEntries: EvaluatedSlot[] = [];
-          for (const entry of slotEntries) {
-            const entryDim = slotBodyDimension(entry.body);
-            if (entryDim > specDim) {
-              pushErrorItem(
-                out,
-                {
-                  type: "invalid_dimension",
-                  name: node.name,
-                  slotName,
-                  expected: specDim,
-                  actual: entryDim,
-                  nodeType: node.type,
-                  parentAccepts,
-                },
-                parentAccepts
-              );
-              return;
-            }
-            evaluatedEntries.push(evaluateNestedSlot(entry, spec.accepts, specDim));
-          }
-          evaluatedNamed[slotName] = evaluatedEntries;
-        }
-
-        for (const [specName, spec] of Object.entries(slotSpecs)) {
-          if (spec.cardinality === "required" && !Object.hasOwn(evaluatedNamed, specName)) {
-            pushErrorItem(
-              out,
-              {
-                type: "missing_slot",
-                name: node.name,
-                slotName: specName,
-                nodeType: node.type,
-                parentAccepts,
-              },
-              parentAccepts
-            );
-            return;
-          }
-        }
-
-        const evaluatedBody = evaluateSlotBody(
-          node.body,
-          def.accepts,
-          expectedDim,
-          expectedDim > 0,
-          node.type === "tag" && expectedDim === 0
-        );
-
-        const rendered = matchObject(def, {
-          leaf: (d) =>
-            d.render(
-              matchObject(evaluatedBody, {
-                leaf: (l) => l.value,
-                list: () => "",
-              }),
-              evaluatedNamed
-            ),
-          list: (d) => d.render({ items: extractLeafStrings(evaluatedBody), slots: evaluatedNamed }),
-          grid: (d) => d.render({ rows: extractGridStrings(evaluatedBody), slots: evaluatedNamed }),
-          structured: (d) => d.render({ body: evaluatedBody, slots: evaluatedNamed }),
-        });
-
-        matchObject(rendered, {
-          error: (err) => {
-            pushErrorItem(
-              out,
-              {
-                type: "element_error",
-                name: node.name,
-                nodeType: node.type,
-                parentAccepts,
-                message: err.message,
-              },
-              parentAccepts
-            );
-          },
-          ok: (ok) => {
-            out.push(
-              matchString(def.emits, {
-                plain: (): EvaluatedItem => ({ type: "plain", value: ok.value }),
-                inline: (): EvaluatedItem => ({ type: "inline", html: ok.value }),
-                block: (): EvaluatedItem => ({ type: "block", html: ok.value }),
-              })
-            );
-          },
-        });
-      }
-
-      function evaluateList(
-        list: readonly AstNode[],
-        parentAccepts: Accepts,
-        inLiteralBlock: boolean
-      ): EvaluatedItem[] {
-        const out: EvaluatedItem[] = [];
-        for (const node of list) {
-          matchObject(node, {
-            text: (n) => {
-              out.push({ type: inLiteralBlock ? "plain" : "source_text", value: n.value });
-            },
-            inline_literal: (n) => {
-              out.push({ type: "plain", value: n.value });
-            },
-            literal_block: (n) => {
-              out.push(...evaluateList(n.children, parentAccepts, true));
-            },
-            tag: (n) => {
-              evaluateElement(out, n, parentAccepts);
-            },
-            block: (n) => {
-              evaluateElement(out, n, parentAccepts);
-            },
-          });
-        }
-        return out;
-      }
-
-      function assemble(
-        items: readonly EvaluatedItem[],
-        accepts: Accepts,
-        trimInline: boolean
-      ): string {
-        return matchString(accepts, {
-          plain: () => {
-            let out = "";
-            for (const item of items) {
-              out += matchObject(item, {
-                source_text: (t) => t.value,
-                plain: (p) => p.value,
-                inline: () => assertNever(item as never),
-                block: () => assertNever(item as never),
-              });
-            }
-            return out;
-          },
-          inline: () => {
-            const inlineItems = items as readonly InlineItem[];
-            return renderInlineItems(trimInline ? trimSourceTextEdges(inlineItems) : inlineItems);
-          },
-          blocks: () => {
-            const blocks: string[] = [];
-            let run: InlineItem[] = [];
-
-            function flush(): void {
-              const trimmedRun = trimSourceTextEdges(run);
-              run = [];
-              if (trimmedRun.length === 0) return;
-
-              const inlineHtml = renderInlineItems(trimmedRun);
-              const pDef = defs.get("p") ?? null;
-              if (pDef == null || pDef.type !== "leaf") {
-                const error: RenderError = { type: "missing_paragraph_def" };
-                errors.push(error);
-                const placeholder = onError(error);
-                if (placeholder) blocks.push(placeholder);
-                return;
-              }
-
-              matchObject(pDef.render(inlineHtml, {}), {
-                error: (err) => {
-                  const error: RenderError = {
-                    type: "element_error",
-                    name: "p",
-                    nodeType: "block",
-                    parentAccepts: "blocks",
-                    message: err.message,
-                  };
-                  errors.push(error);
-                  const placeholder = onError(error);
-                  if (placeholder) blocks.push(placeholder);
-                },
-                ok: (ok) => {
-                  blocks.push(ok.value);
-                },
-              });
-            }
-
-            for (const item of items) {
-              matchObject(item, {
-                block: (b) => {
-                  flush();
-                  blocks.push(b.html);
-                },
-                source_text: (t) => {
-                  const parts = t.value.split(BLANK_LINE_RE);
-                  for (let i = 0; i < parts.length; i++) {
-                    if (i > 0) flush();
-                    if (parts[i]) {
-                      run.push({ type: "source_text", value: parts[i] });
-                    }
-                  }
-                },
-                plain: (p) => {
-                  run.push(p);
-                },
-                inline: (i) => {
-                  run.push(i);
-                },
-              });
-            }
-            flush();
-
-            return blocks.join("");
-          },
-        });
-      }
-
-      const rootItems = evaluateList(nodes, "blocks", false);
-      return { html: assemble(rootItems, "blocks", false), errors };
+      const { nodes: tree, errors } = evaluateToTree(nodes);
+      return { html: renderNodesToHtml(tree, serializeOptions), errors };
     },
   };
 

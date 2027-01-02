@@ -5,7 +5,10 @@ import { parse, type Ast, type AstNode, type SlotBody } from "@yamd/parser";
 import {
   createRenderer,
   escapeHtml,
+  renderNodesToHtml,
+  type ElementRenderNode,
   type RenderError,
+  type RenderNode,
   type Renderer,
 } from "@yamd/renderer";
 import { registerDefaultTags } from "@yamd/tags";
@@ -155,14 +158,13 @@ function defaultGenerateId(relativePath: string, extension: string): string {
   return withoutExt;
 }
 
-function extractAndAnnotateHeadings(
+function annotateHtmlHeadings(
   html: string,
-  injectIds: boolean
-): { html: string; headings: YamdHeading[] } {
-  const headings: YamdHeading[] = [];
-  const slugCounts = new Map<string, number>();
-
-  const annotatedHtml = html.replace(
+  injectIds: boolean,
+  headings: YamdHeading[],
+  slugCounts: Map<string, number>
+): string {
+  return html.replace(
     /<h([1-6])((?:\s[^>]*)?)>([\s\S]*?)<\/h\1>/gi,
     (fullMatch, levelText: string, attrs: string, innerHtml: string) => {
       const depth = Number(levelText);
@@ -189,8 +191,71 @@ function extractAndAnnotateHeadings(
       return `<h${levelText} id="${escapeHtml(slug)}"${attrs}>${innerHtml}</h${levelText}>`;
     }
   );
+}
 
-  return { html: annotatedHtml, headings };
+function annotateNodeHeadings(
+  nodes: readonly RenderNode[],
+  injectIds: boolean,
+  headings: YamdHeading[],
+  slugCounts: Map<string, number>
+): RenderNode[] {
+  return nodes.map((node): RenderNode =>
+    matchObject(node, {
+      html: (n): RenderNode => ({
+        type: "html",
+        html: annotateHtmlHeadings(n.html, injectIds, headings, slugCounts),
+      }),
+      element: (n): RenderNode => {
+        const headingMatch = /^h([1-6])$/i.exec(n.tag);
+        if (headingMatch != null) {
+          const depth = Number(headingMatch[1]);
+          const innerHtml = renderNodesToHtml(n.children);
+          const plainText = decodeBasicEntities(innerHtml.replace(/<[^>]+>/g, ""))
+            .replace(/\s+/g, " ")
+            .trim();
+          const existingId = n.attrs?.id ?? null;
+          let slug: string;
+          if (existingId != null && existingId.length > 0) {
+            slug = existingId;
+          } else {
+            const baseSlug = slugifyHeading(plainText);
+            const seen = slugCounts.get(baseSlug) ?? 0;
+            slugCounts.set(baseSlug, seen + 1);
+            slug = seen === 0 ? baseSlug : `${baseSlug}-${String(seen)}`;
+          }
+          headings.push({ depth, slug, text: plainText });
+          const nextAttrs =
+            injectIds && (existingId == null || existingId.length === 0)
+              ? { ...n.attrs, id: slug }
+              : n.attrs;
+          const updated: ElementRenderNode =
+            nextAttrs != null
+              ? { type: "element", tag: n.tag, attrs: nextAttrs, children: n.children }
+              : { type: "element", tag: n.tag, children: n.children };
+          return updated;
+        }
+        const nextChildren = annotateNodeHeadings(n.children, injectIds, headings, slugCounts);
+        return n.attrs != null
+          ? { type: "element", tag: n.tag, attrs: n.attrs, children: nextChildren }
+          : { type: "element", tag: n.tag, children: nextChildren };
+      },
+      component: (n): RenderNode => n,
+    })
+  );
+}
+
+function extractAndAnnotateTreeHeadings(
+  nodes: readonly RenderNode[],
+  injectIds: boolean
+): { nodes: RenderNode[]; html: string; headings: YamdHeading[] } {
+  const headings: YamdHeading[] = [];
+  const slugCounts = new Map<string, number>();
+  const annotatedNodes = annotateNodeHeadings(nodes, injectIds, headings, slugCounts);
+  return {
+    nodes: annotatedNodes,
+    html: renderNodesToHtml(annotatedNodes),
+    headings,
+  };
 }
 
 function resolveBaseDir(base: string | URL, configRoot: URL): string {
@@ -266,15 +331,16 @@ export function yamdLoader(options: YamdLoaderOptions): Loader {
             ? ast.slice(leading.nodeIndex + 1)
             : ast;
 
-        const renderedResult = renderer.render(nodesToRender);
-        if (renderedResult.errors.length > 0) {
-          onRenderErrors(renderedResult.errors, absolutePath);
+        const treeResult = renderer.renderTree(nodesToRender);
+        if (treeResult.errors.length > 0) {
+          onRenderErrors(treeResult.errors, absolutePath);
         }
 
-        const { html, headings } = extractAndAnnotateHeadings(
-          renderedResult.html,
-          injectHeadingIds
-        );
+        const {
+          nodes: annotatedNodes,
+          html,
+          headings,
+        } = extractAndAnnotateTreeHeadings(treeResult.nodes, injectHeadingIds);
 
         const id =
           options.generateId != null
@@ -322,6 +388,7 @@ export function yamdLoader(options: YamdLoaderOptions): Loader {
             html,
             metadata: {
               headings,
+              nodes: annotatedNodes,
             },
           },
         });

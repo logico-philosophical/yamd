@@ -1,14 +1,19 @@
 import starlight from "@astrojs/starlight";
+import svelte from "@astrojs/svelte";
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
   site: "https://logico-philosophical.github.io",
   base: "/yamd/docs",
   integrations: [
+    svelte(),
     starlight({
       title: "yamd",
       description:
         "A heavyweight markup language that can do lightweight stuff too.",
+      components: {
+        MarkdownContent: "./src/components/YamdContent.astro",
+      },
       social: [
         {
           icon: "github",

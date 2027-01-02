@@ -4,7 +4,10 @@ import {
   createRenderer,
   defaultOnError,
   escapeHtml,
+  renderComponent,
+  renderElement,
   renderError,
+  renderNodesToHtml,
   renderOk,
   type ElementDef,
   type EvaluatedSlotBody,
@@ -520,5 +523,110 @@ describe("non-fatal error reporting & placeholders", () => {
     expect(plainRes.html).toBe(
       `<pre class="hl"><code>${escapeHtml(defaultOnError(plainRes.errors[0]))}</code></pre>`
     );
+  });
+});
+
+describe("renderTree and framework-agnostic RenderNode IR", () => {
+  function createTreeRenderer(): Renderer {
+    return createRenderer()
+      .define("p", {
+        type: "leaf",
+        accepts: "inline",
+        emits: "block",
+        render: (_s, _slots, nodes) => renderElement("p", nodes),
+      })
+      .define("**", {
+        type: "leaf",
+        accepts: "inline",
+        emits: "inline",
+        render: (_s, _slots, nodes) => renderElement("b", nodes),
+      })
+      .define(">", {
+        type: "leaf",
+        accepts: "blocks",
+        emits: "block",
+        render: (_s, _slots, nodes) => renderElement("blockquote", nodes),
+      })
+      .define("ul", {
+        type: "list",
+        accepts: "blocks",
+        emits: "block",
+        render: ({ itemNodes }) =>
+          renderElement(
+            "ul",
+            itemNodes.map((children) => ({ type: "element" as const, tag: "li", children }))
+          ),
+      })
+      .define("badge", {
+        type: "leaf",
+        accepts: "plain",
+        emits: "inline",
+        render: (label) => renderComponent("badge", { label }),
+      })
+      .define("card", {
+        type: "leaf",
+        accepts: "blocks",
+        emits: "block",
+        slots: {
+          title: { accepts: "inline", cardinality: "required" },
+        },
+        render: (_html, slots, children) => {
+          const title = slots.title?.[0]?.body.type === "leaf" ? slots.title[0].body.value : "";
+          return renderComponent("card", { title }, { children });
+        },
+      });
+  }
+
+  it("folds component-free subtrees into a single html node", () => {
+    const r = createTreeRenderer();
+    const res = r.renderTree(parse("Hello [**world]\n\n[@>] Quote"));
+    expect(res.errors).toEqual([]);
+    expect(res.nodes).toEqual([
+      { type: "html", html: "<p>Hello <b>world</b></p><blockquote><p>Quote</p></blockquote>" },
+    ]);
+  });
+
+  it("preserves element wrappers around nested inline and block components", () => {
+    const r = createTreeRenderer();
+    const res = r.renderTree(parse("See [**[badge NEW]] here.\n\n[@>]\n  [@card]\n    [@:title] Hi\n    Body"));
+    expect(res.errors).toEqual([]);
+    expect(res.nodes).toEqual([
+      {
+        type: "element",
+        tag: "p",
+        children: [
+          { type: "html", html: "See " },
+          {
+            type: "element",
+            tag: "b",
+            children: [{ type: "component", name: "badge", props: { label: "NEW" } }],
+          },
+          { type: "html", html: " here." },
+        ],
+      },
+      {
+        type: "element",
+        tag: "blockquote",
+        children: [
+          {
+            type: "component",
+            name: "card",
+            props: { title: "Hi" },
+            children: [{ type: "html", html: "<p>Body</p>" }],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("serializes RenderNode trees to HTML via renderNodesToHtml and onComponent", () => {
+    const r = createTreeRenderer();
+    const res = r.renderTree(parse("Hi [badge beta]!"));
+    expect(res.errors).toEqual([]);
+    expect(
+      renderNodesToHtml(res.nodes, {
+        onComponent: (node) => `<span data-c="${node.name}">${String(node.props.label)}</span>`,
+      })
+    ).toBe('<p>Hi <span data-c="badge">beta</span>!</p>');
   });
 });

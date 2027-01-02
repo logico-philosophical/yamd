@@ -1,0 +1,15 @@
+---
+import "@astrojs/starlight/style/markdown.css";
+import type { RenderNode } from "yamd";
+import YamdNodes from "./YamdNodes.astro";
+
+const metadata = Astro.locals.starlightRoute.entry.rendered?.metadata;
+const nodes =
+  metadata != null && Array.isArray(metadata.nodes)
+    ? (metadata.nodes as readonly RenderNode[])
+    : null;
+---
+
+<div class="sl-markdown-content">
+  {nodes != null ? <YamdNodes nodes={nodes} /> : <slot />}
+</div>

@@ -1,0 +1,60 @@
+---
+import type { RenderNode } from "yamd";
+import Example from "./Example.svelte";
+
+type OutputProp =
+  | { readonly type: "none" }
+  | { readonly type: "html"; readonly value: string };
+
+type Props = {
+  nodes: readonly RenderNode[];
+};
+
+const { nodes } = Astro.props;
+
+function getExampleProps(props: Readonly<Record<string, unknown>>): {
+  titleHtml: string;
+  input: string;
+  output: OutputProp;
+} {
+  const titleHtml = typeof props.titleHtml === "string" ? props.titleHtml : "";
+  const input = typeof props.input === "string" ? props.input : "";
+  const rawOut = props.output;
+  const output: OutputProp =
+    typeof rawOut === "object" &&
+    rawOut != null &&
+    "type" in rawOut &&
+    rawOut.type === "html" &&
+    "value" in rawOut &&
+    typeof rawOut.value === "string"
+      ? { type: "html", value: rawOut.value }
+      : { type: "none" };
+  return { titleHtml, input, output };
+}
+---
+
+{
+  nodes.map((node) => {
+    if (node.type === "html") {
+      return <Fragment set:html={node.html} />;
+    }
+    if (node.type === "element") {
+      const Tag = node.tag as any;
+      return (
+        <Tag {...(node.attrs ?? {})}>
+          <Astro.self nodes={node.children} />
+        </Tag>
+      );
+    }
+    if (node.name === "example") {
+      const exampleProps = getExampleProps(node.props);
+      const hasNote = node.children != null && node.children.length > 0;
+      return (
+        <Example client:visible {...exampleProps} hasNote={hasNote}>
+          {hasNote && node.children != null && <Astro.self nodes={node.children} />}
+        </Example>
+      );
+    }
+    return null;
+  })
+}

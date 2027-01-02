@@ -25,7 +25,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["apps/web/**/*.{ts,svelte}"],
+    files: ["apps/web/**/*.{ts,svelte}", "apps/docs/src/**/*.svelte"],
     languageOptions: {
       globals: {
         ...globals.browser,

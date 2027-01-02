@@ -63,8 +63,24 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
     cardinality?: SlotCardinality;
   };
 
+  type HtmlRenderNode = { readonly type: "html"; readonly html: string };
+  type ElementRenderNode = {
+    readonly type: "element";
+    readonly tag: string;
+    readonly attrs?: Readonly<Record<string, string>>;
+    readonly children: readonly RenderNode[];
+  };
+  type ComponentRenderNode = {
+    readonly type: "component";
+    readonly name: string;
+    readonly props: Readonly<Record<string, unknown>>;
+    readonly children?: readonly RenderNode[];
+    readonly slots?: Readonly<Record<string, readonly RenderNode[]>>;
+  };
+  type RenderNode = HtmlRenderNode | ElementRenderNode | ComponentRenderNode;
+
   type EvaluatedSlotBody =
-    | { readonly type: "leaf"; readonly value: string }
+    | { readonly type: "leaf"; readonly value: string; readonly nodes: readonly RenderNode[] }
     | { readonly type: "list"; readonly dimension: number; readonly items: readonly EvaluatedSlot[] };
 
   type EvaluatedSlot = {
@@ -75,15 +91,20 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
   type EvaluatedNamedSlots = Partial<Readonly<Record<string, readonly EvaluatedSlot[]>>>;
 
   type ElementRenderOk = { readonly type: "ok"; readonly value: string };
+  type ElementRenderNodes = { readonly type: "nodes"; readonly nodes: readonly RenderNode[] };
   type ElementRenderError = { readonly type: "error"; readonly message: string };
-  type ElementRenderResult = ElementRenderOk | ElementRenderError;
+  type ElementRenderResult = ElementRenderOk | ElementRenderNodes | ElementRenderError;
 
   type LeafElementDef = {
     type: "leaf";
     accepts: Accepts;
     emits: Emits;
     slots?: Readonly<Record<string, SlotSpec>>;
-    render: (content: string, slots: EvaluatedNamedSlots) => ElementRenderResult;
+    render: (
+      content: string,
+      slots: EvaluatedNamedSlots,
+      contentNodes: readonly RenderNode[]
+    ) => ElementRenderResult;
   };
 
   type ListElementDef = {
@@ -91,7 +112,11 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
     accepts: Accepts;
     emits: Emits;
     slots?: Readonly<Record<string, SlotSpec>>;
-    render: (input: { items: readonly string[]; slots: EvaluatedNamedSlots }) => ElementRenderResult;
+    render: (input: {
+      items: readonly string[];
+      itemNodes: readonly (readonly RenderNode[])[];
+      slots: EvaluatedNamedSlots;
+    }) => ElementRenderResult;
   };
 
   type GridElementDef = {
@@ -101,6 +126,7 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
     slots?: Readonly<Record<string, SlotSpec>>;
     render: (input: {
       rows: readonly (readonly string[])[];
+      rowNodes: readonly (readonly (readonly RenderNode[])[])[];
       slots: EvaluatedNamedSlots;
     }) => ElementRenderResult;
   };
@@ -129,20 +155,30 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
     | { type: "element_error"; name: string; nodeType: "tag" | "block"; parentAccepts: Accepts; message: string }
     | { type: "missing_paragraph_def" };
 
-  type RendererOptions = { onError?: (error: RenderError) => string };
+  type RendererOptions = {
+    onError?: (error: RenderError) => string;
+    onComponent?: (node: ComponentRenderNode) => string;
+  };
   type RenderResult = { html: string; errors: RenderError[] };
+  type TreeRenderResult = { nodes: RenderNode[]; errors: RenderError[] };
 
   type Renderer = {
     define: (name: string | readonly string[], def: ElementDef) => Renderer;
     has: (name: string) => boolean;
     render: (nodes: readonly AstNode[]) => RenderResult;
+    renderTree: (nodes: readonly AstNode[]) => TreeRenderResult;
   };
 
 Helper functions exported by [;yamd]:
 
 [@ul]
-  [+] [;renderOk(value: string): ElementRenderOk] — Constructs a successful [;ElementRenderResult].
+  [+] [;renderOk(value: string): ElementRenderOk] — Constructs a successful HTML/plain [;ElementRenderResult].
+  [+] [;`renderNodes(nodes: readonly RenderNode[]): ElementRenderNodes`] — Constructs a tree-based [;ElementRenderResult].
+  [+] [;renderElement(tag, children, attrs?): ElementRenderNodes] — Wraps child [;RenderNode]s in a structural HTML element (auto-folded into plain HTML when no components exist inside).
+  [+] [;renderComponent(name, props, options?): ElementRenderNodes] — Emits a framework-agnostic [;ComponentRenderNode] for mounting interactive components in Svelte, Astro, React, or Vue.
   [+] [;renderError(message: string): ElementRenderError] — Constructs a non-fatal tag-level error result recorded as [;element_error].
+  [+] [;`foldRenderNodes(nodes): RenderNode[]`] — Folds component-free subtrees and merges adjacent HTML chunks.
+  [+] [;renderNodesToHtml(nodes, options?): string] — Serializes a [;RenderNode] tree into an HTML string.
   [+] [;defaultOnError(error: RenderError): string] — Default placeholder formatter (plain text when [;parentAccepts === "plain"], [;<span class="yamd-error">…</span>] otherwise).
   [+] [;escapeHtml(text: string): string] — Escapes [;&], [;<], [;>], [;"], and [;'] for safe HTML text and attribute interpolation.
 
