@@ -4,6 +4,10 @@
   --yamd-border: #dcdfe4;
   --yamd-surface-subtle: #f0f2f5;
   --yamd-accent: #2563eb;
+  --yamd-info-bg: #eff6ff;
+  --yamd-info-border: #3b82f6;
+  --yamd-warn-bg: #fffbeb;
+  --yamd-warn-border: #d97706;
   --yamd-error-bg: #fef2f2;
   --yamd-error-text: #b91c1c;
   --yamd-error-border: #fecaca;
@@ -16,6 +20,10 @@
     --yamd-border: #2a2f3a;
     --yamd-surface-subtle: #1d212b;
     --yamd-accent: #60a5fa;
+    --yamd-info-bg: #172554;
+    --yamd-info-border: #60a5fa;
+    --yamd-warn-bg: #451a03;
+    --yamd-warn-border: #f59e0b;
     --yamd-error-bg: #2a1414;
     --yamd-error-text: #fca5a5;
     --yamd-error-border: #7f1d1d;
@@ -108,6 +116,16 @@
   border-left: 3px solid var(--yamd-accent);
   background: var(--yamd-surface-subtle);
   border-radius: 0 4px 4px 0;
+}
+
+.yamd blockquote.yamd-bq-info {
+  border-left-color: var(--yamd-info-border);
+  background: var(--yamd-info-bg);
+}
+
+.yamd blockquote.yamd-bq-warn {
+  border-left-color: var(--yamd-warn-border);
+  background: var(--yamd-warn-bg);
 }
 
 .yamd pre {

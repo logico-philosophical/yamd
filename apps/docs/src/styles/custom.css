@@ -99,3 +99,17 @@
   color: var(--sl-color-red-high);
   border: 1px solid var(--sl-color-red);
 }
+
+.sl-markdown-content blockquote.yamd-bq-info {
+  border-inline-start-color: var(--sl-color-blue);
+  background: var(--sl-color-blue-low);
+  padding: 0.5rem 0.9rem;
+  border-radius: 0 0.35rem 0.35rem 0;
+}
+
+.sl-markdown-content blockquote.yamd-bq-warn {
+  border-inline-start-color: var(--sl-color-orange);
+  background: var(--sl-color-orange-low);
+  padding: 0.5rem 0.9rem;
+  border-radius: 0 0.35rem 0.35rem 0;
+}

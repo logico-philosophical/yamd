@@ -314,6 +314,22 @@
     color: var(--sl-color-gray-2);
   }
 
+  .spec-example-preview :global(blockquote.yamd-bq-info) {
+    border-inline-start-color: var(--sl-color-blue);
+    background: var(--sl-color-blue-low);
+    color: var(--sl-color-text);
+    padding: 0.35rem 0.75rem;
+    border-radius: 0 0.3rem 0.3rem 0;
+  }
+
+  .spec-example-preview :global(blockquote.yamd-bq-warn) {
+    border-inline-start-color: var(--sl-color-orange);
+    background: var(--sl-color-orange-low);
+    color: var(--sl-color-text);
+    padding: 0.35rem 0.75rem;
+    border-radius: 0 0.3rem 0.3rem 0;
+  }
+
   .spec-example-preview :global(ul),
   .spec-example-preview :global(ol) {
     margin: 0.5rem 0;
