@@ -253,7 +253,10 @@ Because each bracket construct commits on its distinct opening prefix, [;`[:...]
   [:@in] :::
     [:>quote]
     hello
-  [;`[:>quote]`] commits as a [;Block] named [;>] carrying boolean flag [;quote] with an empty body, followed by [;hello] on the next line.
+  [:@out] :::
+    <p><span class="yamd-error">Unknown attribute &quot;quote&quot; on element &quot;&gt;&quot;</span>
+    hello</p>
+  [;`[:>quote]`] commits as a [;Block] named [;>] carrying boolean flag [;quote] (rejected as [;unknown_attr]) with an empty body, followed by [;hello] on the next line.
 
 [:example]
   [@title] Leading [;:::] inside an unnamed tag is not consumed as a block prefix
@@ -279,6 +282,36 @@ Because each bracket construct commits on its distinct opening prefix, [;`[:...]
   [:@out] :::
     <p><b><span class="yamd-error">Element &quot;&gt;&quot; emits &quot;block&quot;, not accepted by &quot;inline&quot;</span></b></p>
   Because [;`[:>]`] is a closed block header followed by [;`]`] on the same line, [;`]`] becomes the same-line body of [;`[:>]`] (and [;`[**`] closes at [;EOF]).
+
+[:example]
+  [@title] Inline attributes ([;`@"..."`], [;`@(...)`]) and space separator escape
+  [:@in] :::
+    [~@"https://example.com" Link] ['@(type='corner') hi] [; @(x)] [;@decorator]
+  [:@out] :::
+    <p><a href="https://example.com/" rel="noopener noreferrer">Link</a> 「hi」 <code>@(x)</code> <code>@decorator</code></p>
+  Only [;`@(`] and [;`@"`] immediately after [;TAG_NAME] open inline attributes; a space ([;`[; @(x)]`]) or non-[;`@(`]/[;`@"`] sequence ([;`[;@decorator]`]) stays literal body text.
+
+[:example]
+  [@title] Multiline block headers preserve the opening line's indentation
+  [:@in] :::
+    [:>
+      "warn"
+    ]
+      Watch out!
+
+    [:ol start=3]
+      [+] Third
+      [+value=10] Tenth
+  [:@out] :::
+    <blockquote class="yamd-bq-warn"><p>Watch out!</p></blockquote><ol start="3"><li><p>Third</p></li><li value="10"><p>Tenth</p></li></ol>
+
+[:example]
+  [@title] Unquoted [;TAG_OPEN] closes an unclosed inline [;`@(...)`] cleanly
+  [:@in] :::
+    [~@(href=example.com [**bold]]
+  [:@out] :::
+    <p><a href="https://example.com/" rel="noopener noreferrer"><b>bold</b></a></p>
+  The unquoted [;`[`] terminates the unclosed [;`@(`] attribute list without consuming [;`[`], leaving [;`[**bold]`] intact in the link body.
 
 [==5. Indentation & EOL-as-Separator]
 
@@ -967,6 +1000,19 @@ Consequently, an unknown element wrapping another broken element (e.g. [;`[typo 
   [:@out] :::
     <p><span class="yamd-error">Unknown slot &quot;bogus&quot; on element &quot;table&quot;</span></p><p><span class="yamd-error">Slot &quot;caption&quot; on element &quot;table&quot; expects at most 1 entry, got 2</span></p><p><span class="yamd-error">Invalid dimension on element &quot;ul&quot;: expected at most 1D, got 2D</span></p>
   Records [;unknown_slot], [;too_many_slots], and [;invalid_dimension] respectively.
+
+[:example]
+  [@title] Attribute validation errors (unknown, duplicate via default alias, and invalid value)
+  [:@in] :::
+    [:;;; "ts" lang=ts] x
+
+    [:> "bogus"] hi
+
+    [:table]
+      [+colspan=0] x
+  [:@out] :::
+    <p><span class="yamd-error">Attribute &quot;lang&quot; on element &quot;;;;&quot; expects at most 1 value, got 2</span></p><p><span class="yamd-error">Invalid attribute &quot;type&quot; on element &quot;&gt;&quot;: expected one of &quot;info&quot;, &quot;warn&quot;, got &quot;bogus&quot;</span></p><p><span class="yamd-error">Invalid attribute &quot;colspan&quot; on slot &quot;+&quot; on &quot;table&quot;: must be at least 1, got 0</span></p>
+  Records [;too_many_attrs] (empty-key [;"ts"] aliases to [;lang], so [;`[:;;; "ts" lang=ts]`] sets [;lang] twice) and [;invalid_attr_value] on both element and cell attributes.
 
 [==12. Standard Element Library]
 
