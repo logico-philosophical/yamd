@@ -14,7 +14,7 @@
 [==Language Specification]
 
 [@ul]
-  [+] [**yamd Language Specification] ([~./spec/]) — Single-page, implementation-independent normative specification with 61 exhaustive examples covering syntax, indentation, literals, slots, evaluation semantics, auto-paragraphs, errors, and the standard element library.
+  [+] [**yamd Language Specification] ([~./spec/]) — Single-page, implementation-independent normative specification with 64 exhaustive examples covering syntax, indentation, literals, slots, evaluation semantics, auto-paragraphs, errors, and the standard element library.
 
 [==JavaScript Library]
 
