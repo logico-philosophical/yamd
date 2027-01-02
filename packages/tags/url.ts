@@ -38,11 +38,10 @@ export function normalizeUrl(raw: string, target: UrlTarget): NormalizedUrlResul
   }
 
   let candidate = trimmed;
-  if (!EXPLICIT_SCHEME_RE.test(trimmed)) {
-    if (!BARE_DOMAIN_RE.test(trimmed)) {
-      return { type: "error", error: "Invalid URL" };
-    }
+  if (BARE_DOMAIN_RE.test(trimmed)) {
     candidate = `https://${trimmed}`;
+  } else if (!EXPLICIT_SCHEME_RE.test(trimmed)) {
+    return { type: "error", error: "Invalid URL" };
   }
 
   let parsed: URL;

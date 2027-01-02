@@ -182,6 +182,48 @@ describe("OWASP-safe URL validation ([~]/[link] and [img])", () => {
     expect(normalizeUrl("java\tscript:alert(1)", "link").type).toBe("error");
     expect(normalizeUrl("https://example.com/\u0000", "link").type).toBe("error");
   });
+
+  it("handles IPv6 literals, parentheses, custom ports, uppercase schemes, padding, and mailto edge cases", () => {
+    expect(normalizeUrl("http://[::1]:8080/path", "link")).toEqual({
+      type: "ok",
+      url: "http://[::1]:8080/path",
+      isExternal: true,
+    });
+    expect(
+      normalizeUrl("https://en.wikipedia.org/wiki/Rust_(programming_language)", "link"),
+    ).toEqual({
+      type: "ok",
+      url: "https://en.wikipedia.org/wiki/Rust_(programming_language)",
+      isExternal: true,
+    });
+    expect(normalizeUrl("example.com:8443/api?x=1#top", "link")).toEqual({
+      type: "ok",
+      url: "https://example.com:8443/api?x=1#top",
+      isExternal: true,
+    });
+    expect(normalizeUrl("HTTPS://EXAMPLE.COM/Path", "link")).toEqual({
+      type: "ok",
+      url: "https://example.com/Path",
+      isExternal: true,
+    });
+    expect(normalizeUrl("  https://example.com/trimmed  ", "link")).toEqual({
+      type: "ok",
+      url: "https://example.com/trimmed",
+      isExternal: true,
+    });
+    expect(normalizeUrl("mailto:notanemail", "link").type).toBe("error");
+    expect(normalizeUrl("ftp://example.com/file", "link").type).toBe("error");
+    expect(normalizeUrl("https://example.com/has space", "link").type).toBe("error");
+
+    expectOk(
+      '[~@"http://[::1]:8080/" local]',
+      '<p><a href="http://[::1]:8080/" rel="noopener noreferrer">local</a></p>',
+    );
+    expectOk(
+      '[~@"https://en.wikipedia.org/wiki/Rust_(programming_language)" Rust]',
+      '<p><a href="https://en.wikipedia.org/wiki/Rust_(programming_language)" rel="noopener noreferrer">Rust</a></p>',
+    );
+  });
 });
 
 describe("dependency-injected math and syntax highlighting adapters", () => {
