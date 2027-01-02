@@ -4,7 +4,7 @@
 
 This document specifies the lexical grammar, structural resolution rules, evaluation semantics, error model, and standard element library of [**yamd]. It is [**implementation-independent]: a conforming implementation may represent the parsed document in any internal form (JSON objects, Rust enums, C structs, arena trees, or direct streaming) as long as it produces the observable behavior defined below. For the JavaScript library's concrete AST types and Zod schemas, see [~../library/ast/].
 
-All HTML examples below assume the Standard Element Library (§12) is registered, with [;hl] rendering [;<pre class="hl"><code>…</code></pre>] via plain HTML escaping unless noted otherwise. Each example card on this page is itself rendered by a custom multi-slot [;`[@example]`] component ([;`[:title]`], [;`[@:in]`], [;`[@:out]`]) and mechanically verified by the test suite.
+All HTML examples below assume the Standard Element Library (§12) is registered, with [;hl] rendering [;<pre class="hl"><code>…</code></pre>] via plain HTML escaping unless noted otherwise. Each example card on this page is itself rendered as an interactive Svelte 5 component via a custom multi-slot [;`[@example]`] element ([;`[:title]`], [;`[@:in]`], [;`[@:out]`]) + [;renderTree()], and mechanically verified by the test suite.
 
 [==1. Preliminaries]
 

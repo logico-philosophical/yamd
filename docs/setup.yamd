@@ -106,7 +106,7 @@ Point [;src/content.config.ts] at your [;.yamd] folder using [;yamdLoader]:
     }),
   };
 
-Keep your [;.yamd] source files in a clean [;docs/] directory, completely separated from Astro's configuration. See [~../library/integrations/] for custom renderers, KaTeX/highlighting setup, and [;yamdLoader] options.
+Keep your [;.yamd] source files in a clean [;docs/] directory, completely separated from Astro's configuration. You can also render custom yamd elements as hydrated [**Svelte], [**React], [**Vue], or [**Astro] islands via [;renderComponent(...)] and [;rendered.metadata.nodes] — see [~../library/integrations/] and [~../library/custom-elements/].
 
 [==Next Steps]
 

@@ -12,7 +12,7 @@
 
 Markdown starts out effortless, then falls apart the moment your document gets serious. Competing punctuation delimiters collide, nested lists and multi-paragraph table cells break, backslash escapes multiply, and you eventually give up and embed raw HTML. Want to add something Markdown wasn't born with—like `$` for math, callouts, or custom components? You have to hack the parser with fragile regexes, pray `$5 and $10` doesn't turn into an equation, and spawn yet another incompatible Markdown dialect. Heavyweight markup languages solve the power problem—at the cost of making everyday writing feel heavy.
 
-**yamd is a heavyweight markup language that can do lightweight stuff too.** Write quick notes, headings, emphasis, and lists with Markdown-level brevity—and when you need nested blocks, multi-dimensional tables with named slots, LaTeX math, exact ASCII-art whitespace, or your own structured components, the exact same syntax scales up cleanly without ever dropping into HTML or fighting a single backslash. Better yet, **the parser doesn't care about tag names at all**: every standard element (`[*]`, `[=]`, `[$]`, `[@table]`) is defined through the exact same public API you use to add your own, so extending the language takes a few lines of code and never touches the parser.
+**yamd is a heavyweight markup language that can do lightweight stuff too.** Write quick notes, headings, emphasis, and lists with Markdown-level brevity—and when you need nested blocks, multi-dimensional tables with named slots, LaTeX math, exact ASCII-art whitespace, or your own interactive UI components, the exact same syntax scales up cleanly without ever dropping into HTML or fighting a single backslash. Better yet, **the parser doesn't care about tag names at all**: every standard element (`[*]`, `[=]`, `[$]`, `[@table]`) is defined through the exact same public API you use to add your own, and custom elements can render either static HTML **or live Svelte, Astro, React, and Vue components**—even nested inside blockquotes, lists, or tables—with zero framework dependencies in `yamd`.
 
 ```text
 [=Hello, yamd]
@@ -41,7 +41,7 @@ Everything in **yamd** comes down to two primitives:
 
 - **Simple things simple, complex things straightforward.** Everyday formatting feels as light as Markdown, while nested blocks, ragged or multi-paragraph tables, mixed literal/markup blocks, and custom structured components compose cleanly from the same few rules—no cliff where you abandon the language for raw HTML.
 - **Tag-agnostic parser, one uniform syntax.** The parser has no hardcoded list of tags and doesn't know what `**`, `=`, `$`, or `table` mean—it only parses `[name ...]`, `[@name]`, literals, and slots. Headings, emphasis, math, tables, and your own custom components all share one predictable syntax with zero conflicting delimiters.
-- **Zero built-ins—custom elements are first-class.** Even standard elements (including `p`, `**`, `>`, `ul`, `table`, and `$`) are registered through the exact same public `.define(...)` API as user-defined elements. Adding a new tag or multi-slot component is trivial, never requires parser plugins or syntax hacks, and never collides with ordinary prose like `$5 and $10`.
+- **Zero built-ins—custom & interactive elements are first-class.** Even standard elements (including `p`, `**`, `>`, `ul`, `table`, and `$`) are registered through the exact same public `.define(...)` API as user-defined elements. Adding a new tag, multi-slot widget, or interactive framework component (`renderComponent(...)` + `renderTree(ast)` for Svelte, Astro Islands, React, or Vue) never requires parser plugins, MDX, or syntax hacks—and never collides with ordinary prose like `$5 and $10`.
 - **Zero backslash escaping.** `\` is always literal text. Write LaTeX (`\frac{\sqrt{\pi}}{2}`), regular expressions, Windows paths, and code snippets verbatim; escape markup structurally with backticks, `:::` blocks, or `[<...>]` level escalation.
 - **Syntax decoupled from semantics.** `[>quote]` and `[@>] quote` evaluate identically; backticks and `:::` are purely syntactic literals, never hardcoded to `<code>` or `<pre>`.
 - **Total parsing, loud non-fatal errors.** Unfinished or malformed input never crashes the parser (built for live editors and previews), while unknown tags, invalid nesting, slot mismatches, and unsafe URLs produce structured errors and clean placeholders instead of silently swallowing content.
@@ -56,6 +56,7 @@ Everything in **yamd** comes down to two primitives:
 | Lists & tables | `[@ul]` with `[+]` / `[@+]`, `[@table]` with `[++]` / `[+]` and `[:caption]` |
 | Literal text | `` `[**literal]` ``, raw `:::`, guttered `:::\|`, or bracket escalation `[<**has [brackets]>]` |
 | Math & code | `[$e^{i\pi} + 1 = 0]`, `[$$...]`, `[@;;] :::`, `[@;;;] :::` (bring KaTeX, MathJax, Shiki, hljs) |
+| Interactive components | `renderComponent(...)` + `renderTree(ast)` — mount live Svelte, Astro, React, or Vue components anywhere |
 | Authoring & docs | Built-in CodeMirror 6 highlighting (`yamd/codemirror`) & Astro Starlight loader (`yamd/astro`) |
 
 ## Using yamd as a Library
@@ -98,21 +99,52 @@ const highlight: HighlightAdapter = {
 const renderer = registerDefaultTags(createRenderer(), { math, highlight });
 ```
 
-### 3. Defining Custom Elements
+### 3. Defining Custom & Interactive Components
 
-Every element—standard or custom—is registered through `renderer.define(...)`. Return `renderOk(output)` on success or `renderError(message)` to surface validation errors through the same `{ html, errors }` + `onError` pipeline:
+Every element—standard or custom—is registered through `renderer.define(...)`. Return `renderOk(html)` for static HTML, `renderError(message)` for non-fatal validation errors, or `renderComponent(name, props, { children })` + `renderer.renderTree(ast)` to emit a **framework-agnostic `RenderNode` tree** that mounts live **Svelte, Astro, React, or Vue** components—even nested inside `<blockquote>`, `<ul>`, or `<table>` (component-free branches auto-fold into static HTML for zero overhead):
 
 ```ts
-import { createRenderer, registerDefaultTags, renderError, renderOk } from "yamd";
+import {
+  createRenderer,
+  registerDefaultTags,
+  renderComponent,
+  renderError,
+  renderOk,
+} from "yamd";
 
-const renderer = registerDefaultTags(createRenderer()).define(["!", "note"], {
-  type: "leaf",
-  accepts: "blocks",
-  emits: "block",
-  render: (html) =>
-    html ? renderOk(`<aside class="note">${html}</aside>`) : renderError("Empty note"),
-});
+const renderer = registerDefaultTags(createRenderer())
+  .define(["!", "note"], {
+    type: "leaf",
+    accepts: "blocks",
+    emits: "block",
+    render: (html) =>
+      html ? renderOk(`<aside class="note">${html}</aside>`) : renderError("Empty note"),
+  })
+  .define("example", {
+    type: "leaf",
+    accepts: "blocks",
+    emits: "block",
+    slots: {
+      title: { accepts: "inline", cardinality: "required" },
+      in: { accepts: "plain", cardinality: "required" },
+      out: { accepts: "plain", cardinality: "optional" },
+    },
+    render: (_noteHtml, slots, noteNodes) =>
+      renderComponent(
+        "example",
+        {
+          titleHtml: slots.title?.[0]?.body.type === "leaf" ? slots.title[0].body.value : "",
+          input: slots.in?.[0]?.body.type === "leaf" ? slots.in[0].body.value : "",
+          output: slots.out?.[0]?.body.type === "leaf" ? slots.out[0].body.value : null,
+        },
+        { children: noteNodes }
+      ),
+  });
+
+const { nodes, errors } = renderer.renderTree(ast);
 ```
+
+See this in action on the [live Language Specification](https://logico-philosophical.github.io/yamd/docs/spec/), where all 64 `[@example]` cards render as hydrated Svelte 5 islands with Copy buttons and HTML/Preview toggles inside Astro Starlight—with zero MDX and zero framework dependencies in `yamd`.
 
 ### 4. Starter Stylesheet (`yamd/styles.css`)
 

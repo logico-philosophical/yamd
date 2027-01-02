@@ -221,7 +221,7 @@ Requires optional peer dependencies [;@codemirror/language], [;@codemirror/state
 Requires optional peer dependency [;astro] ([;^5.0.0 || ^6.0.0 || ^7.0.0]) and runs in Node.js at Astro build/dev time (leaving [;yamd] and [;yamd/codemirror] 100% runtime-portable).
 
 [@ul]
-  [+] [;yamdLoader(options: YamdLoaderOptions): Loader] — Loads [;.yamd] files into Astro's Content Layer store with extracted titles, annotated heading IDs, TOC metadata, error checks, and dev hot reload.
+  [+] [;yamdLoader(options: YamdLoaderOptions): Loader] — Loads [;.yamd] files into Astro's Content Layer store using [;renderer.renderTree(...)], populating extracted titles, annotated heading IDs, TOC [;headings], the folded [;RenderNode] tree ([;rendered.metadata.nodes]) for mounting interactive islands, build-time error checks, and dev hot reload.
   [+] [;slugifyHeading(text: string): string] — Pure heading-to-slug helper.
   [+] Exported types: [;YamdHeading], [;YamdLoaderFileContext], [;YamdLoaderOptions].
 

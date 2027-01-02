@@ -48,9 +48,26 @@ In addition to the core parser and renderer, [;yamd] ships three optional subpat
   [++] [;injectHeadingIds] [+] [;true] [+] Injects deduplicated [;id="<slug>"] attributes on rendered [;<h1>]–[;<h6>] elements and populates [;rendered.metadata.headings] for Starlight's right-hand TOC.
   [++] [;getEntryData] [+] [;() => ({})] [+] Hook receiving [;{ id, relativePath, filePath, source, ast, title, headings }] to supply [;description], [;sidebar], [;editUrl], or custom schema fields.
   [++] [;generateId] [+] Starlight convention [+] Maps [;index.yamd] → [;"index"], [;sub/index.yamd] → [;"sub"], [;spec/syntax.yamd] → [;"spec/syntax"].
-  [++] [;onRenderErrors] [+] Throws [;Error] [+] Called when [;renderer.render(...)] returns errors, failing broken docs builds loudly by default.
+  [++] [;onRenderErrors] [+] Throws [;Error] [+] Called when [;renderer.renderTree(...)] returns errors, failing broken docs builds loudly by default.
 
 In [;astro dev], [;yamdLoader] registers [;options.base] with Astro's file watcher so editing, adding, or deleting any [;.yamd] file hot-reloads the site immediately — even when [;docs/] lives outside the Astro app directory.
+
+[===Interactive Framework Components in Starlight]
+
+[;yamdLoader] calls [;renderer.renderTree(...)] and stores the folded [;`RenderNode[]`] tree on [;entry.rendered.metadata.nodes] alongside [;headings] and fallback [;html].
+
+To mount custom elements (defined with [;renderComponent(...)]) as hydrated [**Svelte], [**React], [**Vue], or [**Astro] islands inside Starlight — while keeping full SSR and Pagefind full-text search — override Starlight's [;MarkdownContent] component:
+
+[@;;;] :::
+  // astro.config.mjs
+  starlight({
+    title: "My Docs",
+    components: {
+      MarkdownContent: "./src/components/YamdContent.astro",
+    },
+  });
+
+Inside [;YamdContent.astro], read [;Astro.locals.starlightRoute.entry.rendered?.metadata?.nodes] and walk the [;RenderNode] tree recursively: render [;{ type: "html" }] via [;<Fragment set:html={...} />], render [;{ type: "element" }] with its HTML tag and children, and mount [;{ type: "component" }] as an Astro island (e.g. [;<Example client:visible {...props} />]). All static prose ships zero client JavaScript, while interactive components hydrate lazily on scroll.
 
 [==2. CodeMirror 6 Extension (yamd/codemirror)]
 
