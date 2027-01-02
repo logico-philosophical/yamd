@@ -48,7 +48,7 @@ At every point during parsing, the parser is in one of three lexical modes (main
   [:caption] Lexical modes and active delimiters
   [++] [**Mode] [+] [**Active Openers] [+] [**Active Closer] [+] [**Backticks & [;:::] Active?]
   [++] [;normal(level, inBracket)] [+] [;`[`] + [$k] [;<] where [$k \ge \text{level}] [+] [$k] [;>] + [;`]`] iff [;inBracket] is true [+] Yes
-  [++] [;literal(level)] ([$level \ge 1]) [+] [;`[`] + [$k] [;<] where [$k \ge \text{level}] [+] None [+] No
+  [++] [;literal(level)] ([$\text{level} \ge 1]) [+] [;`[`] + [$k] [;<] where [$k \ge \text{level}] [+] None [+] No
   [++] [;raw] [+] None [+] None [+] No
 
 The document root starts in [;normal(0, false)], with active body indentation [;""], active line indentation [;""], and slot-scope recognition disabled.
@@ -101,9 +101,9 @@ Immediately after an active [;TAG_OPEN] (and optional [;@]), a tag name ([;TAG_N
 
 The characters [;+] and [;:] are intentionally excluded from [;TAG_NAME] because they are reserved for positional and named slots (§8).
 
-[===3.2 Space-Only Optional Separator]
+[===3.2 Optional Space Separator]
 
-Immediately after [;TAG_NAME] (and likewise after slot-block names), an optional [**single ASCII space] ([;" "], [;U+0020]) is consumed as a separator and discarded. Tabs, newlines, additional spaces, dots ([;.]), and all other characters are [**not] consumed and remain verbatim in the element body.
+Immediately after [;TAG_NAME] (and likewise after slot-block names), an optional [**single ASCII space] ([;" "], [;U+0020]) is consumed as a separator and discarded. Additional spaces, tabs, newlines, and all non-space characters are [**not] consumed and remain verbatim in the element body.
 
 [@example]
   [:title] Example 7 — Symbol and word tags with space separator
@@ -113,11 +113,11 @@ Immediately after [;TAG_NAME] (and likewise after slot-block names), an optional
     <p><b>bold</b> <b>bold</b> <b>bold</b> <b> leading</b></p>
 
 [@example]
-  [:title] Example 8 — Leading dots and punctuation are preserved verbatim
+  [:title] Example 8 — Leading punctuation is preserved verbatim
   [@:in] :::
-    [;.yamd] [;./build.sh] [*...] ["...]
+    [;.yamd] [;./build.sh] [;(x)] [*...]
   [@:out] :::
-    <p><code>.yamd</code> <code>./build.sh</code> <i>...</i> “...”</p>
+    <p><code>.yamd</code> <code>./build.sh</code> <code>(x)</code> <i>...</i></p>
 
 [@example]
   [:title] Example 9 — Repeated identical symbols require a space to separate content
@@ -157,9 +157,9 @@ An inline tag opens with [;TAG_OPEN], an optional [;@] (which is stripped if pre
 
 A block is attempted [**before] an inline tag whenever an active [;TAG_OPEN] is immediately followed by [;@], [;TAG_NAME], an optional single [;" "] separator, and an immediately matching [;TAG_CLOSE] at the opener's level (e.g. [;`[@>]`], [;`[@ ]`], [;`[<@> >]`], [;`[@ul]`]).
 
-If the header does not close immediately (for example [;`[@>hello]`], [;`[@>  ]`], [;`[@>.]`], or [;`[<@>]`]), block matching fails cleanly and falls back to an inline tag (which strips [;@]).
+If the header does not close immediately (for example [;`[@>hello]`], [;`[@>  ]`], or [;`[<@>]`]), block matching fails cleanly and falls back to an inline tag (which strips [;@]).
 
-Note that at level [$k \ge 1], a block named [;>] must include the space separator ([;`[<@> >]`], [;`[<<@> >>]`]) because [;TAG_NAME] matches [;>]+ greedily and would otherwise consume the closer's [;>] characters.
+Note that at level [$k \ge 1], a block named [;>] must include the space separator ([;`[<@> >]`], [;`[<<@> >>]`]) because [;TAG_NAME] matches [;>+] greedily and would otherwise consume the closer's [;>] characters.
 
 [===4.3 Indented Form vs. Same-Line Form]
 
@@ -210,9 +210,9 @@ Four constructs terminate the enclosing [;LineContent] loop immediately after th
 [@example]
   [:title] Example 16 — Non-empty [;@] header falls back to an inline tag
   [@:in] :::
-    [@**hello] [@>.]
+    [@**hello] [@>quote]
   [@:out] :::
-    <p><b>hello</b></p><blockquote><p>.</p></blockquote>
+    <p><b>hello</b></p><blockquote><p>quote</p></blockquote>
 
 [@example]
   [:title] Example 17 — Level-1 block header ignores single [;`]`] on its body line
@@ -310,10 +310,12 @@ For each blank line strictly between two content lines (or leading inside an acc
   [:title] Example 24 — Inline tag resets [;lineIndent] to [;""]
   [@:in] :::
     [@>]
-      [;; [@;;]
+      [> [@>]
       inner
     ]
-  Because [;Tag] resets [;bodyIndent] and [;lineIndent] to [;""] on entry, [;inner] (2 spaces > [;""]) enters the inner [;`[@;;]`] rather than exiting it.
+  [@:out] :::
+    <blockquote><blockquote><blockquote><p>inner</p></blockquote></blockquote></blockquote>
+  Because [;Tag] resets [;bodyIndent] and [;lineIndent] to [;""] on entry, [;inner] (2 spaces > [;""]) enters the inner [;`[@>]`] rather than exiting it.
 
 [==6. Literal Blocks]
 
@@ -443,7 +445,7 @@ When a 0-dimensional inline [;Tag] ends with a [;LiteralBlock] followed immediat
   [@:out] :::
     <p>before <b>hi</b>
     after</p>
-  Because the inline tag resets [;lineIndent] to [;""], 1 space ([; hi]) strictly extends [;""] and enters [;:::]. At column 0 (0 spaces), [;:::] stays empty and [;\nhi\n] stays plain text inside the tag.
+  Because the inline tag resets [;lineIndent] to [;""], 1 space ([;  hi]) strictly extends [;""] and enters [;:::]. At column 0 (0 spaces), [;:::] stays empty and [;\nhi\n] stays plain text inside the tag.
 
 [==7. Inline Literals (Backticks)]
 
@@ -540,7 +542,7 @@ Every slot-bearing scope resolves its raw token stream into [;(named, body)] in 
     <ul><li><p>First</p></li><li><p>Second</p></li></ul>
 
 [@example]
-  [:title] Example 39 — Compact 2D LaTeX-style table with bottom [;`[:caption]`]
+  [:title] Example 39 — Compact 2D table with bottom [;`[:caption]`]
   [@:in] :::
     [@table]
       a [+] b [++]
@@ -606,9 +608,9 @@ Every slot-bearing scope resolves its raw token stream into [;(named, body)] in 
 
 [==9. Evaluation Model]
 
-[===9.1 Abstract Document Tree]
+[===9.1 Abstract Document Model]
 
-A parsed yamd document consists solely of five abstract constructs (with no auxiliary parser metadata such as delimiter level, separator character, or raw slot markers):
+A parsed yamd document consists solely of four abstract constructs (with no auxiliary parser metadata such as delimiter level, separator character, or raw slot markers):
 
 [@ul]
   [+] [**Text:] raw source text string (adjacent text merged).
@@ -645,7 +647,7 @@ Values with kind [;"plain"] remain [**unescaped] as long as they flow through [;
 
 [@ul]
   [+] [**Inline literal:] Always emits [;"plain"] verbatim regardless of parent [;accepts]. Never implies [;<code>].
-  [+] [**Literal block:] Transparently forwards its parent's [;accepts] mode to its children, converts its direct text children into [;"plain"] (never [;"source_text"]), and splices its evaluated children straight into the parent stream. Never implies [;<pre><code>].
+  [+] [**Literal block:] Transparently forwards its parent's [;accepts] mode to its children, converts its direct text children into [;"plain"] (never [;"source_text"]), and splices its evaluated children straight into the parent stream. Never implies [;<pre><code>]. (See §6.4 for closing-dedent stripping when a literal block ends an inline 0D tag.)
 
 [===9.5 Slot Validation, Promotion, and Trimming]
 
@@ -655,7 +657,7 @@ When evaluating an element with expected body dimension [$E] and actual parsed d
   [+] If [$A > E], record [;invalid_dimension] and emit an error placeholder.
   [+] If [$E \ge 1] and the body is a 0D leaf containing only whitespace-only text (or nothing), it evaluates to an [**empty] [$E]D list (so empty [;`[@ul]`] renders [;<ul></ul>]).
   [+] If [$A < E] (and non-empty), the body is promoted step-by-step to [$E] (e.g. a single-item [;`[@ul] hi`] becomes a 1-item list; a 1D row inside [;`[@table]`] becomes a 1-row grid).
-  [+] Named slots are validated against declared [;slots]: undeclared names trigger [;unknown_slot]; multiple entries when cardinality is not [;"many"] trigger [;too_many_slots]; missing [;"required"] slots trigger [;missing_slot]; inner dimension exceeding a slot's declared [;dimension] triggers [;invalid_dimension].
+  [+] Named slots are validated against declared [;slots]: undeclared names trigger [;unknown_slot]; multiple entries when cardinality is not [;"many"] trigger [;too_many_slots]; missing [;"required"] slots trigger [;missing_slot]; inner dimension exceeding a slot's declared [;dimension] triggers [;invalid_dimension]. Any nested named slots inside a slot evaluate recursively using that slot's [;accepts] mode.
   [+] Inside named slots and inside positional items of [$\ge 1]D elements, leading and trailing whitespace on raw [;"source_text"] edges is trimmed even in [;"inline"] mode (so [;`[:caption] Sales [:]`] yields [;<caption>Sales</caption>] with no stray trailing space).
 
 [@example]
@@ -713,7 +715,7 @@ Walk the evaluated item stream of a [;"blocks"] container while accumulating an 
   [+] A [;"block"] item flushes the current run, emits its own block HTML directly, and starts a fresh run.
   [+] On flush: strip leading and trailing ASCII whitespace ([;`[ \t\r\n]+`]) from outer [;"source_text"] items [**only] (never mutating [;"plain"] or [;"inline"] items). If the trimmed run is empty, drop it. Otherwise render the run to inline HTML and invoke the registered [;"p"] element (recording [;missing_paragraph_def] if [;"p"] is not registered).
 
-Single newlines inside [;"source_text"] remain literal [;\n] — they never become [;<br>].
+Single newlines inside [;"source_text"] remain literal [;\n] — they never become [;<br>]. An empty or whitespace-only document produces empty output [;""] with zero paragraph elements.
 
 [@example]
   [:title] Example 49 — Blank lines split paragraphs; single newlines stay literal
@@ -878,7 +880,7 @@ Every standard symbol element has an alphanumeric alias sharing the exact same d
 
 [===12.2 HTML Entity Validation ([;&] / [;entity])]
 
-An entity body (raw plain text, no surrounding [;&] or [;;]) is valid iff it matches one of:
+An entity body (raw plain text, no surrounding [;&] or [; ;]) is valid iff it matches one of:
 
 [@ul]
   [+] Named entity: [;`^[a-zA-Z][a-zA-Z0-9]{0,49}$`]

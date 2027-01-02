@@ -24,7 +24,7 @@ with one uniform syntax—and never escape a backslash again.
   Indent a block, or write it inline—the grammar doesn't care.
 
 [@table]
-  [:caption] Compact LaTeX-style [*tables] (multi-line cells work too)
+  [:caption] Compact 2D [*tables] (multi-line cells work too)
   [++] Metric [+] Q1 [+] Q2
   [++] Revenue [+] $120k [+] $145k
 

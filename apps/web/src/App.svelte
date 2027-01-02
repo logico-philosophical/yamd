@@ -34,7 +34,7 @@ Smart ["quoted <text>], ['single], [&nabla], [~example.com], raw \`a < b\`, and 
       [+] Ordered sub-item 2
 
 [@table]
-  [:caption] Compact LaTeX-style [*table]
+  [:caption] Compact 2D [*table]
   [++] Metric [+] Q1 [+] Q2
   [++] Revenue [+] $120k [+] $145k
 

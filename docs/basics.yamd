@@ -31,7 +31,7 @@ Wrap text in [;`[name content]`]:
 [@ul]
   [+] [**Symbol tags] ([;*], [;**], [; ;], [;=], [;>], [;"], [;$], …) do not need a space before text, though a single optional space is consumed if you add one: [;`[**hello]`] and [;`[** hello]`] both produce bold ["hello].
   [+] [**Word tags] ([;u], [;s], [;sup], [;code], [;h1], …) take a single space before their content: [;`[u hello]`].
-  [+] Extra spaces and leading punctuation stay verbatim in the content ([;`[**  hello]`] keeps one leading space; [;`[;.yamd]`] keeps the leading dot).
+  [+] Extra spaces and all non-space characters stay verbatim in the content ([;`[**  hello]`] keeps one leading space; [;`[;.yamd]`] keeps the leading [;.]).
 
 [===Symbol & Word Counterparts]
 
@@ -111,7 +111,7 @@ Multi-item elements use [**positional slot prefixes] ([;`[+]`], [;`[++]`], …) 
 
 [===Tables]
 
-Write tables compactly (LaTeX-style) or multi-line, with [;`[:caption]`] at either the top or bottom:
+Write tables compactly or multi-line, with [;`[:caption]`] at either the top or bottom:
 
 [@;;] :::
   [@table]
