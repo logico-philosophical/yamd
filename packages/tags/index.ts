@@ -277,14 +277,16 @@ export function registerDefaultTags(
       accepts: "blocks",
       emits: "block",
       slots: {
-        caption: { accepts: "inline", dimension: 0, cardinality: "optional" },
+        caption: { accepts: "inline", dimension: 0, count: "optional" },
       },
       render: ({ rowNodes, slots }) => {
-        const capList = slots.caption;
-        const capEntry = capList != null && capList.length > 0 ? capList[0] : null;
         const tableChildren: ElementRenderNode[] = [];
-        if (capEntry != null && capEntry.body.type === "leaf") {
-          tableChildren.push({ type: "element", tag: "caption", children: capEntry.body.nodes });
+        if (slots.caption != null) {
+          tableChildren.push({
+            type: "element",
+            tag: "caption",
+            children: slots.caption.body.nodes,
+          });
         }
 
         let maxCols = 0;

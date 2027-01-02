@@ -28,7 +28,7 @@ Passing an array of names (e.g. [;`["!", "note"]`]) registers both aliases with 
 
 [==2. Named Slots on Any Element]
 
-Declare [;slots] on any [;ElementDef] to accept hoisted [;`[:name]`] / [;`[@:name]`] slots with automatic cardinality and dimension validation:
+Declare [;slots] on any [;ElementDef] to accept hoisted [;`[:name]`] / [;`[@:name]`] slots with automatic count and dimension validation—and matching compile-time types in [;render()]:
 
 [@;;;] :::
   renderer.define("callout", {
@@ -36,13 +36,13 @@ Declare [;slots] on any [;ElementDef] to accept hoisted [;`[:name]`] / [;`[@:nam
     accepts: "blocks",
     emits: "block",
     slots: {
-      title: { accepts: "inline", cardinality: "optional" },
+      title: { accepts: "inline", count: "optional" },
     },
     render: (bodyHtml, slots) => {
-      const titleSlot = slots.title?.[0];
+      // TypeScript infers `slots.title` as `EvaluatedSlot<0> | null`
       const heading =
-        titleSlot?.body.type === "leaf"
-          ? `<div class="callout-title">${titleSlot.body.value}</div>`
+        slots.title != null
+          ? `<div class="callout-title">${slots.title.body.value}</div>`
           : "";
       return renderOk(`<aside class="callout">${heading}${bodyHtml}</aside>`);
     },
@@ -59,8 +59,8 @@ Each [;SlotSpec] supports:
 
 [@ul]
   [+] [;accepts]: [;"plain"] | [;"inline"] | [;"blocks"] — content mode for that slot (independent of the parent body's [;accepts]).
-  [+] [;dimension]: expected positional dimension inside the slot (defaults to [;0]).
-  [+] [;cardinality]: [;"optional"] (0 or 1, default), [;"required"] (exactly 1), or [;"many"] (0 or more).
+  [+] [;dimension]: expected positional dimension inside the slot (defaults to [;0], narrowing [;slot.body] to a leaf or [$d]D list).
+  [+] [;count]: [;"optional"] (0 or 1, default → [;EvaluatedSlot | null]), [;"required"] (exactly 1 → [;EvaluatedSlot]), or [;"many"] (0 or more → [;`readonly EvaluatedSlot[]`]).
 
 [==3. Multi-Dimensional Elements (list, grid, structured)]
 
@@ -112,17 +112,17 @@ Need an element to mount a live [**Svelte], [**Astro], [**React], or [**Vue] com
     accepts: "blocks",
     emits: "block",
     slots: {
-      title: { accepts: "inline", cardinality: "required" },
-      in: { accepts: "plain", cardinality: "required" },
-      out: { accepts: "plain", cardinality: "optional" },
+      title: { accepts: "inline", count: "required" },
+      in: { accepts: "plain", count: "required" },
+      out: { accepts: "plain", count: "optional" },
     },
     render: (_noteHtml, slots, noteNodes) =>
       renderComponent(
         "example",
         {
-          titleHtml: slots.title?.[0]?.body.type === "leaf" ? slots.title[0].body.value : "",
-          input: slots.in?.[0]?.body.type === "leaf" ? slots.in[0].body.value : "",
-          output: slots.out?.[0]?.body.type === "leaf" ? slots.out[0].body.value : null,
+          titleHtml: slots.title.body.value,
+          input: slots.in.body.value,
+          output: slots.out != null ? slots.out.body.value : null,
         },
         { children: noteNodes }
       ),

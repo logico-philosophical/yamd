@@ -3,7 +3,7 @@ import { assertNever, matchObject, matchString } from "@yamd/utils";
 
 export type Emits = "plain" | "inline" | "block";
 export type Accepts = "plain" | "inline" | "blocks";
-export type SlotCardinality = "optional" | "required" | "many";
+export type SlotCount = "optional" | "required" | "many";
 
 export type HtmlRenderNode = {
   readonly type: "html";
@@ -32,29 +32,84 @@ export type RenderNodesToHtmlOptions = {
 };
 
 export type SlotSpec = {
-  accepts: Accepts;
-  dimension?: number;
-  cardinality?: SlotCardinality;
+  readonly accepts: Accepts;
+  readonly dimension?: number;
+  readonly count?: SlotCount;
 };
 
-export type EvaluatedSlotBody =
-  | {
-      readonly type: "leaf";
-      readonly value: string;
-      readonly nodes: readonly RenderNode[];
-    }
-  | {
-      readonly type: "list";
-      readonly dimension: number;
-      readonly items: readonly EvaluatedSlot[];
-    };
+export type SlotSpecMap = Readonly<Record<string, SlotSpec>>;
 
-export type EvaluatedSlot = {
+export type EvaluatedLeafBody = {
+  readonly type: "leaf";
+  readonly value: string;
+  readonly nodes: readonly RenderNode[];
+};
+
+type DecrementDim<TDim extends number> = TDim extends 1
+  ? 0
+  : TDim extends 2
+    ? 1
+    : TDim extends 3
+      ? 2
+      : TDim extends 4
+        ? 3
+        : number;
+
+export type EvaluatedListBody<TDim extends number = number> = {
+  readonly type: "list";
+  readonly dimension: TDim;
+  readonly items: readonly EvaluatedSlot<DecrementDim<TDim>>[];
+};
+
+export type EvaluatedSlotBody<TDim extends number = number> = number extends TDim
+  ? EvaluatedLeafBody | EvaluatedListBody<number>
+  : TDim extends 0
+    ? EvaluatedLeafBody
+    : EvaluatedListBody<TDim>;
+
+export type EvaluatedSlot<TDim extends number = number> = {
   readonly named: Readonly<Record<string, readonly EvaluatedSlot[]>>;
-  readonly body: EvaluatedSlotBody;
+  readonly body: EvaluatedSlotBody<TDim>;
 };
 
-export type EvaluatedNamedSlots = Partial<Readonly<Record<string, readonly EvaluatedSlot[]>>>;
+type SlotDimOf<TSpec extends SlotSpec> = [TSpec] extends [
+  { readonly dimension: infer D extends number },
+]
+  ? D
+  : "dimension" extends keyof TSpec
+    ? NonNullable<TSpec["dimension"]> | 0
+    : 0;
+
+type SlotCountOf<TSpec extends SlotSpec> = [TSpec] extends [
+  { readonly count: infer C extends SlotCount },
+]
+  ? C
+  : "count" extends keyof TSpec
+    ? NonNullable<TSpec["count"]> | "optional"
+    : "optional";
+
+type EvaluatedSlotForCount<TCount extends SlotCount, TDim extends number> =
+  TCount extends "required"
+    ? EvaluatedSlot<TDim>
+    : TCount extends "optional"
+      ? EvaluatedSlot<TDim> | null
+      : TCount extends "many"
+        ? readonly EvaluatedSlot<TDim>[]
+        : never;
+
+declare const NO_SLOTS: unique symbol;
+type NoSlots = { readonly [NO_SLOTS]?: never };
+
+export type EvaluatedNamedSlots<TSlots extends SlotSpecMap = SlotSpecMap> = [
+  keyof TSlots & string,
+] extends [never]
+  ? NoSlots
+  : {
+      readonly [K in keyof TSlots & string]: EvaluatedSlotForCount<
+        SlotCountOf<TSlots[K]>,
+        SlotDimOf<TSlots[K]>
+      >;
+    };
 
 export type ElementRenderOk = {
   readonly type: "ok";
@@ -113,59 +168,65 @@ export function renderError(message: string): ElementRenderError {
   return { type: "error", message };
 }
 
-export type LeafElementDef = {
+export type LeafElementDef<TSlots extends SlotSpecMap = SlotSpecMap> = {
   type: "leaf";
   accepts: Accepts;
   emits: Emits;
-  slots?: Readonly<Record<string, SlotSpec>>;
+  slots?: TSlots;
   render: (
     content: string,
-    slots: EvaluatedNamedSlots,
+    slots: EvaluatedNamedSlots<NoInfer<TSlots>>,
     contentNodes: readonly RenderNode[]
   ) => ElementRenderResult;
 };
 
-export type ListElementDef = {
+export type ListElementDef<TSlots extends SlotSpecMap = SlotSpecMap> = {
   type: "list";
   accepts: Accepts;
   emits: Emits;
-  slots?: Readonly<Record<string, SlotSpec>>;
+  slots?: TSlots;
   render: (input: {
     items: readonly string[];
     itemNodes: readonly (readonly RenderNode[])[];
-    slots: EvaluatedNamedSlots;
+    slots: EvaluatedNamedSlots<NoInfer<TSlots>>;
   }) => ElementRenderResult;
 };
 
-export type GridElementDef = {
+export type GridElementDef<TSlots extends SlotSpecMap = SlotSpecMap> = {
   type: "grid";
   accepts: Accepts;
   emits: Emits;
-  slots?: Readonly<Record<string, SlotSpec>>;
+  slots?: TSlots;
   render: (input: {
     rows: readonly (readonly string[])[];
     rowNodes: readonly (readonly (readonly RenderNode[])[])[];
-    slots: EvaluatedNamedSlots;
+    slots: EvaluatedNamedSlots<NoInfer<TSlots>>;
   }) => ElementRenderResult;
 };
 
-export type StructuredElementDef = {
+export type StructuredElementDef<
+  TSlots extends SlotSpecMap = SlotSpecMap,
+  TDim extends number = number,
+> = {
   type: "structured";
   accepts: Accepts;
-  dimension: number;
+  dimension: TDim;
   emits: Emits;
-  slots?: Readonly<Record<string, SlotSpec>>;
+  slots?: TSlots;
   render: (input: {
-    body: EvaluatedSlotBody;
-    slots: EvaluatedNamedSlots;
+    body: EvaluatedSlotBody<NoInfer<TDim>>;
+    slots: EvaluatedNamedSlots<NoInfer<TSlots>>;
   }) => ElementRenderResult;
 };
 
-export type ElementDef =
-  | LeafElementDef
-  | ListElementDef
-  | GridElementDef
-  | StructuredElementDef;
+export type ElementDef<
+  TSlots extends SlotSpecMap = SlotSpecMap,
+  TDim extends number = number,
+> =
+  | LeafElementDef<TSlots>
+  | ListElementDef<TSlots>
+  | GridElementDef<TSlots>
+  | StructuredElementDef<TSlots, TDim>;
 
 export type RenderError =
   | {
@@ -239,11 +300,21 @@ export type TreeRenderResult = {
 };
 
 export type Renderer = {
-  define: (name: string | readonly string[], def: ElementDef) => Renderer;
+  define: <
+    const TSlots extends SlotSpecMap = NoSlots,
+    const TDim extends number = number,
+  >(
+    name: string | readonly string[],
+    def: ElementDef<TSlots, TDim>
+  ) => Renderer;
   has: (name: string) => boolean;
   render: (nodes: readonly AstNode[]) => RenderResult;
   renderTree: (nodes: readonly AstNode[]) => TreeRenderResult;
 };
+
+type StoredNamedSlotValue = EvaluatedSlot | readonly EvaluatedSlot[] | null;
+type StoredNamedSlots = Readonly<Record<string, StoredNamedSlotValue>>;
+type StoredElementDef = ElementDef;
 
 type EvaluatedItem =
   | { type: "source_text"; value: string }
@@ -499,9 +570,7 @@ function slotBodyDimension(body: SlotBody): number {
   });
 }
 
-function snapshotSlots(
-  slots?: Readonly<Record<string, SlotSpec>>
-): Readonly<Record<string, SlotSpec>> | null {
+function snapshotSlots(slots?: SlotSpecMap): SlotSpecMap | null {
   if (slots == null) return null;
   const copy: Record<string, SlotSpec> = {};
   for (const [key, spec] of Object.entries(slots)) {
@@ -510,7 +579,9 @@ function snapshotSlots(
   return copy;
 }
 
-function snapshotDef(def: ElementDef): ElementDef {
+function snapshotDef<TSlots extends SlotSpecMap, TDim extends number>(
+  def: ElementDef<TSlots, TDim>
+): StoredElementDef {
   const slots = snapshotSlots(def.slots);
   return matchObject(def, {
     leaf: (d): LeafElementDef => ({
@@ -518,21 +589,22 @@ function snapshotDef(def: ElementDef): ElementDef {
       accepts: d.accepts,
       emits: d.emits,
       ...(slots != null ? { slots } : {}),
-      render: d.render,
+      // Runtime slot count & dimension checks guarantee the narrowed `TSlots` shape before invocation.
+      render: d.render as unknown as LeafElementDef["render"],
     }),
     list: (d): ListElementDef => ({
       type: "list",
       accepts: d.accepts,
       emits: d.emits,
       ...(slots != null ? { slots } : {}),
-      render: d.render,
+      render: d.render as unknown as ListElementDef["render"],
     }),
     grid: (d): GridElementDef => ({
       type: "grid",
       accepts: d.accepts,
       emits: d.emits,
       ...(slots != null ? { slots } : {}),
-      render: d.render,
+      render: d.render as unknown as GridElementDef["render"],
     }),
     structured: (d): StructuredElementDef => ({
       type: "structured",
@@ -540,7 +612,7 @@ function snapshotDef(def: ElementDef): ElementDef {
       dimension: d.dimension,
       emits: d.emits,
       ...(slots != null ? { slots } : {}),
-      render: d.render,
+      render: d.render as unknown as StructuredElementDef["render"],
     }),
   });
 }
@@ -586,12 +658,12 @@ function extractGridNodeLists(body: EvaluatedSlotBody): (readonly RenderNode[])[
 }
 
 export function createRenderer(options: RendererOptions = {}): Renderer {
-  const defs = new Map<string, ElementDef>();
+  const defs = new Map<string, StoredElementDef>();
   const onError = options.onError ?? defaultOnError;
   const serializeOptions: RenderNodesToHtmlOptions =
     options.onComponent != null ? { onComponent: options.onComponent } : {};
 
-  const evaluateToTree = (nodes: readonly AstNode[]): TreeRenderResult => {
+  function evaluateToTree(nodes: readonly AstNode[]): TreeRenderResult {
     const errors: RenderError[] = [];
 
     function pushErrorItem(
@@ -800,7 +872,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
       }
 
       const slotSpecs = def.slots ?? {};
-      const evaluatedNamed: Record<string, readonly EvaluatedSlot[]> = {};
+      const rawEvaluated: Record<string, readonly EvaluatedSlot[]> = {};
 
       for (const [slotName, slotEntries] of Object.entries(node.named)) {
         if (!Object.hasOwn(slotSpecs, slotName)) {
@@ -819,8 +891,8 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
         }
 
         const spec = slotSpecs[slotName];
-        const cardinality = spec.cardinality ?? "optional";
-        if (cardinality !== "many" && slotEntries.length > 1) {
+        const count = spec.count ?? "optional";
+        if (count !== "many" && slotEntries.length > 1) {
           pushErrorItem(
             out,
             {
@@ -858,11 +930,14 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
           }
           evaluatedEntries.push(evaluateNestedSlot(entry, spec.accepts, specDim));
         }
-        evaluatedNamed[slotName] = evaluatedEntries;
+        rawEvaluated[slotName] = evaluatedEntries;
       }
 
+      const evaluatedNamed: Record<string, StoredNamedSlotValue> = {};
       for (const [specName, spec] of Object.entries(slotSpecs)) {
-        if (spec.cardinality === "required" && !Object.hasOwn(evaluatedNamed, specName)) {
+        const count = spec.count ?? "optional";
+        const hasEntries = Object.hasOwn(rawEvaluated, specName);
+        if (count === "required" && !hasEntries) {
           pushErrorItem(
             out,
             {
@@ -876,7 +951,15 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
           );
           return;
         }
+
+        evaluatedNamed[specName] = matchString(count, {
+          required: () => rawEvaluated[specName][0],
+          optional: () => (hasEntries ? rawEvaluated[specName][0] : null),
+          many: () => (hasEntries ? rawEvaluated[specName] : []),
+        });
       }
+
+      const typedNamed: StoredNamedSlots = evaluatedNamed;
 
       const evaluatedBody = evaluateSlotBody(
         node.body,
@@ -889,22 +972,22 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
       const rendered = matchObject(def, {
         leaf: (d) =>
           matchObject(evaluatedBody, {
-            leaf: (l) => d.render(l.value, evaluatedNamed, l.nodes),
-            list: () => d.render("", evaluatedNamed, []),
+            leaf: (l) => d.render(l.value, typedNamed, l.nodes),
+            list: () => d.render("", typedNamed, []),
           }),
         list: (d) =>
           d.render({
             items: extractLeafStrings(evaluatedBody),
             itemNodes: extractLeafNodeLists(evaluatedBody),
-            slots: evaluatedNamed,
+            slots: typedNamed,
           }),
         grid: (d) =>
           d.render({
             rows: extractGridStrings(evaluatedBody),
             rowNodes: extractGridNodeLists(evaluatedBody),
-            slots: evaluatedNamed,
+            slots: typedNamed,
           }),
-        structured: (d) => d.render({ body: evaluatedBody, slots: evaluatedNamed }),
+        structured: (d) => d.render({ body: evaluatedBody, slots: typedNamed }),
       });
 
       emitRenderedResult(out, rendered, node, def.emits, parentAccepts);
@@ -1046,7 +1129,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
     const rootItems = evaluateList(nodes, "blocks", false);
     const assembled = assemble(rootItems, "blocks", false);
     return { nodes: assembled.nodes, errors };
-  };
+  }
 
   const renderer: Renderer = {
     define: (name, def) => {

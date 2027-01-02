@@ -10,7 +10,7 @@ import {
   renderNodesToHtml,
   renderOk,
   type ElementDef,
-  type EvaluatedSlotBody,
+  type EvaluatedListBody,
   type RenderError,
   type Renderer,
 } from "./render.ts";
@@ -215,16 +215,11 @@ describe("plain-emitting tags & no double-escaping", () => {
 
 describe("structured elements, named slots & multi-dimensional evaluation", () => {
   function createSlotRenderer(): Renderer {
-    const gridToText = (body: EvaluatedSlotBody): string =>
-      body.type === "list"
-        ? body.items
-            .map((row) =>
-              row.body.type === "list"
-                ? row.body.items.map((cell) => (cell.body.type === "leaf" ? cell.body.value : "")).join("|")
-                : ""
-            )
-            .join(";")
-        : "";
+    function gridToText(body: EvaluatedListBody<2>): string {
+      return body.items
+        .map((row) => row.body.items.map((cell) => cell.body.value).join("|"))
+        .join(";");
+    }
 
     return createTestRenderer()
       .define("ul", {
@@ -238,15 +233,10 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
         accepts: "blocks",
         emits: "block",
         slots: {
-          caption: { accepts: "inline", dimension: 0, cardinality: "optional" },
+          caption: { accepts: "inline", dimension: 0, count: "optional" },
         },
         render: ({ rows, slots }) => {
-          const capList = slots.caption;
-          const capEntry = capList != null && capList.length > 0 ? capList[0] : null;
-          const cap =
-            capEntry != null && capEntry.body.type === "leaf"
-              ? `<caption>${capEntry.body.value}</caption>`
-              : "";
+          const cap = slots.caption != null ? `<caption>${slots.caption.body.value}</caption>` : "";
           const trs = rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("");
           return renderOk(`<table>${cap}<tbody>${trs}</tbody></table>`);
         },
@@ -257,19 +247,14 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
         dimension: 0,
         emits: "block",
         slots: {
-          caption: { accepts: "inline", dimension: 0, cardinality: "optional" },
-          before: { accepts: "inline", dimension: 2, cardinality: "required" },
-          after: { accepts: "inline", dimension: 2, cardinality: "required" },
+          caption: { accepts: "inline", dimension: 0, count: "optional" },
+          before: { accepts: "inline", dimension: 2, count: "required" },
+          after: { accepts: "inline", dimension: 2, count: "required" },
         },
         render: ({ slots }) => {
-          const capList = slots.caption;
-          const capEntry = capList != null && capList.length > 0 ? capList[0] : null;
-          const cap =
-            capEntry != null && capEntry.body.type === "leaf" ? capEntry.body.value : "";
-          const beforeList = slots.before;
-          const afterList = slots.after;
-          const before = beforeList != null && beforeList.length > 0 ? gridToText(beforeList[0].body) : "";
-          const after = afterList != null && afterList.length > 0 ? gridToText(afterList[0].body) : "";
+          const cap = slots.caption != null ? slots.caption.body.value : "";
+          const before = gridToText(slots.before.body);
+          const after = gridToText(slots.after.body);
           return renderOk(`<div class="diff" data-cap="${cap}">${before} => ${after}</div>`);
         },
       })
@@ -278,12 +263,10 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
         accepts: "inline",
         emits: "block",
         slots: {
-          note: { accepts: "inline", dimension: 0, cardinality: "many" },
+          note: { accepts: "inline", dimension: 0, count: "many" },
         },
         render: (content, slots) => {
-          const list = (slots.note ?? [])
-            .map((s) => (s.body.type === "leaf" ? `<span>${s.body.value}</span>` : ""))
-            .join("");
+          const list = slots.note.map((s) => `<span>${s.body.value}</span>`).join("");
           return renderOk(`<section>${content}${list}</section>`);
         },
       });
@@ -345,13 +328,14 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
     ]);
   });
 
-  it("supports repeatable named slots with cardinality 'many' and validates slot errors loudly", () => {
+  it("supports repeatable named slots with count 'many' and validates slot errors loudly", () => {
     const r = createSlotRenderer();
     expectOk(
       "[notes Main [:note] First [:note] Second]",
       "<section>Main <span>First</span><span>Second</span></section>",
       r
     );
+    expectOk("[notes Main]", "<section>Main</section>", r);
 
     const dup = renderSource("[@table]\n  [:caption] One\n  [:caption] Two\n  a [+] b", r);
     expect(dup.errors).toEqual([
@@ -410,6 +394,72 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
         emits: "block",
       },
     ]);
+  });
+
+  it("matches render() slot parameter types to declared count and dimension", () => {
+    const r = createTestRenderer()
+      .define("box", {
+        type: "leaf",
+        accepts: "plain",
+        emits: "block",
+        slots: {
+          title: { accepts: "inline", count: "required" },
+          subtitle: { accepts: "inline" },
+          tags: { accepts: "inline", count: "many" },
+          matrix: { accepts: "inline", dimension: 2, count: "required" },
+        },
+        render: (_body, slots) => {
+          const title = slots.title.body.value;
+          const subtitle = slots.subtitle != null ? slots.subtitle.body.value : "";
+          const tags = slots.tags.map((t) => t.body.value).join(",");
+          const matrix = slots.matrix.body.items
+            .map((row) => row.body.items.map((cell) => cell.body.value).join("/"))
+            .join(";");
+
+          function assertCompileTimeErrors(): unknown[] {
+            return [
+              // @ts-expect-error required slot is a single EvaluatedSlot, not an array
+              slots.title.length,
+              // @ts-expect-error optional slot can be null and must be narrowed first
+              slots.subtitle.body,
+              // @ts-expect-error many slot is an array, not a single EvaluatedSlot
+              slots.tags.body,
+              // @ts-expect-error 2D slot body is a list, not a leaf
+              slots.matrix.body.value,
+              // @ts-expect-error undeclared slot name does not exist
+              slots.unknown,
+            ];
+          }
+          expect(typeof assertCompileTimeErrors).toBe("function");
+
+          return renderOk(`${title}|${subtitle}|${tags}|${matrix}`);
+        },
+      })
+      .define("noslots", {
+        type: "leaf",
+        accepts: "plain",
+        emits: "inline",
+        render: (content, slots) => {
+          function assertNoSlots(): unknown {
+            // @ts-expect-error element without declared slots exposes no slot keys
+            return slots.anything;
+          }
+          expect(typeof assertNoSlots).toBe("function");
+          return renderOk(content);
+        },
+      });
+
+    expectOk(
+      "[@box]\n  [:title] T\n  [@:matrix]\n    a [+] b [++]\n    c [+] d",
+      "T|||a/b;c/d",
+      r
+    );
+    expectOk(
+      "[@box]\n  [:title] T\n  [:subtitle] S\n  [:tags] x\n  [:tags] y\n  [@:matrix]\n    1 [+] 2",
+      "T|S|x,y|1/2",
+      r
+    );
+    expectOk("[noslots ok]", "<p>ok</p>", r);
   });
 });
 
@@ -568,12 +618,10 @@ describe("renderTree and framework-agnostic RenderNode IR", () => {
         accepts: "blocks",
         emits: "block",
         slots: {
-          title: { accepts: "inline", cardinality: "required" },
+          title: { accepts: "inline", count: "required" },
         },
-        render: (_html, slots, children) => {
-          const title = slots.title?.[0]?.body.type === "leaf" ? slots.title[0].body.value : "";
-          return renderComponent("card", { title }, { children });
-        },
+        render: (_html, slots, children) =>
+          renderComponent("card", { title: slots.title.body.value }, { children }),
       });
   }
 

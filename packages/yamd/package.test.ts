@@ -232,21 +232,18 @@ describe("yamd built public API consumer smoke tests", () => {
         accepts: "blocks",
         emits: "block",
         slots: {
-          title: { accepts: "inline", cardinality: "required" },
-          in: { accepts: "plain", cardinality: "required" },
-          out: { accepts: "plain", cardinality: "optional" },
+          title: { accepts: "inline", count: "required" },
+          in: { accepts: "plain", count: "required" },
+          out: { accepts: "plain", count: "optional" },
         },
         render: (_note, slots) => {
           totalExamples++;
-          const titleSlot = slots.title?.[0];
-          const inSlot = slots.in?.[0];
-          const outSlot = slots.out?.[0];
-          const title = titleSlot?.body.type === "leaf" ? titleSlot.body.value : "";
-          const input = inSlot?.body.type === "leaf" ? inSlot.body.value : "";
-          if (outSlot != null && outSlot.body.type === "leaf") {
+          const title = slots.title.body.value;
+          const input = slots.in.body.value;
+          if (slots.out != null) {
             verifiedCount++;
             const actual = exampleRenderer.render(yamd.parse(input)).html;
-            expect(actual, title).toBe(outSlot.body.value);
+            expect(actual, title).toBe(slots.out.body.value);
           }
           return yamd.renderOk("");
         },

@@ -36,27 +36,23 @@ const renderer = registerDefaultTags(createRenderer(), {
   accepts: "blocks",
   emits: "block",
   slots: {
-    title: { accepts: "inline", cardinality: "required" },
-    in: { accepts: "plain", cardinality: "required" },
-    out: { accepts: "plain", cardinality: "optional" },
+    title: { accepts: "inline", count: "required" },
+    in: { accepts: "plain", count: "required" },
+    out: { accepts: "plain", count: "optional" },
   },
-  render: (_noteHtml, slots, noteNodes) => {
-    const titleSlot = slots.title?.[0];
-    const inSlot = slots.in?.[0];
-    const outSlot = slots.out?.[0];
-    const titleHtml = titleSlot?.body.type === "leaf" ? titleSlot.body.value : "";
-    const input = inSlot?.body.type === "leaf" ? inSlot.body.value : "";
-    const output =
-      outSlot != null && outSlot.body.type === "leaf"
-        ? { type: "html", value: outSlot.body.value }
-        : { type: "none" };
-
-    return renderComponent(
+  render: (_noteHtml, slots, noteNodes) =>
+    renderComponent(
       "example",
-      { titleHtml, input, output },
+      {
+        titleHtml: slots.title.body.value,
+        input: slots.in.body.value,
+        output:
+          slots.out != null
+            ? { type: "html", value: slots.out.body.value }
+            : { type: "none" },
+      },
       noteNodes.length > 0 ? { children: noteNodes } : {}
-    );
-  },
+    ),
 });
 
 const PAGE_DESCRIPTIONS: Record<string, string> = {

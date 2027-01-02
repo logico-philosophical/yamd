@@ -55,13 +55,15 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
 [@;;;] :::
   type Accepts = "plain" | "inline" | "blocks";
   type Emits = "plain" | "inline" | "block";
-  type SlotCardinality = "optional" | "required" | "many";
+  type SlotCount = "optional" | "required" | "many";
 
   type SlotSpec = {
-    accepts: Accepts;
-    dimension?: number;
-    cardinality?: SlotCardinality;
+    readonly accepts: Accepts;
+    readonly dimension?: number;
+    readonly count?: SlotCount;
   };
+
+  type SlotSpecMap = Readonly<Record<string, SlotSpec>>;
 
   type HtmlRenderNode = { readonly type: "html"; readonly html: string };
   type ElementRenderNode = {
@@ -79,71 +81,98 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
   };
   type RenderNode = HtmlRenderNode | ElementRenderNode | ComponentRenderNode;
 
-  type EvaluatedSlotBody =
-    | { readonly type: "leaf"; readonly value: string; readonly nodes: readonly RenderNode[] }
-    | { readonly type: "list"; readonly dimension: number; readonly items: readonly EvaluatedSlot[] };
-
-  type EvaluatedSlot = {
-    readonly named: Readonly<Record<string, readonly EvaluatedSlot[]>>;
-    readonly body: EvaluatedSlotBody;
+  type EvaluatedLeafBody = {
+    readonly type: "leaf";
+    readonly value: string;
+    readonly nodes: readonly RenderNode[];
   };
 
-  type EvaluatedNamedSlots = Partial<Readonly<Record<string, readonly EvaluatedSlot[]>>>;
+  type EvaluatedListBody<TDim extends number = number> = {
+    readonly type: "list";
+    readonly dimension: TDim;
+    readonly items: readonly EvaluatedSlot<...>[];
+  };
+
+  type EvaluatedSlotBody<TDim extends number = number> =
+    TDim extends 0 ? EvaluatedLeafBody : EvaluatedListBody<TDim>;
+
+  type EvaluatedSlot<TDim extends number = number> = {
+    readonly named: Readonly<Record<string, readonly EvaluatedSlot[]>>;
+    readonly body: EvaluatedSlotBody<TDim>;
+  };
+
+  // Mapped per declared slot:
+  //   count: "required" -> EvaluatedSlot<D>
+  //   count: "optional" (default) -> EvaluatedSlot<D> | null
+  //   count: "many" -> readonly EvaluatedSlot<D>[]
+  type EvaluatedNamedSlots<TSlots extends SlotSpecMap = SlotSpecMap> = {
+    readonly [K in keyof TSlots]: ...;
+  };
 
   type ElementRenderOk = { readonly type: "ok"; readonly value: string };
   type ElementRenderNodes = { readonly type: "nodes"; readonly nodes: readonly RenderNode[] };
   type ElementRenderError = { readonly type: "error"; readonly message: string };
   type ElementRenderResult = ElementRenderOk | ElementRenderNodes | ElementRenderError;
 
-  type LeafElementDef = {
+  type LeafElementDef<TSlots extends SlotSpecMap = SlotSpecMap> = {
     type: "leaf";
     accepts: Accepts;
     emits: Emits;
-    slots?: Readonly<Record<string, SlotSpec>>;
+    slots?: TSlots;
     render: (
       content: string,
-      slots: EvaluatedNamedSlots,
+      slots: EvaluatedNamedSlots<NoInfer<TSlots>>,
       contentNodes: readonly RenderNode[]
     ) => ElementRenderResult;
   };
 
-  type ListElementDef = {
+  type ListElementDef<TSlots extends SlotSpecMap = SlotSpecMap> = {
     type: "list";
     accepts: Accepts;
     emits: Emits;
-    slots?: Readonly<Record<string, SlotSpec>>;
+    slots?: TSlots;
     render: (input: {
       items: readonly string[];
       itemNodes: readonly (readonly RenderNode[])[];
-      slots: EvaluatedNamedSlots;
+      slots: EvaluatedNamedSlots<NoInfer<TSlots>>;
     }) => ElementRenderResult;
   };
 
-  type GridElementDef = {
+  type GridElementDef<TSlots extends SlotSpecMap = SlotSpecMap> = {
     type: "grid";
     accepts: Accepts;
     emits: Emits;
-    slots?: Readonly<Record<string, SlotSpec>>;
+    slots?: TSlots;
     render: (input: {
       rows: readonly (readonly string[])[];
       rowNodes: readonly (readonly (readonly RenderNode[])[])[];
-      slots: EvaluatedNamedSlots;
+      slots: EvaluatedNamedSlots<NoInfer<TSlots>>;
     }) => ElementRenderResult;
   };
 
-  type StructuredElementDef = {
+  type StructuredElementDef<
+    TSlots extends SlotSpecMap = SlotSpecMap,
+    TDim extends number = number,
+  > = {
     type: "structured";
     accepts: Accepts;
-    dimension: number;
+    dimension: TDim;
     emits: Emits;
-    slots?: Readonly<Record<string, SlotSpec>>;
+    slots?: TSlots;
     render: (input: {
-      body: EvaluatedSlotBody;
-      slots: EvaluatedNamedSlots;
+      body: EvaluatedSlotBody<NoInfer<TDim>>;
+      slots: EvaluatedNamedSlots<NoInfer<TSlots>>;
     }) => ElementRenderResult;
   };
 
-  type ElementDef = LeafElementDef | ListElementDef | GridElementDef | StructuredElementDef;
+  type ElementDef<
+    TSlots extends SlotSpecMap = SlotSpecMap,
+    TDim extends number = number,
+  > =
+    | LeafElementDef<TSlots>
+    | ListElementDef<TSlots>
+    | GridElementDef<TSlots>
+    | StructuredElementDef<TSlots, TDim>;
 
   type RenderError =
     | { type: "unknown_element"; name: string; nodeType: "tag" | "block"; parentAccepts: Accepts }

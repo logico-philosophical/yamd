@@ -675,7 +675,7 @@ Every element declares:
   [+] [;accepts]: [;"plain"], [;"inline"], or [;"blocks"]
   [+] [;emits]: [;"plain"], [;"inline"], or [;"block"]
   [+] Structural shape: 0D [;leaf], 1D [;list], 2D [;grid], or arbitrary [$d]D [;structured]
-  [+] Optional named slot specifications: each declaring [;accepts], [;dimension] (default [;0]), and [;cardinality] ([;"optional"], [;"required"], or [;"many"]; default [;"optional"]).
+  [+] Optional named slot specifications: each declaring [;accepts], [;dimension] (default [;0]), and [;count] ([;"optional"], [;"required"], or [;"many"]; default [;"optional"]).
 
 Document root evaluates with [;accepts = "blocks"]. Child emissions must satisfy:
 
@@ -702,7 +702,7 @@ When evaluating an element with expected body dimension [$E] and actual parsed d
   [+] If [$A > E], record [;invalid_dimension] and emit an error placeholder.
   [+] If [$E \ge 1] and the body is a 0D leaf containing only whitespace-only text (or nothing), it evaluates to an [**empty] [$E]D list (so empty [;`[@ul]`] renders [;<ul></ul>] and empty [;`[@table]`] renders [;<table><tbody></tbody></table>]). In contrast, an explicit empty positional slot block or prefix (such as [;`[@table]`] containing [;`[@++]`]) creates a real slot entry promoted to depth [$E - 1] (yielding a 1-row, 1-empty-cell table).
   [+] If [$A < E] (and non-empty), the body is promoted step-by-step to [$E] (e.g. a single-item [;`[@ul] hi`] becomes a 1-item list; a 1D row inside [;`[@table]`] becomes a 1-row grid).
-  [+] Named slots are validated against declared [;slots]: undeclared names trigger [;unknown_slot]; multiple entries when cardinality is not [;"many"] trigger [;too_many_slots]; missing [;"required"] slots trigger [;missing_slot]; inner dimension exceeding a slot's declared [;dimension] triggers [;invalid_dimension]. Any nested named slots inside a slot evaluate recursively using that slot's [;accepts] mode.
+  [+] Named slots are validated against declared [;slots]: undeclared names trigger [;unknown_slot]; multiple entries when [;count] is not [;"many"] trigger [;too_many_slots]; missing [;"required"] slots trigger [;missing_slot]; inner dimension exceeding a slot's declared [;dimension] triggers [;invalid_dimension]. Any nested named slots inside a slot evaluate recursively using that slot's [;accepts] mode.
   [+] [**Whitespace trimming rules:]
     [@ul]
       [+] In [;"plain"] mode: outer whitespace is [**never] trimmed anywhere.
@@ -857,8 +857,8 @@ When evaluating an element invocation, checks execute in the following strict or
   [+] Lookup [;name] in the registry → [;unknown_element].
   [+] Check [;emits] compatibility against parent [;accepts] → [;incompatible_content].
   [+] Check parsed body dimension against element's expected dimension → [;invalid_dimension] ([;slotName = ""]).
-  [+] Validate and evaluate each supplied named slot in order: undeclared slot ([;unknown_slot]), cardinality [$\ne \text{"many"}] with [$> 1] entries ([;too_many_slots]), entry dimension exceeding slot's declared dimension ([;invalid_dimension]), then recursive slot evaluation.
-  [+] Verify every slot with [;cardinality = "required"] was supplied → [;missing_slot].
+  [+] Validate and evaluate each supplied named slot in order: undeclared slot ([;unknown_slot]), [;count] [$\ne \text{"many"}] with [$> 1] entries ([;too_many_slots]), entry dimension exceeding slot's declared dimension ([;invalid_dimension]), then recursive slot evaluation.
+  [+] Verify every slot with [;count = "required"] was supplied → [;missing_slot].
   [+] Evaluate the element's positional body.
   [+] Invoke the element's renderer → [;element_error] if it returns an error.
 
@@ -880,7 +880,7 @@ Consequently, an unknown element wrapping another broken element (e.g. [;`[typo 
   [++] [;unknown_element] [+] Element [;name] is not registered.
   [++] [;incompatible_content] [+] Element's [;emits] is rejected by parent's [;accepts].
   [++] [;unknown_slot] [+] Document supplies a named slot not declared in the element's [;slots].
-  [++] [;missing_slot] [+] A slot with [;cardinality = "required"] was not supplied.
+  [++] [;missing_slot] [+] A slot with [;count = "required"] was not supplied.
   [++] [;too_many_slots] [+] More than one entry was supplied for an [;"optional"] or [;"required"] slot.
   [++] [;invalid_dimension] [+] Actual positional dimension exceeds the element's or slot's declared dimension.
   [++] [;element_error] [+] Element's own validation failed (e.g. unsafe URL, invalid HTML entity, thrown adapter error).

@@ -125,17 +125,17 @@ const renderer = registerDefaultTags(createRenderer())
     accepts: "blocks",
     emits: "block",
     slots: {
-      title: { accepts: "inline", cardinality: "required" },
-      in: { accepts: "plain", cardinality: "required" },
-      out: { accepts: "plain", cardinality: "optional" },
+      title: { accepts: "inline", count: "required" },
+      in: { accepts: "plain", count: "required" },
+      out: { accepts: "plain", count: "optional" },
     },
     render: (_noteHtml, slots, noteNodes) =>
       renderComponent(
         "example",
         {
-          titleHtml: slots.title?.[0]?.body.type === "leaf" ? slots.title[0].body.value : "",
-          input: slots.in?.[0]?.body.type === "leaf" ? slots.in[0].body.value : "",
-          output: slots.out?.[0]?.body.type === "leaf" ? slots.out[0].body.value : null,
+          titleHtml: slots.title.body.value,
+          input: slots.in.body.value,
+          output: slots.out != null ? slots.out.body.value : null,
         },
         { children: noteNodes }
       ),
