@@ -159,7 +159,7 @@ yamd's own documentation is written in [`docs/`](./docs/), built with Astro Star
 
 - [Environment Setup](https://logico-philosophical.github.io/yamd/docs/setup/) ([source](./docs/setup.yamd)) — Playground, npm library, adapters, CodeMirror 6, and Astro Starlight.
 - [Language Basics](https://logico-philosophical.github.io/yamd/docs/basics/) ([source](./docs/basics.yamd)) — Writing yamd: formatting, blocks, lists, tables, literals, and math.
-- [Language Specification](https://logico-philosophical.github.io/yamd/docs/spec/) ([source](./docs/spec/index.yamd)) — Single-page, implementation-independent normative spec with 60 examples.
+- [Language Specification](https://logico-philosophical.github.io/yamd/docs/spec/) ([source](./docs/spec/index.yamd)) — Single-page, implementation-independent normative spec with 61 verified examples.
 - [JavaScript Library](https://logico-philosophical.github.io/yamd/docs/library/api/) ([`docs/library/`](./docs/library/)) — Public API, SemVer contract, AST & Zod schemas, custom elements, and integrations.
 - [Changelog](./CHANGELOG.md) — Release history and `0.4.0 → 0.5.0` migration notes.
 - [Contributing Guide](./CONTRIBUTING.md) — Workspace layout, coding conventions, and development workflow.
