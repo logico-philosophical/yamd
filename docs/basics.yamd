@@ -213,5 +213,5 @@ Because [;\] is never an escape character in yamd, LaTeX commands like [;\frac],
 [==Where to Go Next]
 
 [@ul]
-  [+] Want the exact formal rules of the language? Read the [**Language Specification] starting at [~../spec/syntax/].
+  [+] Want the complete, unambiguous formal rules of the language? Read the [**yamd Language Specification] at [~../spec/].
   [+] Want to define your own custom elements or integrate yamd in JavaScript/TypeScript? See [~../library/custom-elements/].

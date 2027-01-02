@@ -13,19 +13,16 @@
 
 [==Language Specification]
 
-The formal, runtime-independent specification of the yamd language ([;docs/spec/]):
-
 [@ul]
-  [+] [**Syntax Specification] ([~./spec/syntax/]) — Lexical rules, brackets & nesting levels, blocks vs. tags, indentation, literal blocks, inline literals, and named/positional slots.
-  [+] [**AST Specification] ([~./spec/ast/]) — The 5-node render-only AST contract and recursive [;Slot] / [;SlotBody] data model.
-  [+] [**Evaluation & Standard Tags] ([~./spec/evaluation/]) — Evaluator semantics, [;Accepts]/[;Emits] compatibility, auto-paragraphs, error model, standard tag suite, and open design items.
+  [+] [**yamd Language Specification] ([~./spec/]) — Single-page, implementation-independent normative specification with 60 exhaustive examples covering syntax, indentation, literals, slots, evaluation semantics, auto-paragraphs, errors, and the standard element library.
 
 [==JavaScript Library]
 
 Using and extending the portable [;yamd] npm package ([;docs/library/]):
 
 [@ul]
-  [+] [**Public API & SemVer Contract] ([~./library/api/]) — Complete exports ([;yamd], [;yamd/codemirror], [;yamd/astro], [;yamd/styles.css]), Zod schemas, and SemVer stability guarantees.
+  [+] [**Public API & SemVer Contract] ([~./library/api/]) — Complete exports ([;yamd], [;yamd/codemirror], [;yamd/astro], [;yamd/styles.css]) and SemVer stability guarantees.
+  [+] [**AST & Zod Schemas] ([~./library/ast/]) — The JavaScript package's 5-node render-only AST types, recursive [;Slot] representation, and Zod v4 validation schemas.
   [+] [**Custom Elements & Adapters] ([~./library/custom-elements/]) — Defining custom leaf, list, grid, and structured elements, validating named slots, injecting math/highlight adapters, and customizing errors.
   [+] [**Integrations & Tooling] ([~./library/integrations/]) — Building Starlight docs with [;yamd/astro], editor highlighting with [;yamd/codemirror], and theming [;yamd/styles.css].
 

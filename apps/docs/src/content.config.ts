@@ -40,14 +40,12 @@ const PAGE_DESCRIPTIONS: Record<string, string> = {
     "All ways to set up your environment for writing yamd: browser playground, npm library, math/highlighting adapters, CodeMirror 6, and Astro Starlight.",
   basics:
     "Learn how to write yamd: formatting, headings, blocks, lists, tables, literals, level escalation, and math.",
-  "spec/syntax":
-    "Lexical rules, tags, blocks, indentation, literal blocks, inline literals, and named/positional slots.",
-  "spec/ast":
-    "The 5-node render-only AST contract and recursive Slot / SlotBody data model.",
-  "spec/evaluation":
-    "Evaluator semantics, Accepts/Emits compatibility, auto-paragraphs, error model, and standard tag suite.",
+  spec:
+    "Complete, implementation-independent yamd Language Specification with exhaustive examples covering syntax, indentation, literals, slots, evaluation, auto-paragraphs, errors, and standard elements.",
   "library/api":
     "Complete public exports (yamd, yamd/codemirror, yamd/astro, yamd/styles.css) and SemVer stability guarantees.",
+  "library/ast":
+    "Concrete JavaScript/TypeScript 5-node AST types, recursive Slot model, and Zod v4 validation schemas.",
   "library/custom-elements":
     "Defining custom leaf, list, grid, and structured elements, validating named slots, injecting adapters, and customizing errors.",
   "library/integrations":

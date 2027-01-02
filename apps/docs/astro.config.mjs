@@ -28,16 +28,13 @@ export default defineConfig({
         { label: "Language Basics", slug: "basics" },
         {
           label: "Language Specification",
-          items: [
-            { label: "Syntax", slug: "spec/syntax" },
-            { label: "AST", slug: "spec/ast" },
-            { label: "Evaluation & Standard Tags", slug: "spec/evaluation" },
-          ],
+          items: [{ label: "yamd Specification", slug: "spec" }],
         },
         {
           label: "JavaScript Library",
           items: [
             { label: "Public API & SemVer", slug: "library/api" },
+            { label: "AST & Zod Schemas", slug: "library/ast" },
             { label: "Custom Elements & Adapters", slug: "library/custom-elements" },
             { label: "Integrations & Tooling", slug: "library/integrations" },
           ],

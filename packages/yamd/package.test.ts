@@ -195,4 +195,78 @@ describe("yamd built public API consumer smoke tests", () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("verifies all executable Input -> Output examples in docs/spec/index.yamd", () => {
+    const specPath = path.resolve(import.meta.dirname, "../../docs/spec/index.yamd");
+    const specAst = yamd.parse(fs.readFileSync(specPath, "utf8"));
+    const renderer = yamd.registerDefaultTags(yamd.createRenderer(), {
+      math: { render: (tex) => `<math>${yamd.escapeHtml(tex)}</math>` },
+      highlight: { highlight: (code) => yamd.escapeHtml(code) },
+    });
+
+    expect(renderer.render(specAst).errors).toEqual([]);
+
+    type PreBlockResult = { type: "none" } | { type: "text"; value: string };
+
+    const getPreBlockText = (node: yamd.AstNode): PreBlockResult => {
+      if (node.type !== "block" || node.name !== ";;" || node.body.type !== "leaf") {
+        return { type: "none" };
+      }
+      let value = "";
+      for (const child of node.body.children) {
+        if (child.type === "literal_block") {
+          for (const inner of child.children) {
+            if (inner.type === "text") value += inner.value;
+          }
+        } else if (child.type === "text") {
+          value += child.value;
+        }
+      }
+      return { type: "text", value };
+    };
+
+    type ExampleState =
+      | { type: "idle" }
+      | { type: "expect_input" }
+      | { type: "have_input"; input: string }
+      | { type: "expect_output"; input: string };
+
+    let state: ExampleState = { type: "idle" };
+    let currentExample = "";
+    let verifiedCount = 0;
+
+    for (const node of specAst) {
+      if (node.type === "tag" && node.name === "**" && node.body.type === "leaf") {
+        const label = node.body.children
+          .map((c) => (c.type === "text" ? c.value : ""))
+          .join("");
+        if (label.startsWith("Example ")) {
+          currentExample = label;
+          state = { type: "idle" };
+        }
+      } else if (node.type === "text") {
+        if (/(?:^|\n)Input(?: \([^)]*\))?:\s*$/.test(node.value)) {
+          state = { type: "expect_input" };
+        } else if (
+          state.type === "have_input" &&
+          /(?:^|\n)Output(?: \([^)]*\))?:\s*$/.test(node.value)
+        ) {
+          state = { type: "expect_output", input: state.input };
+        }
+      } else if (node.type === "block" && node.name === ";;") {
+        const blockText = getPreBlockText(node);
+        if (blockText.type === "none") continue;
+        if (state.type === "expect_input") {
+          state = { type: "have_input", input: blockText.value };
+        } else if (state.type === "expect_output") {
+          verifiedCount++;
+          const actual = renderer.render(yamd.parse(state.input)).html;
+          expect(actual, currentExample).toBe(blockText.value);
+          state = { type: "idle" };
+        }
+      }
+    }
+
+    expect(verifiedCount).toBeGreaterThanOrEqual(50);
+  });
 });
