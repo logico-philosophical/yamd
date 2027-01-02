@@ -4,7 +4,6 @@ dist/
 .turbo/
 packages/yamd/LICENSE
 packages/yamd/README.md
-/web/
 *.log
 .DS_Store
 Thumbs.db

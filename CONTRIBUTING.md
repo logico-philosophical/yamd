@@ -27,7 +27,7 @@ Run from the repository root:
 - `npm run lint` — Runs ESLint (`typescript-eslint` `strictTypeChecked` + `eslint-plugin-svelte`) across all `.ts` and `.svelte` files.
 - `npm run typecheck` — Runs TypeScript 7 (`tsc --noEmit` and `svelte-check --tsgo`) across all workspaces.
 - `npm test` — Runs Vitest across `@yamd/parser`, `@yamd/renderer`, `@yamd/tags`, `@yamd/utils`, and `yamd` (portability & built-bundle consumer tests).
-- `npm run build` — Pre-compiles `@yamd/parser`, bundles `yamd` (`dist/*.js`, `dist/*.d.ts`, `dist/styles.css`), and builds `@yamd/web` via Vite.
+- `npm run build` — Pre-compiles `@yamd/parser`, bundles `yamd` (`dist/*.js`, `dist/*.d.ts`, `dist/styles.css`), builds `@yamd/docs` via Astro, and builds `@yamd/web` via Vite.
 - `npm run verify:pkg` — Runs `publint --strict` and `attw --pack --profile esm-only` on `packages/yamd`.
 - `npm run dev` — Starts the web playground dev server.
 
@@ -82,6 +82,8 @@ We practice **type-driven development** and want Rust-enum-level static exhausti
   - Reuse `EOF = !.` everywhere; keep lexing inside grammar rules rather than duplicating scanners in JS.
 
 ## Evaluator & Renderer Rules (`packages/renderer/` & `packages/tags/`)
+
+- **Module split:** Keep the `RenderNode` IR, result builders (`renderOk`, `renderElement`, `renderComponent`, `renderNodes`, `renderError`), HTML escaping, folding, and HTML serialization in `packages/renderer/render-nodes.ts`; keep the slot evaluator, registry, and `createRenderer()` engine in `packages/renderer/render.ts` (re-exporting everything from `./render-nodes.ts`).
 
 - **Strict separation of renderer and tags:** `@yamd/renderer` contains zero tag definitions and zero tag-specific dependencies (such as KaTeX). Its tag registry is private; new tags may ONLY be added via `renderer.define(name | names, def)`.
 - **Zero hardcoded elements:** Every element (including `p` for auto-paragraphs) must be registered through `renderer.define(...)` (e.g., via `registerDefaultTags(renderer)` from `@yamd/tags`).
