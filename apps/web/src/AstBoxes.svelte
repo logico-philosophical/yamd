@@ -50,6 +50,7 @@
 </script>
 
 {#snippet exactText(value: string)}
+  <!-- prettier-ignore -->
   <div class="exact-text">{#if value.length === 0}<span class="empty-token">∅ empty</span>{:else}{#each tokenizeExact(value) as part, index (index)}{#if part.type === "text"}<span>{part.value}</span>{:else if part.type === "space"}<span class="ws ws-space" title="Space">·</span>{:else if part.type === "tab"}<span class="ws ws-tab" title="Tab (\t)">⇥</span>{:else if part.type === "eol"}<span class="ws ws-eol" title={part.title}>{part.label}</span><br />{:else}{assertNever(part)}{/if}{/each}{/if}</div>
 {/snippet}
 

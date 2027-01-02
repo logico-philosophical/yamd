@@ -24,6 +24,8 @@ yamd/
 
 Run from the repository root:
 
+- `npm run format` — Formats all supported files (`.ts`, `.js`, `.mjs`, `.svelte`, `.astro`, `.css`, `.html`, `.json`, `.yml`, `.md`) with Prettier.
+- `npm run format:check` — Verifies Prettier formatting without modifying files.
 - `npm run lint` — Runs ESLint (`typescript-eslint` `strictTypeChecked` + `eslint-plugin-svelte`) across all `.ts` and `.svelte` files.
 - `npm run typecheck` — Runs TypeScript 7 (`tsc --noEmit` and `svelte-check --tsgo`) across all workspaces.
 - `npm test` — Runs Vitest across `@yamd/parser`, `@yamd/renderer`, `@yamd/tags`, `@yamd/utils`, and `yamd` (portability & built-bundle consumer tests).
@@ -52,6 +54,7 @@ We practice **type-driven development** and want Rust-enum-level static exhausti
 ## General Code Style
 
 - **TypeScript 7 + `typescript-eslint` (`strict: true`, `exactOptionalPropertyTypes: true`, `verbatimModuleSyntax: true`, `noEmit: true`):** Packages share [tsconfig.base.json](./tsconfig.base.json). Type-checking runs on TypeScript 7.1.2 (`@typescript/native` via `npm:typescript@^7.1.2`, with `svelte-check --tsgo` and `@sveltejs/ts-content-mapper` for `@yamd/web` and `@yamd/docs`). `typescript@^6.0.3` is installed alongside it as `typescript` because `typescript-eslint` v8's `projectService` with `extraFileExtensions: [".svelte"]` still requires the TypeScript 6 JS compiler API for typed linting of `.svelte` files.
+- **Formatting (`.prettierrc.json`):** Prettier formats all code, Svelte (`prettier-plugin-svelte`), Astro (`prettier-plugin-astro`), JSON, CSS, YAML, and Markdown files (`printWidth: 100`). `eslint-config-prettier` disables conflicting ESLint style rules.
 - **Linting (`eslint.config.js`):** Uses ESLint 10 flat config with `tseslint.configs.strictTypeChecked`, `svelte.configs.recommended`, and global `extraFileExtensions: [".svelte"]` so strict typed rules run inside both `.ts` and `.svelte` files.
 - **Markdown docs:** Do not put horizontal rules (`---`) between sections in Markdown files.
 - **Nullish checks:** Use `== null` / `!= null` for nullish checks. Avoid `undefined` in code and JSDoc. Keep `===` / `!==` for `type`, string, numeric, and character checks.
@@ -105,7 +108,8 @@ We practice **type-driven development** and want Rust-enum-level static exhausti
 1. Do not change language semantics or public API silently—update [docs/](./docs/) (including [docs/library/api.yamd](./docs/library/api.yamd)) and [CHANGELOG.md](./CHANGELOG.md) alongside grammar, evaluator, or API changes.
 2. Add or update tests in `packages/parser/grammar.test.ts` (syntax/AST), `packages/renderer/render.test.ts` (evaluator engine), `packages/tags/tags.test.ts` (standard tag suite), and `packages/yamd/package.test.ts` (built-bundle portability & consumer API).
 3. Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `build:`, `ci:`, `chore:`, with `!` or `BREAKING CHANGE:` for breaking changes) so commits drive SemVer bumps, changelogs, and release notes. Mark AI-authored commits clearly with `[AI]` in the subject and a `Generated-by: Antigravity AI` trailer.
-4. Run all five checks and confirm zero errors and zero warnings:
+4. Run all checks and confirm zero errors and zero warnings:
+   - `npm run format:check`
    - `npm run lint`
    - `npm run typecheck`
    - `npm test`
