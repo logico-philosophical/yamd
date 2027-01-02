@@ -234,6 +234,16 @@ Because [;Tag] is tried after all slot constructs and [;Block], any malformed or
     <p><b>hello</b></p><blockquote><p>quote</p></blockquote>
 
 [:example]
+  [@title] Leading [;:::] inside an unnamed tag is not stripped as a block prefix
+  [:@in] :::
+    [:::
+      ] still raw!
+    ]
+  [:@out] :::
+    <p><span class="yamd-error">Unknown element &quot;&quot;</span></p>
+  Because [;Tag] only strips a leading [;:] when it is [**not] followed by [;::], all three colons stay intact and open a raw [;LiteralBlock] inside an unnamed tag ([;name = ""])—so the inner [;`]`] does not close the tag early (likewise for [;`[<:::`]…[;`>]`]). By contrast, [;`[::hello]`] strips its first [;:] and leaves [;:hello] as text inside [;name = ""].
+
+[:example]
   [@title] Level-1 block header ignores single [;`]`] on its body line
   [:@in] :::
     [<:> >] a ] b
