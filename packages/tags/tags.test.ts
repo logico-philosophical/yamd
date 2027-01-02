@@ -18,7 +18,10 @@ const mockMath: MathAdapter = {
 };
 
 const mockHighlight: HighlightAdapter = {
-  highlight: (code) => `<span class="tok">${escapeHtml(code)}</span>`,
+  highlight: (code, opts) =>
+    opts?.language != null
+      ? `<span class="tok" data-lang="${escapeHtml(opts.language)}">${escapeHtml(code)}</span>`
+      : `<span class="tok">${escapeHtml(code)}</span>`,
 };
 
 const coreRenderer = registerDefaultTags(createRenderer());
@@ -275,5 +278,64 @@ describe("lists ([ul], [ol]) and HTML tables ([table])", () => {
         parentAccepts: "blocks",
       },
     ]);
+  });
+
+  it("renders table headers ([++th], [+th]), alignment, colspan/rowspan, and span-aware padding", () => {
+    expectOk(
+      '[:table]\n  [@caption] Quarterly [*Results]\n  [++th] Metric [+ align="right"] Q1 [+ align="right"] Q2\n  [++] [+th] Revenue [+ align="right"] $120k [+ align="right"] $145k',
+      '<table><caption>Quarterly <i>Results</i></caption><thead><tr><th><p>Metric</p></th><th style="text-align: right"><p>Q1</p></th><th style="text-align: right"><p>Q2</p></th></tr></thead><tbody><tr><th><p>Revenue</p></th><td style="text-align: right"><p>$120k</p></td><td style="text-align: right"><p>$145k</p></td></tr></tbody></table>'
+    );
+    expectOk(
+      '[:table]\n  [++th align="center"] [+ colspan=2] Summary\n  [++] A [+] B',
+      '<table><thead><tr><th style="text-align: center" colspan="2"><p>Summary</p></th></tr></thead><tbody><tr><td><p>A</p></td><td><p>B</p></td></tr></tbody></table>'
+    );
+    expectOk(
+      '[:table]\n  [++] [+ rowspan=2] Group [+] A\n  [++] B',
+      '<table><tbody><tr><td rowspan="2"><p>Group</p></td><td><p>A</p></td></tr><tr><td><p>B</p></td><td></td></tr></tbody></table>'
+    );
+  });
+
+  it("supports standard element attributes on [~], [img], [;;;], [\"], ['], [>], and [ol]", () => {
+    expectOk(
+      '[~@"https://example.com" Click [**here]]',
+      '<p><a href="https://example.com/" rel="noopener noreferrer">Click <b>here</b></a></p>'
+    );
+    expectOk(
+      '[~@"./docs/"]',
+      '<p><a href="./docs/">./docs/</a></p>'
+    );
+    expect(renderSource("[~[**example.com]]").errors[0]?.type).toBe("element_error");
+    expect(renderSource('[~@"javascript:alert(1)" x]').errors[0]?.type).toBe("element_error");
+
+    expectOk(
+      '[:img "./cat.png" alt="A sleeping cat"]',
+      '<img src="./cat.png" alt="A sleeping cat">'
+    );
+    expectOk(
+      '[img@"./cat.png" A sleeping cat]',
+      '<img src="./cat.png" alt="A sleeping cat">'
+    );
+
+    expectOk(
+      '[:;;; "ts"] :::\n  const x = 1;',
+      '<pre class="hl"><code><span class="tok" data-lang="ts">const x = 1;</span></code></pre>',
+      fullRenderer
+    );
+    expect(renderSource('[:;;; "ts" lang=ts] x', fullRenderer).errors[0]?.type).toBe(
+      "too_many_attrs"
+    );
+
+    expectOk(
+      '["@"angle" title] [\'@"corner" note]',
+      "<p>《title》 「note」</p>"
+    );
+    expectOk(
+      '[:> "warn"] Watch out.',
+      '<blockquote class="yamd-bq-warn"><p>Watch out.</p></blockquote>'
+    );
+    expectOk(
+      "[:ol start=5]\n  [+] Five\n  [+ value=10] Ten",
+      '<ol start="5"><li><p>Five</p></li><li value="10"><p>Ten</p></li></ol>'
+    );
   });
 });

@@ -322,8 +322,8 @@ describe("yamd built public API consumer smoke tests", () => {
       });
 
     expect(specRenderer.render(specAst).errors).toEqual([]);
-    expect(totalExamples).toBe(65);
-    expect(verifiedCount).toBeGreaterThanOrEqual(60);
+    expect(totalExamples).toBe(66);
+    expect(verifiedCount).toBeGreaterThanOrEqual(61);
     expect(resolvedRefs).toBe(3);
   });
 });

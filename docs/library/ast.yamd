@@ -17,10 +17,10 @@ This page documents the concrete TypeScript/JavaScript AST representation and ru
 
 [:table]
   [@caption] Concrete JavaScript AST node types
-  [++] [**Type] [+] [**TypeScript Shape] [+] [**Meaning]
+  [++th] Type [+] TypeScript Shape [+] Meaning
   [++] [;text] [+] [;{ type: "text", value: string }] [+] Plain source text (adjacent [;text] nodes merged). Preserves exact newlines and whitespace.
   [++] [;inline_literal] [+] [;{ type: "inline_literal", value: string }] [+] Backtick-delimited literal text (after optional single-space trim).
-  [++] [;tag] [+] [;`{ type: "tag", name: string, attrs: Attr[], named: Record<string, Slot[]>, body: SlotBody }`] [+] Inline bracket construct [;`[name ...]`] with optional [;@(...)] / [;@"…"] attributes.
+  [++] [;tag] [+] [;`{ type: "tag", name: string, attrs: Attr[], named: Record<string, Slot[]>, body: SlotBody }`] [+] Inline bracket construct [;`[name ...]`] with optional [; @(...)] / [; @"…"] attributes.
   [++] [;block] [+] [;`{ type: "block", name: string, attrs: Attr[], named: Record<string, Slot[]>, body: SlotBody }`] [+] [;:]-prefixed block header [;`[:name ...]`] with optional header attributes and indented or same-line body.
   [++] [;literal_block] [+] [;`{ type: "literal_block", children: AstNode[] }`] [+] Indented or guttered [;:::] / [;:::<] / [;:::|] / [;:::|<] block.
 

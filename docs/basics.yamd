@@ -39,7 +39,7 @@ Every symbol tag has an alphanumeric alias that does the exact same thing — us
 
 [:table]
   [@caption] Standard symbol tags and their word aliases
-  [++] [**Symbol] [+] [**Word] [+] [**Result]
+  [++th] Symbol [+] Word [+] Result
   [++] [;`[*]`] [+] [;`[i]`] [+] [;<i>…</i>]
   [++] [;`[**]`] [+] [;`[b]`] [+] [;<b>…</b>]
   [++] [;`[***]`] [+] [;`[bi]`] [+] [;<b><i>…</i></b>]

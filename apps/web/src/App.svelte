@@ -19,7 +19,7 @@
     Overview: `[=yamd Playground]
 
 Hello [*italic], [**bold], [***bold-italic], [u underline], [s strike], x[sup 2], and [;inline code]!
-Smart ["quoted <text>], ['single], [&nabla], [~example.com], raw \`a < b\`, and math [$e^{i\\pi} + 1 = 0].
+Smart ["quoted <text>], ['@"corner" single], [&nabla], [~@"https://example.com" labeled link], raw \`a < b\`, and math [$e^{i\\pi} + 1 = 0].
 
 [$$\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}]
 
@@ -34,13 +34,13 @@ Smart ["quoted <text>], ['single], [&nabla], [~example.com], raw \`a < b\`, and 
       [+] Ordered sub-item 2
 
 [:table]
-  [@caption] Compact 2D [*table]
-  [++] Metric [+] Q1 [+] Q2
-  [++] Revenue [+] $120k [+] $145k
+  [@caption] Compact 2D [*table] with headers & alignment
+  [++th] Metric [+ align="right"] Q1 [+ align="right"] Q2
+  [++] [+th] Revenue [+ align="right"] $120k [+ align="right"] $145k
 
 [hr]
 
-[:;;;] :::
+[:;;; "ts"] :::
   const ok = a < b && b < c;
   // syntax highlighted via injected HighlightAdapter
 

@@ -40,7 +40,7 @@ In addition to the core parser and renderer, [;yamd] ships three optional subpat
 
 [:table]
   [@caption] Configuration options for yamdLoader
-  [++] [**Option] [+] [**Default] [+] [**Behavior]
+  [++th] Option [+] Default [+] Behavior
   [++] [;base] [+] [* required] [+] Directory of [;.yamd] files (relative to Astro [;config.root], absolute path, or [;URL]). Files and folders starting with [;_] or [;.] are ignored.
   [++] [;extension] [+] [;"yamd"] [+] File extension to load (without leading dot).
   [++] [;renderer] [+] [;registerDefaultTags(createRenderer())] [+] Custom yamd [;Renderer] instance (with your adapters and custom tags).
@@ -155,7 +155,7 @@ Import [;yamd/styles.css] and wrap rendered HTML in [;<div class="yamd">…</div
 
 [:table]
   [@caption] CSS custom properties in yamd/styles.css
-  [++] [**Variable] [+] [**Used for]
+  [++th] Variable [+] Used for
   [++] [;--yamd-border] [+] Table borders, horizontal rules, blockquote accents
   [++] [;--yamd-surface-subtle] [+] Code block and inline code backgrounds
   [++] [;--yamd-accent] [+] Links and interactive highlights

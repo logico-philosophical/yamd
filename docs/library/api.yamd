@@ -17,7 +17,7 @@ This document defines the [**entire public API] of the [;yamd] npm package ([;pa
 
 [:table]
   [@caption] Supported package import specifiers
-  [++] [**Import specifier] [+] [**Purpose]
+  [++th] Import specifier [+] Purpose
   [++] [;yamd] [+] Core parser, Zod AST schemas, zero-built-in renderer, standard tag registrars, and URL normalizer.
   [++] [;yamd/codemirror] [+] CodeMirror 6 language & syntax highlighting extension ([;yamdHighlighting]).
   [++] [;yamd/astro] [+] Astro Content Loader ([;yamdLoader]) for building Astro / Starlight documentation sites directly from [;.yamd] files.

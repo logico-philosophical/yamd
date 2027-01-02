@@ -46,7 +46,7 @@ At every point during parsing, the parser is in one of three lexical modes (main
 
 [:table]
   [@caption] Lexical modes and active delimiters
-  [++] [**Mode] [+] [**Active Openers] [+] [**Active Closer] [+] [**Backticks & [;:::] Active?]
+  [++th] Mode [+] Active Openers [+] Active Closer [+] Backticks & [;:::] Active?
   [++] [;normal(level, inBracket)] [+] [;`[`] + [$k] [;<] where [$k \ge \text{level}] [+] [$k] [;>] + [;`]`] iff [;inBracket] is true [+] Yes
   [++] [;literal(level)] ([$\text{level} \ge 1]) [+] [;`[`] + [$k] [;<] where [$k \ge \text{level}] [+] None [+] No
   [++] [;raw] [+] None [+] None [+] No
@@ -582,7 +582,7 @@ All four slot forms reuse [;TAG_OPEN] and [;TAG_CLOSE], so delimiter level escal
 
 [:table]
   [@caption] Slot marker syntax forms
-  [++] [**Form] [+] [**Syntax] [+] [**Scope & Semantics]
+  [++th] Form [+] Syntax [+] Scope & Semantics
   [++] Named slot prefix [+] [;`[@name]`], [;`[@]`] ([;`[a-zA-Z0-9_-]*`]) [+] 0D flat prefix; does [**not] allow space before [;`]`]; consumes optional single trailing [;" "] after [;`]`]; runs until the next slot marker of any kind or end of scope. Empty [;`[@]`] exits an active named prefix back to the default positional stream.
   [++] Named slot block [+] [;`[:@name]`] ([;`[a-zA-Z0-9_-]+`]) [+] Scoped block (allows optional single [;" "] before [;`]`], indented or same-line identical to [;Block]); resolves its body in its own isolated slot scope (supporting arbitrary inner dimensions and nested named slots).
   [++] Positional slot prefix [+] [;`[+]`], [;`[++]`], … ([$d \ge 1] [;+]) [+] Flat prefix at dimension [$d]; does [**not] allow space before [;`]`]; consumes optional single trailing [;" "] after [;`]`]. A trailing marker always creates an empty slot entry.
@@ -715,7 +715,7 @@ Document root evaluates with [;accepts = "blocks"]. Child emissions must satisfy
 
 [:table]
   [@caption] Parent accepts vs. child emits compatibility
-  [++] [**Parent accepts] [+] [**Accepts [;"plain"]] [+] [**Accepts [;"inline"]] [+] [**Accepts [;"block"]]
+  [++th] Parent accepts [+] Accepts [;"plain"] [+] Accepts [;"inline"] [+] Accepts [;"block"]
   [++] [;"plain"] [+] Yes [+] No [+] No
   [++] [;"inline"] [+] Yes [+] Yes [+] No
   [++] [;"blocks"] [+] Yes [+] Yes [+] Yes
@@ -910,13 +910,17 @@ Consequently, an unknown element wrapping another broken element (e.g. [;`[typo 
 
 [:table]
   [@caption] Normative evaluation error conditions
-  [++] [**Error Type] [+] [**Condition]
+  [++th] Error Type [+] Condition
   [++] [;unknown_element] [+] Element [;name] is not registered.
   [++] [;incompatible_content] [+] Element's [;emits] is rejected by parent's [;accepts].
   [++] [;unknown_slot] [+] Document supplies a named slot not declared in the element's [;slots].
   [++] [;missing_slot] [+] A slot with [;count = "required"] was not supplied.
   [++] [;too_many_slots] [+] More than one entry was supplied for an [;"optional"] or [;"required"] slot.
   [++] [;invalid_dimension] [+] Actual positional dimension exceeds the element's or slot's declared dimension.
+  [++] [;unknown_attr] [+] Document supplies an undeclared attribute, flag, or unnamed value on an element or slot with no default key.
+  [++] [;missing_attr] [+] An attribute with [;count = "required"] was not supplied.
+  [++] [;too_many_attrs] [+] A flag or non-[;"many"] attribute was supplied more than once (including via the empty-key default alias, e.g. [;`[:;;; "ts" lang=ts]`]).
+  [++] [;invalid_attr_value] [+] A flag was given a value, a non-flag was given as a bare flag, or a value failed enum/number validation.
   [++] [;element_error] [+] Element's own validation failed (e.g. unsafe URL, invalid HTML entity, thrown adapter error).
   [++] [;missing_paragraph_def] [+] Auto-paragraph flush triggered with no leaf [;"p"] element registered.
 
@@ -975,9 +979,9 @@ Every standard symbol element has an alphanumeric alias sharing the exact same d
 
 [:table]
   [@caption] Standard core elements
-  [++] [**Symbol] [+] [**Alias] [+] [**Shape & Accepts] [+] [**Emits] [+] [**HTML Output]
+  [++th] Symbol [+] Alias [+] Shape & Accepts [+] Emits [+] HTML Output
   [++] — [+] [;p] [+] 0D [;"inline"] [+] [;"block"] [+] [;<p>…</p>]
-  [++] [;>] [+] [;quote] [+] 0D [;"blocks"] [+] [;"block"] [+] [;<blockquote>…</blockquote>]
+  [++] [;>] [+] [;quote] [+] 0D [;"blocks"], opt. [;type] ([;"info"]/[;"warn"], default) [+] [;"block"] [+] [;<blockquote>…</blockquote>] (or [;<blockquote class="yamd-bq-…">])
   [++] [;*] [+] [;i] [+] 0D [;"inline"] [+] [;"inline"] [+] [;<i>…</i>]
   [++] [;**] [+] [;b] [+] 0D [;"inline"] [+] [;"inline"] [+] [;<b>…</b>]
   [++] [;***] [+] [;bi] [+] 0D [;"inline"] [+] [;"inline"] [+] [;<b><i>…</i></b>]
@@ -988,16 +992,16 @@ Every standard symbol element has an alphanumeric alias sharing the exact same d
   [++] [;=]–[;======] [+] [;h1]–[;h6] [+] 0D [;"inline"] [+] [;"block"] [+] [;<h1>…</h1>]–[;<h6>…</h6>]
   [++] [; ;] [+] [;code] [+] 0D [;"inline"] [+] [;"inline"] [+] [;<code>…</code>]
   [++] [; ;;] [+] [;pre] [+] 0D [;"inline"] [+] [;"block"] [+] [;<pre><code>…</code></pre>]
-  [++] [;"] [+] [;q] [+] 0D [;"plain"] [+] [;"plain"] [+] [;“…”]
-  [++] [;'] [+] [;sq] [+] 0D [;"plain"] [+] [;"plain"] [+] [;‘…’]
+  [++] [;"] [+] [;q] [+] 0D [;"plain"], opt. [;type] ([;"normal"]/[;"angle"]/[;"corner"], default) [+] [;"plain"] [+] [;“…”] / [;《…》] / [;『…』]
+  [++] [;'] [+] [;sq] [+] 0D [;"plain"], opt. [;type] ([;"normal"]/[;"angle"]/[;"corner"], default) [+] [;"plain"] [+] [;‘…’] / [;〈…〉] / [;「…」]
   [++] [;\] [+] [;br] [+] 0D [;"plain"] [+] [;"inline"] [+] [;<br>] (ignores body)
   [++] — [+] [;hr] [+] 0D [;"plain"] [+] [;"block"] [+] [;<hr>] (ignores body)
   [++] [;&] [+] [;entity] [+] 0D [;"plain"] [+] [;"inline"] [+] [;&…;] (§12.2)
-  [++] [;~] [+] [;link] [+] 0D [;"plain"] [+] [;"inline"] [+] [;<a href="…">…</a>] (§12.3)
-  [++] — [+] [;img] [+] 0D [;"plain"] [+] [;"block"] [+] [;<img src="…" alt="">] (§12.3)
+  [++] [;~] [+] [;link] [+] 0D [;"inline"], opt. [;href] (default) [+] [;"inline"] [+] [;<a href="…">…</a>] (§12.3)
+  [++] — [+] [;img] [+] 0D [;"plain"], opt. [;src] (default), [;alt] [+] [;"block"] [+] [;<img src="…" alt="…">] (§12.3)
   [++] — [+] [;ul] [+] 1D [;"blocks"] [+] [;"block"] [+] [;<ul><li>…</li></ul>]
-  [++] — [+] [;ol] [+] 1D [;"blocks"] [+] [;"block"] [+] [;<ol><li>…</li></ol>]
-  [++] — [+] [;table] [+] 2D [;"blocks"], opt. [;caption] ([;"inline"]) [+] [;"block"] [+] [;<table><caption>…</caption><tbody>…</tbody></table>] (§12.4)
+  [++] — [+] [;ol] [+] 1D [;"blocks"], opt. [;start], item [;value] [+] [;"block"] [+] [;<ol><li>…</li></ol>]
+  [++] — [+] [;table] [+] 2D [;"blocks"], opt. [;caption] ([;"inline"]), row/cell attrs [+] [;"block"] [+] [;<table>…<thead>…</thead><tbody>…</tbody></table>] (§12.4)
 
 [===12.2 HTML Entity Validation ([;&] / [;entity])]
 
@@ -1033,21 +1037,37 @@ Allowed forms:
 
 All other schemes (such as [;javascript:], [;data:], [;vbscript:], [;file:]) are rejected with [;element_error].
 
-[;~] / [;link] emits the HTML-escaped normalized URL as both [;href] and link text, adding [;rel="noopener noreferrer"] [**only] on external links. [;img] emits [;<img src="…" alt="">] with no [;rel] attribute.
+When [;href] is omitted, [;~] / [;link] expects plain URL text and emits the HTML-escaped normalized URL as both [;href] and link text. When [;href] is supplied (e.g. [;`[~@"example.com" Click [**here]]`]), the body renders as rich inline markup (defaulting to the normalized URL if empty). External links receive [;rel="noopener noreferrer"]. [;img] accepts [;src] (default attribute, falling back to body) and [;alt] (falling back to trimmed body when [;src] is supplied, or [;""]).
 
 [:example]
-  [@title] URL normalization and external link attributes
+  [@title] URL normalization, labeled links, and image alt text
   [:@in] :::
-    [~example.com] [~./docs/] [~#top]
+    [~example.com] [~@"./docs/" Read [**docs]] [~#top]
+
+    [:img "./cat.png" alt="A sleeping cat"]
   [:@out] :::
-    <p><a href="https://example.com/" rel="noopener noreferrer">https://example.com/</a> <a href="./docs/">./docs/</a> <a href="#top">#top</a></p>
-  Inputs [;`[~javascript:alert(1)]`], [;`[~//evil.com]`], and [;`[img #frag]`] all record [;element_error].
+    <p><a href="https://example.com/" rel="noopener noreferrer">https://example.com/</a> <a href="./docs/">Read <b>docs</b></a> <a href="#top">#top</a></p><img src="./cat.png" alt="A sleeping cat">
+  Inputs [;`[~javascript:alert(1)]`], [;`[~//evil.com]`], [;`[~[**example.com]]`], and [;`[img #frag]`] all record [;element_error].
 
-[===12.4 Table Structure & Ragged-Row Padding ([;table])]
+[===12.4 Table Structure, Headers & Ragged-Row Padding ([;table])]
 
-[;table] omits [;<caption>] when no [;caption] slot is supplied, emits [;<caption>…</caption>] whenever a [;caption] slot is present (even if empty), and always wraps rows in [;<tbody>…</tbody>] (emitting [;<table><tbody></tbody></table>] when there are zero rows).
+[;table] omits [;<caption>] when no [;caption] slot is supplied and emits [;<caption>…</caption>] whenever a [;caption] slot is present (even if empty). Rows support [;th] (boolean flag) and [;align] ([;"left"] / [;"center"] / [;"right"]); cells support [;th], [;align] (overriding row [;align]), [;colspan] (integer [$\ge 1]), and [;rowspan] (integer [$\ge 1]).
 
-Let [$M] be the maximum column count across all rows. Every row with fewer than [$M] cells is padded on the right with empty [;<td></td>] elements so the rendered table is always rectangular.
+[:ul]
+  [+] Leading consecutive rows flagged [;`[++th]`] are wrapped in [;<thead>…</thead>], and all cells in a [;th]-flagged row render as [;<th>].
+  [+] Remaining rows (or an empty [;<tbody></tbody>] when there are zero rows) are wrapped in [;<tbody>…</tbody>]; individual cells flagged [;`[+th]`] also render as [;<th>].
+  [+] Alignment emits [;style="text-align: …"] on each affected [;<th>] / [;<td>].
+  [+] Let [$M] be the maximum spanned column width across all rows (summing [;colspan ?? 1] per cell). Every row narrower than [$M] is padded on the right with empty cells ([;<th>] in [;th]-flagged rows, [;<td>] otherwise) so the rendered table is always rectangular.
+
+[:example]
+  [@title] Table headers ([;`[++th]`], [;`[+th]`]), alignment, and [;colspan]
+  [:@in] :::
+    [:table]
+      [@caption] Quarterly [*Results]
+      [++th] Metric [+ align="right"] Q1 [+ align="right"] Q2
+      [++] [+th] Revenue [+ align="right"] $120k [+ align="right"] $145k
+  [:@out] :::
+    <table><caption>Quarterly <i>Results</i></caption><thead><tr><th><p>Metric</p></th><th style="text-align: right"><p>Q1</p></th><th style="text-align: right"><p>Q2</p></th></tr></thead><tbody><tr><th><p>Revenue</p></th><td style="text-align: right"><p>$120k</p></td><td style="text-align: right"><p>$145k</p></td></tr></tbody></table>
 
 [:example]
   [@title] Ragged table rows are padded to uniform width
@@ -1064,15 +1084,15 @@ Math and syntax highlighting are library-agnostic and opt-in:
 
 [:table]
   [@caption] Opt-in adapter elements
-  [++] [**Symbol] [+] [**Alias] [+] [**Accepts] [+] [**Emits] [+] [**Contract]
+  [++th] Symbol [+] Alias [+] Accepts [+] Emits [+] Contract
   [++] [;$] [+] [;math] [+] [;"plain"] [+] [;"inline"] [+] Inline math rendered by an injected math engine; thrown errors become [;element_error].
   [++] [;$$] [+] [;dmath] [+] [;"plain"] [+] [;"block"] [+] Display math rendered by an injected math engine; thrown errors become [;element_error].
-  [++] [; ;;;] [+] [;hl] [+] [;"plain"] [+] [;"block"] [+] [;<pre class="hl"><code>…</code></pre>] with body highlighted by an injected highlighter; thrown errors become [;element_error].
+  [++] [; ;;;] [+] [;hl] [+] [;"plain"], opt. [;lang] (default) [+] [;"block"] [+] [;<pre class="hl"><code>…</code></pre>] with body highlighted by an injected highlighter (passing [;{ language }] when [;lang] is set); thrown errors become [;element_error].
 
 [===12.6 Open / Planned Specification Items]
 
 The following areas are intentionally left open for future drafts:
 
 [:ul]
-  [+] [**Header attributes & semantic tables:] Attribute syntax on closed headers ([;th], [;align=center], [;lang=ts]), labeled links, image alt text, and responsive semantic tables ([;`[:datatable]`]).
+  [+] [**Semantic tables:] Responsive semantic data tables ([;`[:datatable]`]) that can render as tables, transposed grids, or mobile card lists.
   [+] [**Comments:] Choosing between a [;`[// ...]`] tag (e.g. with a [;"void"] emit kind) vs. dedicated raw comment syntax in the grammar.
