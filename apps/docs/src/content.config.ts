@@ -35,12 +35,23 @@ const renderer = registerDefaultTags(createRenderer(), {
 
 const PAGE_DESCRIPTIONS: Record<string, string> = {
   index:
-    "Specification, user guide, and API reference for yamd — a minimal, zero-escape-sequence plain-text markup language.",
-  guide: "Learn how to write yamd, use lists, tables, math, literal blocks, and define custom tags.",
-  api: "Complete public exports (yamd, yamd/codemirror, yamd/astro, yamd/styles.css) and SemVer stability guarantees.",
-  syntax: "Lexical rules, tags, blocks, indentation, literal blocks, inline literals, and named/positional slots.",
-  ast: "The 5-node render-only AST contract, recursive Slot model, and Zod validation schemas.",
-  evaluation: "Evaluator semantics, ElementDef tagged union, auto-paragraphs, error handling, and standard tags.",
+    "Documentation for yamd — a heavyweight markup language that can do lightweight stuff too.",
+  setup:
+    "All ways to set up your environment for writing yamd: browser playground, npm library, math/highlighting adapters, CodeMirror 6, and Astro Starlight.",
+  basics:
+    "Learn how to write yamd: formatting, headings, blocks, lists, tables, literals, level escalation, and math.",
+  "spec/syntax":
+    "Lexical rules, tags, blocks, indentation, literal blocks, inline literals, and named/positional slots.",
+  "spec/ast":
+    "The 5-node render-only AST contract and recursive Slot / SlotBody data model.",
+  "spec/evaluation":
+    "Evaluator semantics, Accepts/Emits compatibility, auto-paragraphs, error model, and standard tag suite.",
+  "library/api":
+    "Complete public exports (yamd, yamd/codemirror, yamd/astro, yamd/styles.css) and SemVer stability guarantees.",
+  "library/custom-elements":
+    "Defining custom leaf, list, grid, and structured elements, validating named slots, injecting adapters, and customizing errors.",
+  "library/integrations":
+    "Using yamd/astro with Astro Starlight, yamd/codemirror in CodeMirror 6, and theming yamd/styles.css.",
 };
 
 export const collections = {

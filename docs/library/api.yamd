@@ -1,12 +1,12 @@
 [=Public API Reference & SemVer Contract]
 
-This document defines the [**entire public API] of the [;yamd] package ([;packages/yamd]). Semantic Versioning (SemVer) guarantees apply [**only] to the entry points, symbols, types, and CSS hooks documented here.
+This document defines the [**entire public API] of the [;yamd] npm package ([;packages/yamd]). Semantic Versioning (SemVer) guarantees apply [**only] to the entry points, symbols, types, and CSS hooks documented here.
 
 [==Runtime & Module Format]
 
 [@ul]
   [+] [**Module format:] Pure ESM ([;"type": "module"]).
-  [+] [**Portability (runs anywhere):] Zero [;node:*] imports, zero DOM globals, and zero runtime [;peggy] compiler dependency. The parser is pre-compiled at build time and runs identically in [**Node.js (≥ 20.19.0)], [**browsers], [**Deno], [**Bun], [**Cloudflare Workers], and other WinterCG / ES2023 JavaScript runtimes.
+  [+] [**Portability (runs anywhere):] Zero [;node:*] imports, zero DOM globals, and zero runtime [;peggy] compiler dependency in [;yamd] and [;yamd/codemirror]. The parser is pre-compiled at build time and runs identically in [**Node.js (≥ 20.19.0)], [**browsers], [**Deno], [**Bun], [**Cloudflare Workers], and other WinterCG / ES2023 JavaScript runtimes.
   [+] [**Runtime dependencies:] [;zod] ([;^4.6.7]).
   [+] [**Optional peer dependencies:]
     [@ul]
@@ -50,7 +50,7 @@ No other subpath imports are supported.
 
 The renderer starts with [**zero built-in elements]. Every tag — including [;"p"] for automatic paragraphs — must be registered through [;renderer.define(...)].
 
-[;createRenderer(options?: RendererOptions): Renderer] creates a new renderer instance with a private tag registry.
+[;createRenderer(options?: RendererOptions): Renderer] creates a new renderer instance with a private [;Map<string, ElementDef>] tag registry (snapshotting definitions on [;define(...)], avoiding prototype collisions and post-registration mutation).
 
 [@;;;] :::
   type Accepts = "plain" | "inline" | "blocks";
@@ -178,27 +178,16 @@ Helper functions exported by [;yamd]:
 
 Requires optional peer dependencies [;@codemirror/language], [;@codemirror/state], and [;@lezer/highlight].
 
-[;yamdHighlighting: Extension] — CodeMirror 6 [;Extension] providing stateful yamd stream lexing (bracket escalation, raw [;:::] / [;:::<] blocks, guttered [;:::|] / [;:::|<] blocks, inline backtick literals, slot markers, and tag names) styled via CSS custom properties ([;--hl-bracket], [;--hl-tag], [;--hl-attr], [;--hl-string], [;--hl-atom]).
+[;yamdHighlighting: Extension] — CodeMirror 6 [;Extension] providing stateful yamd stream lexing styled via CSS custom properties ([;--hl-bracket], [;--hl-tag], [;--hl-attr], [;--hl-string], [;--hl-atom]).
 
 [==3. Astro Content Loader (yamd/astro)]
 
 Requires optional peer dependency [;astro] ([;^5.0.0 || ^6.0.0 || ^7.0.0]) and runs in Node.js at Astro build/dev time (leaving [;yamd] and [;yamd/codemirror] 100% runtime-portable).
 
 [@ul]
-  [+] [;yamdLoader(options: YamdLoaderOptions): Loader] — Reads [;.yamd] files from [;options.base], extracts page [;title] from the leading [;`[=...]`]/[;`[h1 ...]`] heading, annotates headings with deterministic [;id] slugs, populates Astro's [;rendered: { html, metadata: { headings } }] store directly for Starlight TOCs and Pagefind search, and hot-reloads on file changes in dev mode.
-  [+] [;slugifyHeading(text: string): string] — Pure heading-to-slug helper used for anchor IDs and TOC entries.
-
-[@;;;] :::
-  import { defineCollection } from "astro:content";
-  import { docsSchema } from "@astrojs/starlight/schema";
-  import { yamdLoader } from "yamd/astro";
-
-  export const collections = {
-    docs: defineCollection({
-      loader: yamdLoader({ base: "./docs" }),
-      schema: docsSchema(),
-    }),
-  };
+  [+] [;yamdLoader(options: YamdLoaderOptions): Loader] — Loads [;.yamd] files into Astro's Content Layer store with extracted titles, annotated heading IDs, TOC metadata, error checks, and dev hot reload.
+  [+] [;slugifyHeading(text: string): string] — Pure heading-to-slug helper.
+  [+] Exported types: [;YamdHeading], [;YamdLoaderFileContext], [;YamdLoaderOptions].
 
 [==4. Starter Stylesheet (yamd/styles.css)]
 

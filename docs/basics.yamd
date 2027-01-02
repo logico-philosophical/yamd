@@ -1,6 +1,6 @@
-[=yamd User Guide]
+[=Language Basics]
 
-This guide walks through writing documents in [**yamd] and extending the renderer with your own tags.
+This page teaches you how to write documents in [**yamd]. Everything in the language grows out of two primitives: [**brackets] ([;`[...]`] / [;`[@...]`]) for tags, blocks, and slots, and [**literals] (backticks, [;:::], [;:::|]) for raw plain text with zero backslash escaping.
 
 [==1. Paragraphs & Line Breaks]
 
@@ -11,15 +11,15 @@ Write plain text normally. Separate paragraphs with one or more blank lines:
 
   Second paragraph.
 
-Single line breaks stay inside the same paragraph (just like Markdown and HTML). To insert an explicit [;<br>], use [;`[\]`] or [;`[br]`]:
+Single line breaks stay inside the same paragraph (just like HTML and Markdown). To insert an explicit line break ([;<br>]), use [;`[\]`] or [;`[br]`]:
 
 [@;;] :::
   Line one[\]
   Line two
 
-[==2. Tags: Inline Formatting]
+[==2. Inline Formatting]
 
-Wrap text with [;`[name content]`]:
+Wrap text in [;`[name content]`]:
 
 [@;;] :::
   [*italic], [**bold], [***bold italic], [u underline], [s strike],
@@ -49,16 +49,53 @@ Every symbol tag has an alphanumeric alias that does the exact same thing — us
   [++] [;`[']`] [+] [;`[sq]`] [+] ‘…’
   [++] [;`[&]`] [+] [;`[entity]`] [+] [;&…;] (validated HTML entity)
   [++] [;`[~]`] [+] [;`[link]`] [+] [;<a href="…">…</a>] (safe bare URL)
-  [++] [;`[$]`] [* (adapter)] [+] [;`[math]`] [+] Inline math (via injected [;MathAdapter])
+  [++] [;`[$]`] [* (adapter)] [+] [;`[math]`] [+] Inline math
   [++] [;`[=]`] … [;`[======]`] [+] [;`[h1]`] … [;`[h6]`] [+] [;<h1>] … [;<h6>]
   [++] [;`[>]`] [+] [;`[quote]`] [+] [;<blockquote>…</blockquote>]
   [++] [;`[;;]`] [+] [;`[pre]`] [+] [;<pre><code>…</code></pre>]
-  [++] [;`[;;;]`] [* (adapter)] [+] [;`[hl]`] [+] Highlighted code block (via [;HighlightAdapter])
-  [++] [;`[$$]`] [* (adapter)] [+] [;`[dmath]`] [+] Display math (via injected [;MathAdapter])
+  [++] [;`[;;;]`] [* (adapter)] [+] [;`[hl]`] [+] Highlighted code block
+  [++] [;`[$$]`] [* (adapter)] [+] [;`[dmath]`] [+] Display math
 
-Minor HTML tags without symbols: [;`[p]`], [;`[u]`], [;`[s]`], [;`[sup]`], [;`[sub]`], [;`[hr]`], [;`[img]`], [;`[ul]`], [;`[ol]`], [;`[table]`].
+Additional word-only standard tags: [;`[p]`], [;`[u]`], [;`[s]`], [;`[sup]`], [;`[sub]`], [;`[hr]`], [;`[img]`], [;`[ul]`], [;`[ol]`], [;`[table]`].
 
-[==3. Lists, Tables & Slots]
+[==3. Headings & Rules]
+
+Use [;`[=]`] through [;`[======]`] (or [;`[h1]`] through [;`[h6]`]) for headings, and [;`[hr]`] for a thematic break:
+
+[@;;] :::
+  [=Page Title]
+  [==Section]
+  [===Subsection]
+
+  [hr]
+
+[==4. Blocks vs. Inline]
+
+Any tag can be written in [**inline] form ([;`[...]`]) or [**block] form ([;`[@...]`]). They mean the exact same thing — pick whichever reads better.
+
+[===Same-line block]
+
+[@;;] :::
+  [@=] Document Title
+  [@>] A short one-line quote.
+  Hello [@**] bold until end of line
+
+[===Indented block]
+
+Put nothing after the closing [;`]`] (except optional spaces/tabs), then indent the body on the next lines:
+
+[@;;] :::
+  [@>]
+    First paragraph inside the quote.
+
+    Second paragraph inside the quote.
+
+  Back outside the quote.
+
+[@>]
+  [**Tabs vs. spaces:] Pick either spaces or tabs for indentation within a block — mixing tabs and spaces at the same indentation prefix is strictly rejected so indentation never silently shifts.
+
+[==5. Lists, Tables & Slots]
 
 Multi-item elements use [**positional slot prefixes] ([;`[+]`], [;`[++]`], …) or [**positional slot blocks] ([;`[@+]`], [;`[@++]`], …), and [**named slots] ([;`[:name]`] / [;`[@:name]`]).
 
@@ -93,37 +130,9 @@ Write tables compactly (LaTeX-style) or multi-line, with [;`[:caption]`] at eith
       [+] cccc
       [+] dddd
 
-[==4. Blocks vs. Inline]
+[==6. Zero Escaping & Literal Text]
 
-Any tag can be written in [**inline] form ([;`[...]`]) or [**block] form ([;`[@...]`]). They evaluate identically — pick whichever is cleaner to read.
-
-[===Same-line block]
-
-[@;;] :::
-  [@=] Document Title
-  [@>] A short one-line quote.
-  Hello [@**] bold until end of line
-
-[===Indented block]
-
-Put nothing after the closing [;`]`] (except optional spaces/tabs), then indent the body on the next lines:
-
-[@;;] :::
-  [@>]
-    First paragraph inside the quote.
-
-    Second paragraph inside the quote.
-
-  Back outside the quote.
-
-[@>]
-  [**Tabs vs. spaces:] Pick either spaces or tabs for indentation within a block — mixing tabs and spaces at the same indentation prefix is strictly rejected so indentation never silently shifts.
-
-[==5. Zero Escaping & Literal Text]
-
-In yamd, [;\] is [**never] an escape character. Writing [;`\[**hi]`] renders a literal [;\] followed by bold [**hi].
-
-Instead, yamd gives you three clean ways to write literal text:
+In yamd, [;\] is [**never] an escape character. Writing [;`\[**hi]`] renders a literal [;\] followed by bold [**hi]. Instead, yamd provides three structural ways to write literal text:
 
 [===A. Inline Literals (Backticks)]
 
@@ -159,7 +168,7 @@ Need leading spaces, ASCII art, or exact blank lines? Add [;|] to anchor each li
     |  ***
     | *****
 
-[==6. Level Escalation]
+[==7. Level Escalation]
 
 Need literal [;`[`] and [;`]`] inside a tag — or want to mix markup back into a literal block? Add [;<] to raise the delimiter level:
 
@@ -186,9 +195,9 @@ With gutters ([;:::|<]), you can even open nested indented blocks cleanly:
     |   Nested quote inside a guttered literal block
     | back to gutter text
 
-[==7. Math]
+[==8. Math]
 
-Use [;`[$...]`] for inline math and [;`[$$...]`] for display math (via an injected [;MathAdapter] such as KaTeX or MathJax):
+When a math adapter is configured, use [;`[$...]`] for inline math and [;`[$$...]`] for display math:
 
 [@;;] :::
   Euler's identity is [$e^{i\pi} + 1 = 0].
@@ -201,41 +210,8 @@ Rendered live on this page: Euler's identity is [$e^{i\pi} + 1 = 0].
 
 Because [;\] is never an escape character in yamd, LaTeX commands like [;\frac], [;\sqrt], and [;\pi] work verbatim with no double-backslashes.
 
-[==8. Defining Your Own Tags]
-
-The renderer starts with zero built-in elements. Standard tags and custom tags use the exact same [;renderer.define(...)] API:
-
-[@;;;] :::
-  import { createRenderer, escapeHtml, registerDefaultTags, renderOk } from "yamd";
-
-  const renderer = registerDefaultTags(createRenderer())
-    .define(["!", "note"], {
-      type: "leaf",
-      accepts: "blocks",
-      emits: "block",
-      render: (html) => renderOk(`<aside class="note">${html}</aside>`),
-    })
-    .define("#", {
-      type: "leaf",
-      accepts: "plain",
-      emits: "inline",
-      render: (text) => renderOk(`<span class="tag">#${escapeHtml(text)}</span>`),
-    });
-
-Symbols like [;#], [;!], [;?], [;%], [;^], [;-], and [;_] are intentionally unassigned by default so you can bind them to whatever fits your project.
-
-[===Element Accepts & Emits]
-
-Every tag declares what it [**accepts] and what it [**emits]:
+[==Where to Go Next]
 
 [@ul]
-  [+] [;accepts: "plain"] — receives raw, unescaped plain text (rejects inline/block HTML children).
-  [+] [;accepts: "inline"] — receives inline HTML (rejects block children).
-  [+] [;accepts: "blocks"] — receives block HTML, with blank-line auto-paragraphs via the registered [;p] tag.
-  [+] [;emits: "plain"] — outputs raw unescaped text (usable anywhere, even inside [;"plain"] parents like [;`[;;;]`]).
-  [+] [;emits: "inline"] — outputs inline HTML (usable in [;"inline"] and [;"blocks"]).
-  [+] [;emits: "block"] — outputs block HTML (usable only in [;"blocks"], automatically splits surrounding paragraphs).
-
-[===Error Handling]
-
-Unknown tags, invalid nesting, or slot mismatches never crash the render. [;renderer.render(ast)] returns [;{ html, errors }] and emits a visible placeholder (customizable via [;createRenderer({ onError })]).
+  [+] Want the exact formal rules of the language? Read the [**Language Specification] starting at [~../spec/syntax/].
+  [+] Want to define your own custom elements or integrate yamd in JavaScript/TypeScript? See [~../library/custom-elements/].

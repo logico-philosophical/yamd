@@ -1,6 +1,6 @@
 [=AST Specification]
 
-The parser produces an array of [;AstNode] values ([;`Ast = AstNode[]`]).
+A yamd parser produces an ordered list of [;AstNode] values ([;`Ast = AstNode[]`]).
 
 Every node contains [**only] [;type] and its render-relevant fields. No auxiliary parser metadata (such as [;level], [;closedBy], [;tag], [;separator], [;mode], [;ticks], or raw [;slot_prefix] tokens) is permitted on AST nodes — all named and positional slots are resolved directly by the parser into [;{ named, body }].
 
@@ -32,10 +32,6 @@ Every node contains [**only] [;type] and its render-relevant fields. No auxiliar
   [+] A [$d]-dimensional element (e.g. [;`[@ul]`] with [;`[+]`] or [;`[@table]`] with [;`[++]`] / [;`[+]`]) has [;`body: { type: "list", dimension: d, items: Slot[] }`], recursively descending to [;leaf] at depth 0.
   [+] [;named] maps each hoisted named slot ([;`[:name]`] / [;`[@:name]`]) to an ordered [;`Slot[]`] so the parser stays 100% total with zero parse errors.
 
-[==Runtime Validation]
+[==Validation Contract]
 
-The parser's output is never assumed by downstream consumers. The canonical schema lives in [;packages/parser/ast.ts] using Zod v4 [;z.strictObject] + [;z.discriminatedUnion("type", ...)]:
-
-[@ul]
-  [+] Unknown or auxiliary keys on any node or slot fail validation.
-  [+] Both the parser test suite ([;packages/parser/grammar.test.ts]) and the web playground ([;apps/web/src/App.svelte]) validate parser output through [;AstSchema].
+Strict implementations must reject unknown or auxiliary keys on any node or slot. In the JavaScript reference implementation, runtime Zod schemas are exported from [;yamd] (see [~../../library/api/]).

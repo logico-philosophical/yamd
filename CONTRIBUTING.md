@@ -99,7 +99,7 @@ We practice **type-driven development** and want Rust-enum-level static exhausti
 
 ## Change & Verification Checklist
 
-1. Do not change language semantics or public API silently—update [docs/](./docs/) (including [docs/api.yamd](./docs/api.yamd)) and [CHANGELOG.md](./CHANGELOG.md) alongside grammar, evaluator, or API changes.
+1. Do not change language semantics or public API silently—update [docs/](./docs/) (including [docs/library/api.yamd](./docs/library/api.yamd)) and [CHANGELOG.md](./CHANGELOG.md) alongside grammar, evaluator, or API changes.
 2. Add or update tests in `packages/parser/grammar.test.ts` (syntax/AST), `packages/renderer/render.test.ts` (evaluator engine), `packages/tags/tags.test.ts` (standard tag suite), and `packages/yamd/package.test.ts` (built-bundle portability & consumer API).
 3. Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `build:`, `ci:`, `chore:`, with `!` or `BREAKING CHANGE:` for breaking changes) so commits drive SemVer bumps, changelogs, and release notes. Mark AI-authored commits clearly with `[AI]` in the subject and a `Generated-by: Antigravity AI` trailer.
 4. Run all five checks and confirm zero errors and zero warnings:

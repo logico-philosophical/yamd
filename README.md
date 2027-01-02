@@ -120,7 +120,7 @@ const renderer = registerDefaultTags(createRenderer()).define(["!", "note"], {
 import "yamd/styles.css";
 ```
 
-Strictly scoped under `.yamd` so it never leaks into host styles, with `--yamd-*` custom properties for theming (see the [API Reference](https://logico-philosophical.github.io/yamd/docs/api/)).
+Strictly scoped under `.yamd` so it never leaks into host styles, with `--yamd-*` custom properties for theming (see [Integrations & Tooling](https://logico-philosophical.github.io/yamd/docs/library/integrations/)).
 
 ### 5. CodeMirror 6 Highlighting (`yamd/codemirror`)
 
@@ -155,11 +155,12 @@ export const collections = {
 
 ## Documentation
 
-yamd's own documentation is written in [`docs/*.yamd`](./docs/), built with Astro Starlight via `yamd/astro`, and published live:
+yamd's own documentation is written in [`docs/`](./docs/), built with Astro Starlight via `yamd/astro`, and published live:
 
-- [User Guide](https://logico-philosophical.github.io/yamd/docs/guide/) ([source](./docs/guide.yamd)) — Writing yamd, lists, tables, literals, math, and custom tags.
-- [Public API & SemVer Contract](https://logico-philosophical.github.io/yamd/docs/api/) ([source](./docs/api.yamd)) — All exports (`yamd`, `yamd/codemirror`, `yamd/astro`, `yamd/styles.css`) and stability guarantees.
-- [Language Specification](https://logico-philosophical.github.io/yamd/docs/) ([`docs/`](./docs/)) — Formal syntax, AST, and evaluation specs.
+- [Environment Setup](https://logico-philosophical.github.io/yamd/docs/setup/) ([source](./docs/setup.yamd)) — Playground, npm library, adapters, CodeMirror 6, and Astro Starlight.
+- [Language Basics](https://logico-philosophical.github.io/yamd/docs/basics/) ([source](./docs/basics.yamd)) — Writing yamd: formatting, blocks, lists, tables, literals, and math.
+- [Language Specification](https://logico-philosophical.github.io/yamd/docs/spec/syntax/) ([`docs/spec/`](./docs/spec/)) — Formal syntax, AST, and evaluation specs.
+- [JavaScript Library](https://logico-philosophical.github.io/yamd/docs/library/api/) ([`docs/library/`](./docs/library/)) — Public API, SemVer contract, custom elements, and integrations.
 - [Changelog](./CHANGELOG.md) — Release history and `0.4.0 → 0.5.0` migration notes.
 - [Contributing Guide](./CONTRIBUTING.md) — Workspace layout, coding conventions, and development workflow.
 

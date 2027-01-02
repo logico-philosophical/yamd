@@ -1,0 +1,92 @@
+[=Integrations & Tooling]
+
+In addition to the core parser and renderer, [;yamd] ships three optional subpaths for documentation sites, code editors, and drop-in styling.
+
+[==1. Astro & Starlight Docs Loader (yamd/astro)]
+
+[;yamd/astro] provides [;yamdLoader], an Astro Content Layer loader that lets you author an [**Astro Starlight] documentation site entirely in [;.yamd] files — zero Markdown required.
+
+[===Full Starlight Example]
+
+[@;;;] :::
+  // src/content.config.ts
+  import { defineCollection } from "astro:content";
+  import { docsSchema } from "@astrojs/starlight/schema";
+  import katex from "katex";
+  import { createRenderer, registerDefaultTags } from "yamd";
+  import { yamdLoader } from "yamd/astro";
+
+  const renderer = registerDefaultTags(createRenderer(), {
+    math: {
+      render: (tex, { displayMode }) =>
+        katex.renderToString(tex, { displayMode, throwOnError: false }),
+    },
+  });
+
+  export const collections = {
+    docs: defineCollection({
+      loader: yamdLoader({
+        base: "../../docs",
+        renderer,
+        getEntryData: ({ relativePath }) => ({
+          editUrl: `https://github.com/org/repo/edit/main/docs/${relativePath}`,
+        }),
+      }),
+      schema: docsSchema(),
+    }),
+  };
+
+[===YamdLoaderOptions]
+
+[@table]
+  [:caption] Configuration options for yamdLoader
+  [++] [**Option] [+] [**Default] [+] [**Behavior]
+  [++] [;base] [+] [* required] [+] Directory of [;.yamd] files (relative to Astro [;config.root], absolute path, or [;URL]). Files and folders starting with [;_] or [;.] are ignored.
+  [++] [;extension] [+] [;"yamd"] [+] File extension to load (without leading dot).
+  [++] [;renderer] [+] [;registerDefaultTags(createRenderer())] [+] Custom yamd [;Renderer] instance (with your adapters and custom tags).
+  [++] [;stripLeadingH1] [+] [;true] [+] Strips the leading [;`[=...]`] / [;`[h1 ...]`] from the rendered body after extracting it as [;data.title], avoiding duplicate [;<h1>] elements in Starlight.
+  [++] [;injectHeadingIds] [+] [;true] [+] Injects deduplicated [;id="<slug>"] attributes on rendered [;<h1>]–[;<h6>] elements and populates [;rendered.metadata.headings] for Starlight's right-hand TOC.
+  [++] [;getEntryData] [+] [;() => ({})] [+] Hook receiving [;{ id, relativePath, filePath, source, ast, title, headings }] to supply [;description], [;sidebar], [;editUrl], or custom schema fields.
+  [++] [;generateId] [+] Starlight convention [+] Maps [;index.yamd] → [;"index"], [;sub/index.yamd] → [;"sub"], [;spec/syntax.yamd] → [;"spec/syntax"].
+  [++] [;onRenderErrors] [+] Throws [;Error] [+] Called when [;renderer.render(...)] returns errors, failing broken docs builds loudly by default.
+
+In [;astro dev], [;yamdLoader] registers [;options.base] with Astro's file watcher so editing, adding, or deleting any [;.yamd] file hot-reloads the site immediately — even when [;docs/] lives outside the Astro app directory.
+
+[==2. CodeMirror 6 Extension (yamd/codemirror)]
+
+[;yamdHighlighting] is a stateful CodeMirror 6 [;Extension] that highlights bracket escalation ([;`[<...>]`]), raw [;:::] / [;:::<] blocks, guttered [;:::|] / [;:::|<] blocks, inline backtick literals, slot markers ([;`[+]`], [;`[:name]`]), and tag names.
+
+[@;;;] :::
+  import { EditorState } from "@codemirror/state";
+  import { EditorView } from "@codemirror/view";
+  import { yamdHighlighting } from "yamd/codemirror";
+
+  new EditorView({
+    state: EditorState.create({
+      doc: "[=Hello]\n\n[@ul]\n  [+] One\n  [+] Two",
+      extensions: [yamdHighlighting],
+    }),
+    parent: document.getElementById("editor")!,
+  });
+
+Customize token colors by setting these CSS custom properties on your editor container:
+
+[@ul]
+  [+] [;--hl-bracket] — opening/closing bracket delimiters ([;`[`], [;`[<`], [;`]`], [;`>]`])
+  [+] [;--hl-tag] — tag names ([;**], [;=], [;table], …)
+  [+] [;--hl-atom] — slot markers ([;`[+]`], [;`[:name]`]) and gutter bars ([;|])
+  [+] [;--hl-string] — raw literal block bodies and inline backtick literals
+  [+] [;--hl-attr] — [;:::] / [;:::|] literal block markers
+
+[==3. Starter Stylesheet (yamd/styles.css)]
+
+Import [;yamd/styles.css] and wrap rendered HTML in [;<div class="yamd">…</div>]. Every selector is scoped under [;.yamd] and themed via CSS custom properties:
+
+[@table]
+  [:caption] CSS custom properties in yamd/styles.css
+  [++] [**Variable] [+] [**Used for]
+  [++] [;--yamd-border] [+] Table borders, horizontal rules, blockquote accents
+  [++] [;--yamd-surface-subtle] [+] Code block and inline code backgrounds
+  [++] [;--yamd-accent] [+] Links and interactive highlights
+  [++] [;--yamd-error-bg] / [;--yamd-error-text] / [;--yamd-error-border] [+] Non-fatal [;.yamd-error] placeholders
+  [++] [;--yamd-mono] [+] Monospace font stack for [;<code>] and [;<pre>]

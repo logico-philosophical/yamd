@@ -1,0 +1,113 @@
+[=Environment Setup]
+
+There are several ways to start writing and rendering [**yamd], depending on whether you want to experiment in the browser, embed yamd in an application, build an editor, or publish a full documentation site.
+
+[==1. Online Playground (Zero Install)]
+
+The fastest way to try yamd is the interactive playground at [~../../]. It runs the real [;yamd] package directly in your browser with:
+
+[@ul]
+  [+] A CodeMirror 6 editor with [;yamd/codemirror] syntax highlighting, bracket matching, and auto-closing brackets.
+  [+] Live AST inspection in both nested visual boxes and raw JSON (validated through [;AstSchema]).
+  [+] Side-by-side HTML preview with KaTeX math and syntax-highlighted code blocks.
+
+[==2. JavaScript & TypeScript Library]
+
+Install the [;yamd] package from npm (pure ESM, Node.js ≥ 20.19.0):
+
+[@;;] :::
+  npm install yamd
+
+Core [;yamd] has [**zero [;node:*] imports], [**zero DOM globals], and [**zero runtime [;peggy] dependency] — it runs identically in Node.js, browsers, Deno, Bun, Cloudflare Workers, and edge runtimes.
+
+[@;;;] :::
+  import { createRenderer, parse, registerDefaultTags } from "yamd";
+
+  const renderer = registerDefaultTags(createRenderer());
+  const ast = parse("[=Hello, yamd]\n\nWrite [**bold] and [~example.com].");
+  const { html, errors } = renderer.render(ast);
+
+[==3. Adding Math & Syntax Highlighting]
+
+[;yamd] never bundles a math or highlighting engine. Install whichever libraries you prefer (e.g. KaTeX or MathJax; highlight.js, Shiki, or Lezer) and pass thin 1-function adapters:
+
+[@;;] :::
+  npm install katex highlight.js
+
+[@;;;] :::
+  import hljs from "highlight.js";
+  import katex from "katex";
+  import {
+    createRenderer,
+    registerDefaultTags,
+    type HighlightAdapter,
+    type MathAdapter,
+  } from "yamd";
+
+  const math: MathAdapter = {
+    render: (tex, { displayMode }) =>
+      katex.renderToString(tex, { displayMode, throwOnError: false }),
+  };
+
+  const highlight: HighlightAdapter = {
+    highlight: (code, options) =>
+      options?.language != null
+        ? hljs.highlight(code, { language: options.language }).value
+        : hljs.highlightAuto(code).value,
+  };
+
+  const renderer = registerDefaultTags(createRenderer(), { math, highlight });
+
+Remember to include your math and highlighter stylesheets (e.g. [;katex/dist/katex.min.css] and your highlight.js theme CSS) in your page.
+
+[==4. Starter Stylesheet]
+
+Import the optional, [;.yamd]-scoped starter stylesheet so rendered markup looks clean without leaking into host styles:
+
+[@;;;] :::
+  import "yamd/styles.css";
+
+Wrap your rendered output in [;<div class="yamd">…</div>] and optionally override [;--yamd-*] custom properties to match your theme (see [~../library/integrations/]).
+
+[==5. CodeMirror 6 Editor]
+
+If you are building a web editor, install CodeMirror 6 and add [;yamdHighlighting] from [;yamd/codemirror]:
+
+[@;;] :::
+  npm install @codemirror/state @codemirror/view @codemirror/language @lezer/highlight
+
+[@;;;] :::
+  import { EditorState } from "@codemirror/state";
+  import { yamdHighlighting } from "yamd/codemirror";
+
+  const state = EditorState.create({
+    doc: "[=Notes]\n\nWrite [*italic] and [$x^2 + y^2 = z^2].",
+    extensions: [yamdHighlighting],
+  });
+
+[==6. Documentation Site with Astro Starlight]
+
+To publish a full Read-the-Docs–style documentation site written in [;.yamd] (complete with sidebar navigation, right-hand table of contents, dark/light mode, and Pagefind full-text search — just like this site), pair [**Astro Starlight] with [;yamd/astro]:
+
+[@;;] :::
+  npm install astro @astrojs/starlight yamd
+
+Point [;src/content.config.ts] at your [;.yamd] folder using [;yamdLoader]:
+
+[@;;;] :::
+  import { defineCollection } from "astro:content";
+  import { docsSchema } from "@astrojs/starlight/schema";
+  import { yamdLoader } from "yamd/astro";
+
+  export const collections = {
+    docs: defineCollection({
+      loader: yamdLoader({ base: "./docs" }),
+      schema: docsSchema(),
+    }),
+  };
+
+Keep your [;.yamd] source files in a clean [;docs/] directory, completely separated from Astro's configuration. See [~../library/integrations/] for custom renderers, KaTeX/highlighting setup, and [;yamdLoader] options.
+
+[==Next Steps]
+
+Once your environment is ready, head to [~../basics/] to learn how to write yamd.

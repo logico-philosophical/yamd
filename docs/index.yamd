@@ -1,18 +1,33 @@
-[=yamd Specification & Documentation]
+[=yamd Documentation]
 
-This documentation tracks the current design and implemented specification of [**yamd] — a minimal, human-friendly, zero-escape-sequence plain-text markup language.
+[**yamd] is a heavyweight markup language that can do lightweight stuff too — one uniform bracket syntax, zero backslash escaping, a tag-agnostic parser, and first-class custom elements.
 
 [@>]
   Dogfooded in yamd itself: every page on this site is authored as a [;.yamd] source file in [;docs/] and loaded into Astro Starlight via [;yamd/astro] with zero Markdown and zero render errors.
 
-[==Documents]
+[==Start Here]
 
 [@ul]
-  [+] [**User Guide] ([~./guide/]) — Learn how to write yamd, use lists, tables, math, and define custom tags.
-  [+] [**Public API & SemVer Contract] ([~./api/]) — Complete public exports ([;yamd], [;yamd/codemirror], [;yamd/astro], [;yamd/styles.css]) and SemVer stability guarantees.
-  [+] [**Syntax Specification] ([~./syntax/]) — Lexical rules, tags, blocks, indentation, literal blocks, inline literals, and named/positional slots.
-  [+] [**AST Specification] ([~./ast/]) — The 5-node render-only AST contract, recursive [;Slot] model, and Zod validation schemas.
-  [+] [**Evaluation & Rendering] ([~./evaluation/]) — Evaluator semantics, [;ElementDef] tagged union, auto-paragraphs, error handling, standard tags, and open design items.
+  [+] [**Environment Setup] ([~./setup/]) — Every way to get started writing yamd: browser playground, npm library, math/highlighting adapters, CodeMirror 6, and Astro Starlight docs.
+  [+] [**Language Basics] ([~./basics/]) — Learn how to write yamd: formatting, headings, blocks, lists, tables, literals, level escalation, and math.
+
+[==Language Specification]
+
+The formal, runtime-independent specification of the yamd language ([;docs/spec/]):
+
+[@ul]
+  [+] [**Syntax Specification] ([~./spec/syntax/]) — Lexical rules, brackets & nesting levels, blocks vs. tags, indentation, literal blocks, inline literals, and named/positional slots.
+  [+] [**AST Specification] ([~./spec/ast/]) — The 5-node render-only AST contract and recursive [;Slot] / [;SlotBody] data model.
+  [+] [**Evaluation & Standard Tags] ([~./spec/evaluation/]) — Evaluator semantics, [;Accepts]/[;Emits] compatibility, auto-paragraphs, error model, standard tag suite, and open design items.
+
+[==JavaScript Library]
+
+Using and extending the portable [;yamd] npm package ([;docs/library/]):
+
+[@ul]
+  [+] [**Public API & SemVer Contract] ([~./library/api/]) — Complete exports ([;yamd], [;yamd/codemirror], [;yamd/astro], [;yamd/styles.css]), Zod schemas, and SemVer stability guarantees.
+  [+] [**Custom Elements & Adapters] ([~./library/custom-elements/]) — Defining custom leaf, list, grid, and structured elements, validating named slots, injecting math/highlight adapters, and customizing errors.
+  [+] [**Integrations & Tooling] ([~./library/integrations/]) — Building Starlight docs with [;yamd/astro], editor highlighting with [;yamd/codemirror], and theming [;yamd/styles.css].
 
 [==Try It Live]
 

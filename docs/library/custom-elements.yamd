@@ -1,0 +1,115 @@
+[=Custom Elements & Adapters]
+
+Because the yamd parser is [**tag-agnostic] and the renderer starts with [**zero built-in elements], adding a custom tag uses the exact same [;renderer.define(...)] API as every standard tag — no parser plugins, no regex hacks, and no syntax collisions.
+
+[==1. Leaf Elements (0D)]
+
+Use [;type: "leaf"] for elements with a single body (inline tags, callouts, badges, math, code blocks):
+
+[@;;;] :::
+  import { createRenderer, escapeHtml, registerDefaultTags, renderError, renderOk } from "yamd";
+
+  const renderer = registerDefaultTags(createRenderer())
+    .define(["!", "note"], {
+      type: "leaf",
+      accepts: "blocks",
+      emits: "block",
+      render: (html) =>
+        html ? renderOk(`<aside class="note">${html}</aside>`) : renderError("Empty note"),
+    })
+    .define("#", {
+      type: "leaf",
+      accepts: "plain",
+      emits: "inline",
+      render: (text) => renderOk(`<span class="hashtag">#${escapeHtml(text.trim())}</span>`),
+    });
+
+Passing an array of names (e.g. [;`["!", "note"]`]) registers both aliases with the same definition. Symbols [;#], [;!], [;?], [;%], [;^], [;-], and [;_] are intentionally unassigned by [;registerDefaultTags] for user elements.
+
+[==2. Named Slots on Any Element]
+
+Declare [;slots] on any [;ElementDef] to accept hoisted [;`[:name]`] / [;`[@:name]`] slots with automatic cardinality and dimension validation:
+
+[@;;;] :::
+  renderer.define("callout", {
+    type: "leaf",
+    accepts: "blocks",
+    emits: "block",
+    slots: {
+      title: { accepts: "inline", cardinality: "optional" },
+    },
+    render: (bodyHtml, slots) => {
+      const titleSlot = slots.title?.[0];
+      const heading =
+        titleSlot?.body.type === "leaf"
+          ? `<div class="callout-title">${titleSlot.body.value}</div>`
+          : "";
+      return renderOk(`<aside class="callout">${heading}${bodyHtml}</aside>`);
+    },
+  });
+
+Authors can now write [;`[:title]`] anywhere inside [;`[@callout]`]:
+
+[@;;] :::
+  [@callout]
+    [:title] Heads [*up]
+    This body accepts full paragraphs and nested blocks.
+
+Each [;SlotSpec] supports:
+
+[@ul]
+  [+] [;accepts]: [;"plain"] | [;"inline"] | [;"blocks"] — content mode for that slot (independent of the parent body's [;accepts]).
+  [+] [;dimension]: expected positional dimension inside the slot (defaults to [;0]).
+  [+] [;cardinality]: [;"optional"] (0 or 1, default), [;"required"] (exactly 1), or [;"many"] (0 or more).
+
+[==3. Multi-Dimensional Elements (list, grid, structured)]
+
+[@ul]
+  [+] [**[;type: "list"] (1D):] Receives [;`{ items: readonly string[], slots }`] — ideal for custom lists, steppers, or tabs.
+  [+] [**[;type: "grid"] (2D):] Receives [;`{ rows: readonly (readonly string[])[], slots }`] — ideal for tables, matrices, or comparison grids.
+  [+] [**[;type: "structured"] (arbitrary [$d]D):] Receives [;{ body: EvaluatedSlotBody, slots }] at any declared [;dimension].
+
+[@;;;] :::
+  renderer.define("steps", {
+    type: "list",
+    accepts: "blocks",
+    emits: "block",
+    render: ({ items }) =>
+      renderOk(`<ol class="steps">${items.map((item) => `<li>${item}</li>`).join("")}</ol>`),
+  });
+
+[==4. Math & Syntax Highlighting Adapters]
+
+Pass library-agnostic [;MathAdapter] and [;HighlightAdapter] objects into [;registerDefaultTags], or register them individually with [;registerMathTags] and [;registerHighlightTags]:
+
+[@;;;] :::
+  import {
+    createRenderer,
+    registerDefaultTags,
+    registerHighlightTags,
+    registerMathTags,
+  } from "yamd";
+
+  const renderer = registerDefaultTags(createRenderer());
+  registerMathTags(renderer, {
+    render: (tex, { displayMode }) => myMathLib.render(tex, displayMode),
+  });
+  registerHighlightTags(renderer, {
+    highlight: (code, options) => myHighlighter.highlight(code, options?.language),
+  });
+
+If an adapter throws an exception, yamd catches it and turns it into a non-fatal [;element_error] so one broken equation never crashes the whole page.
+
+[==5. Custom Error Formatting]
+
+Pass [;onError] to [;createRenderer] to customize placeholder output while still collecting structured [;RenderError] objects in [;result.errors]:
+
+[@;;;] :::
+  const renderer = createRenderer({
+    onError: (error) => {
+      if (error.type === "unknown_element") {
+        return `<mark>Unknown tag [${error.name}]</mark>`;
+      }
+      return `<mark>${error.type}</mark>`;
+    },
+  });

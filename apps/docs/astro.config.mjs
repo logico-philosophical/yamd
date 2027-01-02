@@ -8,7 +8,7 @@ export default defineConfig({
     starlight({
       title: "yamd",
       description:
-        "Minimal, human-friendly, zero-escape-sequence plain-text markup language.",
+        "A heavyweight markup language that can do lightweight stuff too.",
       social: [
         {
           icon: "github",
@@ -24,14 +24,22 @@ export default defineConfig({
       customCss: ["katex/dist/katex.min.css", "./src/styles/custom.css"],
       sidebar: [
         { label: "Overview", slug: "index" },
-        { label: "User Guide", slug: "guide" },
+        { label: "Environment Setup", slug: "setup" },
+        { label: "Language Basics", slug: "basics" },
         {
-          label: "Reference & Specification",
+          label: "Language Specification",
           items: [
-            { label: "Public API & SemVer", slug: "api" },
-            { label: "Syntax Specification", slug: "syntax" },
-            { label: "AST Specification", slug: "ast" },
-            { label: "Evaluation & Rendering", slug: "evaluation" },
+            { label: "Syntax", slug: "spec/syntax" },
+            { label: "AST", slug: "spec/ast" },
+            { label: "Evaluation & Standard Tags", slug: "spec/evaluation" },
+          ],
+        },
+        {
+          label: "JavaScript Library",
+          items: [
+            { label: "Public API & SemVer", slug: "library/api" },
+            { label: "Custom Elements & Adapters", slug: "library/custom-elements" },
+            { label: "Integrations & Tooling", slug: "library/integrations" },
           ],
         },
         {

@@ -1,5 +1,7 @@
 [=Syntax Specification]
 
+This document defines the lexical and syntactic grammar of the [**yamd] language. The parser is [**tag-agnostic]: it has no hardcoded list of element names and parses all standard and custom elements with the exact same rules.
+
 [==Core Principles]
 
 [@ol]
