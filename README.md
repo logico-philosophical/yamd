@@ -144,7 +144,26 @@ const renderer = registerDefaultTags(createRenderer())
 const { nodes, errors } = renderer.renderTree(ast);
 ```
 
-See this in action on the [live Language Specification](https://logico-philosophical.github.io/yamd/docs/spec/), where all 64 `[@example]` cards render as hydrated Svelte 5 islands with Copy buttons and HTML/Preview toggles inside Astro Starlight—with zero MDX and zero framework dependencies in `yamd`.
+Walk `nodes` (`html` | `element` | `component`) with a ~15-line recursive component in your framework of choice—for example, in Svelte 5:
+
+```svelte
+{#each nodes as node}
+  {#if node.type === "html"}
+    {@html node.html}
+  {:else if node.type === "element"}
+    <svelte:element this={node.tag} {...node.attrs}>
+      <YamdNodes nodes={node.children} {components} />
+    </svelte:element>
+  {:else if node.type === "component"}
+    {@const Comp = components[node.name]}
+    <Comp {...node.props}>
+      {#if node.children}<YamdNodes nodes={node.children} {components} />{/if}
+    </Comp>
+  {/if}
+{/each}
+```
+
+See full **Svelte, React, Astro Starlight, and `renderNodesToHtml`** guides in [Custom Elements & Adapters](https://logico-philosophical.github.io/yamd/docs/library/custom-elements/) and [Integrations & Tooling](https://logico-philosophical.github.io/yamd/docs/library/integrations/), or inspect it live on the [Language Specification](https://logico-philosophical.github.io/yamd/docs/spec/), where all 64 `[@example]` cards render as hydrated Svelte 5 islands inside Astro Starlight—with zero MDX and zero framework dependencies in `yamd`.
 
 ### 4. Starter Stylesheet (`yamd/styles.css`)
 

@@ -67,7 +67,61 @@ To mount custom elements (defined with [;renderComponent(...)]) as hydrated [**S
     },
   });
 
-Inside [;YamdContent.astro], read [;Astro.locals.starlightRoute.entry.rendered?.metadata?.nodes] and walk the [;RenderNode] tree recursively: render [;{ type: "html" }] via [;<Fragment set:html={...} />], render [;{ type: "element" }] with its HTML tag and children, and mount [;{ type: "component" }] as an Astro island (e.g. [;<Example client:visible {...props} />]). All static prose ships zero client JavaScript, while interactive components hydrate lazily on scroll.
+Inside [;YamdContent.astro], read [;entry.rendered.metadata.nodes] and hand it to a recursive [;YamdNodes.astro] component:
+
+[@;;] :::
+  ---
+  // src/components/YamdContent.astro
+  import "@astrojs/starlight/style/markdown.css";
+  import type { RenderNode } from "yamd";
+  import YamdNodes from "./YamdNodes.astro";
+
+  const metadata = Astro.locals.starlightRoute.entry.rendered?.metadata;
+  const nodes =
+    metadata != null && Array.isArray(metadata.nodes)
+      ? (metadata.nodes as readonly RenderNode[])
+      : null;
+  ---
+
+  <div class="sl-markdown-content">
+    {nodes != null ? <YamdNodes nodes={nodes} /> : <slot />}
+  </div>
+
+[@;;] :::
+  ---
+  // src/components/YamdNodes.astro
+  import type { RenderNode } from "yamd";
+  import Example from "./Example.svelte";
+
+  type Props = { nodes: readonly RenderNode[] };
+  const { nodes } = Astro.props;
+  ---
+
+  {
+    nodes.map((node) => {
+      if (node.type === "html") {
+        return <Fragment set:html={node.html} />;
+      }
+      if (node.type === "element") {
+        const Tag = node.tag as any;
+        return (
+          <Tag {...(node.attrs ?? {})}>
+            <Astro.self nodes={node.children} />
+          </Tag>
+        );
+      }
+      if (node.name === "example") {
+        return (
+          <Example client:visible {...node.props}>
+            {node.children != null && <Astro.self nodes={node.children} />}
+          </Example>
+        );
+      }
+      return null;
+    })
+  }
+
+All static prose ships zero client JavaScript, while interactive components SSR cleanly for Pagefind search and hydrate lazily on scroll. Remember to add Starlight's [;.not-content] class to custom UI component roots so Starlight's Markdown spacing rules do not alter your component chrome.
 
 [==2. CodeMirror 6 Extension (yamd/codemirror)]
 

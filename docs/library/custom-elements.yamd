@@ -130,7 +130,111 @@ Need an element to mount a live [**Svelte], [**Astro], [**React], or [**Vue] com
 
   const { nodes, errors } = renderer.renderTree(ast);
 
-All standard container tags ([;p], [;>], [;ul], [;ol], [;table], [;**], …) automatically fold component-free branches into a single [;{ type: "html" }] string while keeping branches around a component structural ([;{ type: "element" }]), so interactive components can nest inside blockquotes, lists, tables, or other components. [;yamd/astro] stores this folded [;RenderNode] tree in [;entry.rendered.metadata.nodes], which powers the interactive Svelte [;`[@example]`] cards on this site's specification page.
+All standard container tags ([;p], [;>], [;ul], [;ol], [;table], [;**], …) automatically fold component-free branches into a single [;{ type: "html" }] string while keeping branches around a component structural ([;{ type: "element" }]), so interactive components can nest inside blockquotes, lists, tables, or other components.
+
+[===What to Do with the renderTree() Result]
+
+[;nodes] is a plain, serializable array of three node variants:
+
+[@ul]
+  [+] [;{ type: "html", html }] — Pre-rendered static HTML chunk (adjacent chunks are already merged).
+  [+] [;{ type: "element", tag, attrs?, children }] — Structural HTML wrapper preserved around a nested component (e.g. a [;<blockquote>] or [;<li>] containing a component).
+  [+] [;{ type: "component", name, props, children?, slots? }] — Your custom component invocation.
+
+Because [;RenderNode] is framework-agnostic, rendering it in your UI framework takes a tiny recursive component (~20 lines):
+
+[===A. Rendering in Svelte 5]
+
+[@;;] :::
+  <!-- YamdNodes.svelte -->
+  <script lang="ts">
+    import type { Component } from "svelte";
+    import type { RenderNode } from "yamd";
+    import YamdNodes from "./YamdNodes.svelte";
+
+    type Props = {
+      nodes: readonly RenderNode[];
+      components: Readonly<Record<string, Component<any>>>;
+    };
+
+    let { nodes, components }: Props = $props();
+  </script>
+
+  {#each nodes as node}
+    {#if node.type === "html"}
+      {@html node.html}
+    {:else if node.type === "element"}
+      <svelte:element this={node.tag} {...node.attrs}>
+        <YamdNodes nodes={node.children} {components} />
+      </svelte:element>
+    {:else if node.type === "component"}
+      {@const Comp = components[node.name]}
+      {#if Comp != null}
+        <Comp {...node.props}>
+          {#if node.children != null && node.children.length > 0}
+            <YamdNodes nodes={node.children} {components} />
+          {/if}
+        </Comp>
+      {/if}
+    {/if}
+  {/each}
+
+Then render any parsed yamd document by passing your component map:
+
+[@;;] :::
+  <YamdNodes {nodes} components={{ example: Example }} />
+
+[===B. Rendering in React]
+
+[@;;;] :::
+  import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
+  import type { RenderNode } from "yamd";
+
+  export function YamdNodes({
+    nodes,
+    components,
+  }: {
+    nodes: readonly RenderNode[];
+    components: Readonly<Record<string, ComponentType<any>>>;
+  }): ReactNode {
+    return nodes.map((node, i) => {
+      if (node.type === "html") {
+        return <span key={i} dangerouslySetInnerHTML={{ __html: node.html }} />;
+      }
+      if (node.type === "element") {
+        return createElement(
+          node.tag,
+          { ...node.attrs, key: i },
+          <YamdNodes nodes={node.children} components={components} />
+        );
+      }
+      const Comp = components[node.name];
+      if (Comp == null) return null;
+      return (
+        <Comp key={i} {...node.props}>
+          {node.children != null ? (
+            <YamdNodes nodes={node.children} components={components} />
+          ) : null}
+        </Comp>
+      );
+    });
+  }
+
+[===C. Rendering in Astro Starlight]
+
+[;yamd/astro] stores the folded [;`RenderNode[]`] tree in [;entry.rendered.metadata.nodes] so you can mount hydrated Svelte, React, or Vue islands inside Starlight with full SSR and Pagefind search — see [~../integrations/] for the complete [;YamdContent.astro] and [;YamdNodes.astro] templates.
+
+[===D. Serializing Back to Static HTML]
+
+Need plain HTML for RSS feeds, emails, or static fallbacks? Pass [;nodes] (or an [;onComponent] option to [;createRenderer]) into [;renderNodesToHtml]:
+
+[@;;;] :::
+  import { renderNodesToHtml } from "yamd";
+
+  const html = renderNodesToHtml(nodes, {
+    onComponent: (node) =>
+      node.name === "example" ? `<pre><code>${String(node.props.input)}</code></pre>` : "",
+  });
 
 [==6. Custom Error Formatting]
 
