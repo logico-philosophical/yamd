@@ -54,7 +54,7 @@ Everything in **yamd** comes down to two primitives:
 | Formatting | `[*italic]`, `[**bold]`, `[***both]`, `[;code]`, `["curly quotes]`, `[~example.com]` |
 | Blocks | `[@>]` indented or same-line—indistinguishable from `[>...]` to the renderer |
 | Lists & tables | `[@ul]` with `[+]` / `[@+]`, `[@table]` with `[++]` / `[+]` and `[:caption]` |
-| Literal text | `` `[**literal]` ``, raw `:::`, guttered `:::|`, or bracket escalation `[<**has [brackets]>]` |
+| Literal text | `` `[**literal]` ``, raw `:::`, guttered `:::\|`, or bracket escalation `[<**has [brackets]>]` |
 | Math & code | `[$e^{i\pi} + 1 = 0]`, `[$$...]`, `[@;;] :::`, `[@;;;] :::` (bring KaTeX, MathJax, Shiki, hljs) |
 | Authoring & docs | Built-in CodeMirror 6 highlighting (`yamd/codemirror`) & Astro Starlight loader (`yamd/astro`) |
 
