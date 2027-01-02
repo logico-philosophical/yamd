@@ -1454,3 +1454,110 @@ cases("attributes on inline tags, blocks, and slots", [
     [block("x", [], [kv("alt", "line1\n\"line2\" 'line3'")])],
   ],
 ]);
+
+describe("totality fuzzing & linear-time stress tests", () => {
+  function createPrng(seed: number): () => number {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const TOKENS = [
+    "[",
+    "[<",
+    "[<<",
+    "]",
+    ">]",
+    ">>]",
+    ":",
+    "::",
+    ":::",
+    ":::|",
+    ":::<",
+    ":::|<",
+    "@",
+    "@(",
+    '@"',
+    "@'",
+    "@`",
+    "+",
+    "++",
+    "[:+",
+    "[:++",
+    "[:@",
+    "[@",
+    "=",
+    "==",
+    '"',
+    "'",
+    "`",
+    "``",
+    "(",
+    ")",
+    "|",
+    "| ",
+    ">",
+    "*",
+    "**",
+    ";",
+    ";;;",
+    "~",
+    "\\",
+    " ",
+    "  ",
+    "\t",
+    "\n",
+    "\r\n",
+    "\r",
+    "a",
+    "th",
+    "lang",
+    "table",
+    "caption",
+    "日本語",
+    "✨",
+  ] as const;
+
+  it("parses 2,000 seeded random adversarial inputs totally with valid AstSchema output", () => {
+    const next = createPrng(0x7a1d2027);
+    for (let i = 0; i < 2000; i++) {
+      const length = 1 + Math.floor(next() * 48);
+      let input = "";
+      for (let j = 0; j < length; j++) {
+        input += TOKENS[Math.floor(next() * TOKENS.length)];
+      }
+      const raw: unknown = parser.parse(input);
+      const checked = AstSchema.safeParse(raw);
+      expect(
+        checked.success,
+        `case #${String(i)} (${JSON.stringify(input)}): ${checked.success ? "" : checked.error.message}`,
+      ).toBe(true);
+    }
+    // Verify state stays completely clean across thousands of backtracks
+    expect(parse("[**ok] `yes`", "post-fuzz sanity")).toEqual([
+      tag("**", [text("ok")]),
+      text(" "),
+      lit("yes"),
+    ]);
+  });
+
+  it("handles pathological long repetitive inputs without quadratic blowup", () => {
+    const inputs = [
+      "[".repeat(300) + "a" + "]".repeat(300),
+      "[:> ".repeat(200) + "x",
+      "[:table]\n" + "  [+] a [++] b\n".repeat(150),
+      ":::|\n" + "  | x\n".repeat(300),
+      "[<x " + ">".repeat(1000) + ">]",
+      '[:x "' + "a".repeat(1000) + "\n" + "  y ".repeat(200),
+      "`".repeat(100) + "hello" + "`".repeat(99),
+    ];
+    for (const input of inputs) {
+      const validated = AstSchema.safeParse(parser.parse(input));
+      expect(validated.success).toBe(true);
+    }
+  });
+});

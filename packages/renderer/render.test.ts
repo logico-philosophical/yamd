@@ -1039,3 +1039,93 @@ describe("typed attribute validation and inference", () => {
     }).toThrow(/Multiple default attributes/);
   });
 });
+
+describe("renderer totality fuzzing", () => {
+  function createPrng(seed: number): () => number {
+    let state = seed >>> 0;
+    return () => {
+      state = (state + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const TOKENS = [
+    "[",
+    "[<",
+    "]",
+    ">]",
+    "[:>",
+    "[:**",
+    "[:ul",
+    "[:table",
+    "[:;;;",
+    "[~@",
+    "[**",
+    "[*",
+    "[;",
+    "[+",
+    "[++",
+    "[:+",
+    "[:++",
+    "[@caption",
+    "[:@caption",
+    "[@]",
+    "(",
+    ")",
+    "=",
+    '"',
+    "'",
+    "`",
+    ":::",
+    ":::|",
+    "| ",
+    " ",
+    "  ",
+    "\n",
+    "\n\n",
+    "th",
+    "lang",
+    "align",
+    "right",
+    "hi",
+  ] as const;
+
+  it("renders 1,000 seeded random adversarial documents without ever throwing", () => {
+    const r = createTestRenderer()
+      .define("table", {
+        type: "grid",
+        accepts: "blocks",
+        emits: "block",
+        slots: { caption: { accepts: "inline", count: "optional" } },
+        rowAttrs: { th: { type: "flag" } },
+        cellAttrs: {
+          th: { type: "flag" },
+          align: { type: "enum", values: ["left", "center", "right"] },
+        },
+        render: ({ rows }) => renderOk(`<table>${String(rows.length)}</table>`),
+      })
+      .define("ul", {
+        type: "list",
+        accepts: "blocks",
+        emits: "block",
+        render: ({ items }) => renderOk(`<ul>${items.join("")}</ul>`),
+      });
+
+    const next = createPrng(0x2027beef);
+    for (let i = 0; i < 1000; i++) {
+      const length = 1 + Math.floor(next() * 40);
+      let input = "";
+      for (let j = 0; j < length; j++) {
+        input += TOKENS[Math.floor(next() * TOKENS.length)];
+      }
+      const ast = parse(input);
+      const res = r.render(ast);
+      expect(typeof res.html, `case #${String(i)}`).toBe("string");
+      expect(Array.isArray(res.errors), `case #${String(i)}`).toBe(true);
+      const treeRes = r.renderTree(ast);
+      expect(Array.isArray(treeRes.nodes), `case #${String(i)}`).toBe(true);
+    }
+  });
+});
