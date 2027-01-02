@@ -4,6 +4,7 @@ export default defineConfig({
   entry: {
     index: "src/index.ts",
     codemirror: "src/codemirror.ts",
+    astro: "src/astro.ts",
   },
   format: ["esm"],
   platform: "neutral",
@@ -18,5 +19,6 @@ export default defineConfig({
   fixedExtension: false,
   deps: {
     alwaysBundle: [/^@yamd\//],
+    neverBundle: [/^node:/],
   },
 });

@@ -1,0 +1,101 @@
+/* Syntax highlighting tokens emitted by Lezer classHighlighter inside [@;;;] blocks */
+.sl-markdown-content pre.hl {
+  background-color: var(--sl-color-gray-6);
+  border: 1px solid var(--sl-color-hairline-shade);
+  border-radius: 0.4rem;
+  padding: 0.9rem 1.1rem;
+  overflow-x: auto;
+}
+
+.sl-markdown-content pre.hl code {
+  background: transparent;
+  padding: 0;
+  font-size: 0.88rem;
+}
+
+.sl-markdown-content .tok-keyword {
+  color: #7c3aed;
+  font-weight: 600;
+}
+
+.sl-markdown-content .tok-string,
+.sl-markdown-content .tok-string2 {
+  color: #047857;
+}
+
+.sl-markdown-content .tok-number,
+.sl-markdown-content .tok-bool,
+.sl-markdown-content .tok-atom {
+  color: #b45309;
+}
+
+.sl-markdown-content .tok-comment {
+  color: var(--sl-color-gray-3);
+  font-style: italic;
+}
+
+.sl-markdown-content .tok-variableName {
+  color: var(--sl-color-text);
+}
+
+.sl-markdown-content .tok-propertyName,
+.sl-markdown-content .tok-typeName {
+  color: #1d4ed8;
+}
+
+.sl-markdown-content .tok-operator,
+.sl-markdown-content .tok-punctuation {
+  color: var(--sl-color-gray-3);
+}
+
+:root[data-theme="dark"] .sl-markdown-content .tok-keyword {
+  color: #c4b5fd;
+}
+
+:root[data-theme="dark"] .sl-markdown-content .tok-string,
+:root[data-theme="dark"] .sl-markdown-content .tok-string2 {
+  color: #6ee7b7;
+}
+
+:root[data-theme="dark"] .sl-markdown-content .tok-number,
+:root[data-theme="dark"] .sl-markdown-content .tok-bool,
+:root[data-theme="dark"] .sl-markdown-content .tok-atom {
+  color: #fbbf24;
+}
+
+:root[data-theme="dark"] .sl-markdown-content .tok-propertyName,
+:root[data-theme="dark"] .sl-markdown-content .tok-typeName {
+  color: #93c5fd;
+}
+
+/* Collapse auto-paragraph margins inside compact list items and table cells */
+.sl-markdown-content li > p:first-child,
+.sl-markdown-content td > p:first-child,
+.sl-markdown-content th > p:first-child {
+  margin-top: 0;
+}
+
+.sl-markdown-content li > p:last-child,
+.sl-markdown-content td > p:last-child,
+.sl-markdown-content th > p:last-child {
+  margin-bottom: 0;
+}
+
+.sl-markdown-content table caption {
+  caption-side: top;
+  text-align: left;
+  font-size: 0.9rem;
+  color: var(--sl-color-gray-2);
+  margin-bottom: 0.4rem;
+}
+
+.sl-markdown-content .yamd-error {
+  display: inline-block;
+  padding: 0.1em 0.45em;
+  border-radius: 4px;
+  font-family: var(--sl-font-mono);
+  font-size: 0.85em;
+  background: var(--sl-color-red-low);
+  color: var(--sl-color-red-high);
+  border: 1px solid var(--sl-color-red);
+}

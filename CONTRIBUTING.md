@@ -8,14 +8,15 @@ This is a **Turborepo** monorepo managed with **npm workspaces** (`packages/*`, 
 
 ```text
 yamd/
-├── docs/                  # @yamd/docs — Specification & guide dogfooded in .yamd (rendered by yamd)
+├── docs/                  # Pure .yamd documentation source files (separated from site builder)
 ├── packages/
-│   ├── yamd/              # yamd — Publishable portable ESM bundle (yamd, yamd/codemirror, yamd/styles.css)
+│   ├── yamd/              # yamd — Publishable ESM bundle (yamd, yamd/codemirror, yamd/astro, yamd/styles.css)
 │   ├── parser/            # @yamd/parser — Peggy grammar, build-time pre-compiler, Zod AST schema
 │   ├── renderer/          # @yamd/renderer — Pure evaluator/renderer engine (zero built-in tags)
 │   ├── tags/              # @yamd/tags — Standard tag suite registered via renderer.define()
 │   └── utils/             # @yamd/utils — Exhaustive union matching (matchString, matchObject, assertNever)
 └── apps/
+    ├── docs/              # @yamd/docs — Astro Starlight docs site powered by yamd/astro
     └── web/               # @yamd/web — Svelte 5 + Vite + CodeMirror playground
 ```
 

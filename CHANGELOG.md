@@ -17,6 +17,7 @@ Complete ground-up redesign of **yamd** as a portable, zero-escape-sequence mark
 - **Zero-dependency standard tag suite (`registerDefaultTags`):** Core tags with alphanumeric counterparts (`*`/`i`, `**`/`b`, `***`/`bi`, `>`/`quote`, `=`–`======`/`h1`–`h6`, `;`/`code`, `;;`/`pre`, `"`/`q`, `'`/`sq`, `\`/`br`, `&`/`entity`, `~`/`link`, `img`, `p`, `u`, `s`, `sup`, `sub`, `hr`, `ul`, `ol`, `table` with `[:caption]`) and OWASP-aligned `normalizeUrl`.
 - **Library-agnostic DI adapters:** `registerMathTags` (`MathAdapter`) and `registerHighlightTags` (`HighlightAdapter`) with no bundled math or syntax-highlighting dependencies.
 - **CodeMirror 6 subpath (`yamd/codemirror`):** Stateful `yamdHighlighting` extension with optional peer dependencies.
+- **Astro / Starlight Content Loader (`yamd/astro`):** `yamdLoader` and `slugifyHeading` for building Astro Starlight documentation sites directly from `.yamd` files with automatic heading IDs, TOC extraction, and dev hot reload.
 - **Scoped starter stylesheet (`yamd/styles.css`):** `.yamd`-scoped CSS with `--yamd-*` custom properties.
 - **Public API & SemVer spec:** Documented in [docs/api.yamd](./docs/api.yamd).
 

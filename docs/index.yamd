@@ -3,16 +3,16 @@
 This documentation tracks the current design and implemented specification of [**yamd] — a minimal, human-friendly, zero-escape-sequence plain-text markup language.
 
 [@>]
-  Dogfooded in yamd itself: every page on this site is authored as a [;.yamd] source file and rendered at build time by the [;yamd] package with zero render errors.
+  Dogfooded in yamd itself: every page on this site is authored as a [;.yamd] source file in [;docs/] and loaded into Astro Starlight via [;yamd/astro] with zero Markdown and zero render errors.
 
 [==Documents]
 
 [@ul]
-  [+] [**User Guide] ([~./guide.html]) — Learn how to write yamd, use lists, tables, math, and define custom tags.
-  [+] [**Public API & SemVer Contract] ([~./api.html]) — Complete public exports ([;yamd], [;yamd/codemirror], [;yamd/styles.css]) and SemVer stability guarantees.
-  [+] [**Syntax Specification] ([~./syntax.html]) — Lexical rules, tags, blocks, indentation, literal blocks, inline literals, and named/positional slots.
-  [+] [**AST Specification] ([~./ast.html]) — The 5-node render-only AST contract, recursive [;Slot] model, and Zod validation schemas.
-  [+] [**Evaluation & Rendering] ([~./evaluation.html]) — Evaluator semantics, [;ElementDef] tagged union, auto-paragraphs, error handling, standard tags, and open design items.
+  [+] [**User Guide] ([~./guide/]) — Learn how to write yamd, use lists, tables, math, and define custom tags.
+  [+] [**Public API & SemVer Contract] ([~./api/]) — Complete public exports ([;yamd], [;yamd/codemirror], [;yamd/astro], [;yamd/styles.css]) and SemVer stability guarantees.
+  [+] [**Syntax Specification] ([~./syntax/]) — Lexical rules, tags, blocks, indentation, literal blocks, inline literals, and named/positional slots.
+  [+] [**AST Specification] ([~./ast/]) — The 5-node render-only AST contract, recursive [;Slot] model, and Zod validation schemas.
+  [+] [**Evaluation & Rendering] ([~./evaluation/]) — Evaluator semantics, [;ElementDef] tagged union, auto-paragraphs, error handling, standard tags, and open design items.
 
 [==Try It Live]
 

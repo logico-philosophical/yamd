@@ -8,7 +8,10 @@ This document defines the [**entire public API] of the [;yamd] package ([;packag
   [+] [**Module format:] Pure ESM ([;"type": "module"]).
   [+] [**Portability (runs anywhere):] Zero [;node:*] imports, zero DOM globals, and zero runtime [;peggy] compiler dependency. The parser is pre-compiled at build time and runs identically in [**Node.js (≥ 20.19.0)], [**browsers], [**Deno], [**Bun], [**Cloudflare Workers], and other WinterCG / ES2023 JavaScript runtimes.
   [+] [**Runtime dependencies:] [;zod] ([;^4.6.7]).
-  [+] [**Optional peer dependencies (only for [;yamd/codemirror]):] [;@codemirror/language] ([;^6.0.0]), [;@codemirror/state] ([;^6.0.0]), [;@lezer/highlight] ([;^1.0.0]).
+  [+] [**Optional peer dependencies:]
+    [@ul]
+      [+] For [;yamd/codemirror]: [;@codemirror/language] ([;^6.0.0]), [;@codemirror/state] ([;^6.0.0]), [;@lezer/highlight] ([;^1.0.0]).
+      [+] For [;yamd/astro]: [;astro] ([;^5.0.0 || ^6.0.0 || ^7.0.0]).
 
 [==Entry Points]
 
@@ -17,6 +20,7 @@ This document defines the [**entire public API] of the [;yamd] package ([;packag
   [++] [**Import specifier] [+] [**Purpose]
   [++] [;yamd] [+] Core parser, Zod AST schemas, zero-built-in renderer, standard tag registrars, and URL normalizer.
   [++] [;yamd/codemirror] [+] CodeMirror 6 language & syntax highlighting extension ([;yamdHighlighting]).
+  [++] [;yamd/astro] [+] Astro Content Loader ([;yamdLoader]) for building Astro / Starlight documentation sites directly from [;.yamd] files.
   [++] [;yamd/styles.css] [+] Optional [;.yamd]-scoped starter stylesheet and [;--yamd-*] theming custom properties.
 
 No other subpath imports are supported.
@@ -176,7 +180,27 @@ Requires optional peer dependencies [;@codemirror/language], [;@codemirror/state
 
 [;yamdHighlighting: Extension] — CodeMirror 6 [;Extension] providing stateful yamd stream lexing (bracket escalation, raw [;:::] / [;:::<] blocks, guttered [;:::|] / [;:::|<] blocks, inline backtick literals, slot markers, and tag names) styled via CSS custom properties ([;--hl-bracket], [;--hl-tag], [;--hl-attr], [;--hl-string], [;--hl-atom]).
 
-[==3. Starter Stylesheet (yamd/styles.css)]
+[==3. Astro Content Loader (yamd/astro)]
+
+Requires optional peer dependency [;astro] ([;^5.0.0 || ^6.0.0 || ^7.0.0]) and runs in Node.js at Astro build/dev time (leaving [;yamd] and [;yamd/codemirror] 100% runtime-portable).
+
+[@ul]
+  [+] [;yamdLoader(options: YamdLoaderOptions): Loader] — Reads [;.yamd] files from [;options.base], extracts page [;title] from the leading [;`[=...]`]/[;`[h1 ...]`] heading, annotates headings with deterministic [;id] slugs, populates Astro's [;rendered: { html, metadata: { headings } }] store directly for Starlight TOCs and Pagefind search, and hot-reloads on file changes in dev mode.
+  [+] [;slugifyHeading(text: string): string] — Pure heading-to-slug helper used for anchor IDs and TOC entries.
+
+[@;;;] :::
+  import { defineCollection } from "astro:content";
+  import { docsSchema } from "@astrojs/starlight/schema";
+  import { yamdLoader } from "yamd/astro";
+
+  export const collections = {
+    docs: defineCollection({
+      loader: yamdLoader({ base: "./docs" }),
+      schema: docsSchema(),
+    }),
+  };
+
+[==4. Starter Stylesheet (yamd/styles.css)]
 
 Optional stylesheet scoped strictly under [;.yamd] so it never leaks into surrounding app styles.
 

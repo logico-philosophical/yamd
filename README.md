@@ -115,7 +115,7 @@ const renderer = registerDefaultTags(createRenderer()).define(["!", "note"], {
 import "yamd/styles.css";
 ```
 
-Wrap rendered HTML in `<div class="yamd">...</div>` so default styles for headings, paragraphs, links, blockquotes, code blocks, lists, tables, images, `<hr>`, and `.yamd-error` apply without leaking into the rest of your app. Override any `--yamd-*` custom property on `.yamd` to theme it (see [API Reference](https://logico-philosophical.github.io/yamd/docs/api.html)).
+Wrap rendered HTML in `<div class="yamd">...</div>` so default styles for headings, paragraphs, links, blockquotes, code blocks, lists, tables, images, `<hr>`, and `.yamd-error` apply without leaking into the rest of your app. Override any `--yamd-*` custom property on `.yamd` to theme it (see [API Reference](https://logico-philosophical.github.io/yamd/docs/api/)).
 
 ### 5. CodeMirror 6 Syntax Highlighting (`yamd/codemirror`)
 
@@ -131,12 +131,29 @@ const state = EditorState.create({
 });
 ```
 
+### 6. Astro & Starlight Docs Loader (`yamd/astro`)
+
+Build Read-the-Docs–style documentation sites in [Astro Starlight](https://starlight.astro.build/) directly from `.yamd` files with zero Markdown—including automatic page titles, right-hand TOC heading anchors, Pagefind search, and dev-mode hot reload:
+
+```ts
+import { defineCollection } from "astro:content";
+import { docsSchema } from "@astrojs/starlight/schema";
+import { yamdLoader } from "yamd/astro";
+
+export const collections = {
+  docs: defineCollection({
+    loader: yamdLoader({ base: "./docs" }),
+    schema: docsSchema(),
+  }),
+};
+```
+
 ## Documentation
 
-The documentation is dogfooded in yamd itself ([`docs/*.yamd`](./docs/)) and published live on GitHub Pages:
+The documentation is dogfooded in yamd itself ([`docs/*.yamd`](./docs/)), built with Astro Starlight via `yamd/astro`, and published live on GitHub Pages:
 
-- [User Guide](https://logico-philosophical.github.io/yamd/docs/guide.html) ([source](./docs/guide.yamd)) — Learn how to write yamd and define custom tags.
-- [Public API & SemVer Contract](https://logico-philosophical.github.io/yamd/docs/api.html) ([source](./docs/api.yamd)) — Complete API surface (`yamd`, `yamd/codemirror`, `yamd/styles.css`) and stability guarantees.
+- [User Guide](https://logico-philosophical.github.io/yamd/docs/guide/) ([source](./docs/guide.yamd)) — Learn how to write yamd and define custom tags.
+- [Public API & SemVer Contract](https://logico-philosophical.github.io/yamd/docs/api/) ([source](./docs/api.yamd)) — Complete API surface (`yamd`, `yamd/codemirror`, `yamd/astro`, `yamd/styles.css`) and stability guarantees.
 - [Language Specification](https://logico-philosophical.github.io/yamd/docs/) ([`docs/`](./docs/)) — Detailed syntax, AST, and evaluation specs.
 - [Changelog](./CHANGELOG.md) — Release history and `0.4.0 → 0.5.0` migration notes.
 - [Contributing Guide](./CONTRIBUTING.md) — Repo layout, coding conventions, and development workflow.
@@ -145,13 +162,14 @@ The documentation is dogfooded in yamd itself ([`docs/*.yamd`](./docs/)) and pub
 
 This repo is a Turborepo monorepo:
 
-- `packages/yamd` (`yamd`) — Publishable, portable ESM package (`yamd`, `yamd/codemirror`, `yamd/styles.css`)
+- `packages/yamd` (`yamd`) — Publishable, portable ESM package (`yamd`, `yamd/codemirror`, `yamd/astro`, `yamd/styles.css`)
 - `packages/parser` (`@yamd/parser`) — Internal Peggy grammar, pre-compiled parser, and Zod AST schema
 - `packages/renderer` (`@yamd/renderer`) — Internal pure, zero-built-in evaluator & HTML renderer
 - `packages/tags` (`@yamd/tags`) — Internal zero-dependency standard tag suite, DI adapter types, and starter CSS
 - `packages/utils` (`@yamd/utils`) — Internal exhaustive union matching (`matchString`, `matchObject`, `assertNever`)
 - `apps/web` (`@yamd/web`) — Interactive Svelte + CodeMirror playground
-- `docs` (`@yamd/docs`) — Documentation written in `.yamd` and compiled by `yamd` itself
+- `apps/docs` (`@yamd/docs`) — Astro Starlight documentation site powered by `yamd/astro`
+- `docs/` — Pure `.yamd` documentation source files (separated from the site builder)
 
 ```bash
 npm install

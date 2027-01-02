@@ -1,7 +1,11 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { EditorState } from "@codemirror/state";
+import type { LoaderContext } from "astro/loaders";
 import { describe, expect, it } from "vitest";
+import { slugifyHeading, yamdLoader } from "./dist/astro.js";
 import { yamdHighlighting } from "./dist/codemirror.js";
 import * as yamd from "./dist/index.js";
 
@@ -13,6 +17,8 @@ describe("yamd built package portability & bundle hygiene", () => {
     const indexDts = fs.readFileSync(path.join(distDir, "index.d.ts"), "utf8");
     const cmJs = fs.readFileSync(path.join(distDir, "codemirror.js"), "utf8");
     const cmDts = fs.readFileSync(path.join(distDir, "codemirror.d.ts"), "utf8");
+    const astroJs = fs.readFileSync(path.join(distDir, "astro.js"), "utf8");
+    const astroDts = fs.readFileSync(path.join(distDir, "astro.d.ts"), "utf8");
 
     for (const [label, content] of [
       ["dist/index.js", indexJs],
@@ -21,6 +27,14 @@ describe("yamd built package portability & bundle hygiene", () => {
       ["dist/codemirror.d.ts", cmDts],
     ] as const) {
       expect(content, `${label} should not reference node:*`).not.toMatch(/["']node:/);
+      expect(content, `${label} should not reference internal @yamd/*`).not.toMatch(/["']@yamd\//);
+      expect(content, `${label} should not import peggy`).not.toMatch(/["']peggy["']/);
+    }
+
+    for (const [label, content] of [
+      ["dist/astro.js", astroJs],
+      ["dist/astro.d.ts", astroDts],
+    ] as const) {
       expect(content, `${label} should not reference internal @yamd/*`).not.toMatch(/["']@yamd\//);
       expect(content, `${label} should not import peggy`).not.toMatch(/["']peggy["']/);
     }
@@ -107,5 +121,78 @@ describe("yamd built public API consumer smoke tests", () => {
       extensions: [yamdHighlighting],
     });
     expect(state.doc.lines).toBe(4);
+  });
+
+  it("loads .yamd docs via yamd/astro with title extraction, heading IDs, and Starlight IDs", async () => {
+    expect(slugifyHeading("1. Hello, yamd!")).toBe("1-hello-yamd");
+    expect(slugifyHeading("   ")).toBe("section");
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "yamd-astro-test-"));
+    try {
+      fs.writeFileSync(
+        path.join(tmpDir, "index.yamd"),
+        "[=Home Page]\n\nIntro\n\n[==Section]\n\nBody\n\n[==Section]\n\nSecond",
+        "utf8"
+      );
+      fs.writeFileSync(path.join(tmpDir, "_draft.yamd"), "[=Ignored]", "utf8");
+      fs.mkdirSync(path.join(tmpDir, "guides"));
+      fs.writeFileSync(
+        path.join(tmpDir, "guides", "getting-started.yamd"),
+        "No leading heading here.\n\n[==Details]",
+        "utf8"
+      );
+
+      type StoredEntry = {
+        id: string;
+        data: Record<string, unknown>;
+        rendered?: { html: string; metadata?: { headings?: unknown[] } };
+      };
+      const entries = new Map<string, StoredEntry>();
+
+      const context = {
+        collection: "docs",
+        config: { root: pathToFileURL(`${tmpDir}${path.sep}`) },
+        store: {
+          clear: () => {
+            entries.clear();
+          },
+          set: (entry: StoredEntry) => {
+            entries.set(entry.id, entry);
+            return true;
+          },
+          delete: (id: string) => {
+            entries.delete(id);
+          },
+        },
+        parseData: ({ data }: { data: Record<string, unknown> }) => Promise.resolve(data),
+        generateDigest: (value: string) => `digest:${String(value.length)}`,
+      } as unknown as LoaderContext;
+
+      const loader = yamdLoader({
+        base: tmpDir,
+        getEntryData: ({ id }) => ({ customId: id }),
+      });
+      await loader.load(context);
+
+      expect([...entries.keys()].sort()).toEqual(["guides/getting-started", "index"]);
+
+      const home = entries.get("index");
+      expect(home?.data).toEqual({ title: "Home Page", customId: "index" });
+      expect(home?.rendered?.html).toBe(
+        '<p>Intro</p><h2 id="section">Section</h2><p>Body</p><h2 id="section-1">Section</h2><p>Second</p>'
+      );
+      expect(home?.rendered?.metadata?.headings).toEqual([
+        { depth: 2, slug: "section", text: "Section" },
+        { depth: 2, slug: "section-1", text: "Section" },
+      ]);
+
+      const guide = entries.get("guides/getting-started");
+      expect(guide?.data).toEqual({ title: "Getting Started", customId: "guides/getting-started" });
+      expect(guide?.rendered?.metadata?.headings).toEqual([
+        { depth: 2, slug: "details", text: "Details" },
+      ]);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

@@ -34,7 +34,7 @@ Document root evaluates with [;accepts: "blocks"].
 
 [;"plain"] strings stay [**unescaped] until converted into HTML inside [;"inline"] or [;"blocks"]. Elements with [;accepts: "plain"] receive raw unescaped text (so [;`[;;; ["a < b]]`] receives [;“a < b”] and escapes HTML once).
 
-See the full [;ElementDef] tagged union ([;leaf] | [;list] | [;grid] | [;structured]) in [~./api.html].
+See the full [;ElementDef] tagged union ([;leaf] | [;list] | [;grid] | [;structured]) in [~../api/].
 
 [===4. Pure-Syntax Literals]
 

@@ -19,6 +19,8 @@ concurrency:
 jobs:
   ci:
     runs-on: ubuntu-latest
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -48,7 +50,7 @@ jobs:
 
       - name: Stage docs into Pages artifact
         if: github.event_name != 'pull_request'
-        run: cp -r docs/dist apps/web/dist/docs
+        run: cp -r apps/docs/dist apps/web/dist/docs
 
       - name: Configure Pages
         if: github.event_name != 'pull_request'

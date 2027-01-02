@@ -7,7 +7,7 @@ import svelteConfig from "./apps/web/svelte.config.js";
 
 export default defineConfig(
   {
-    ignores: ["**/dist/**", "**/node_modules/**", "**/.turbo/**", "web/**"],
+    ignores: ["**/dist/**", "**/node_modules/**", "**/.turbo/**", "**/.astro/**", "web/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,

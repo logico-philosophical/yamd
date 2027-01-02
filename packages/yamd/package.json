@@ -23,7 +23,9 @@
     "ast",
     "html",
     "zero-escape",
-    "codemirror"
+    "codemirror",
+    "astro",
+    "starlight"
   ],
   "type": "module",
   "engines": {
@@ -46,6 +48,10 @@
       "types": "./dist/codemirror.d.ts",
       "import": "./dist/codemirror.js"
     },
+    "./astro": {
+      "types": "./dist/astro.d.ts",
+      "import": "./dist/astro.js"
+    },
     "./styles.css": "./dist/styles.css"
   },
   "scripts": {
@@ -61,7 +67,8 @@
   "peerDependencies": {
     "@codemirror/language": "^6.0.0",
     "@codemirror/state": "^6.0.0",
-    "@lezer/highlight": "^1.0.0"
+    "@lezer/highlight": "^1.0.0",
+    "astro": "^5.0.0 || ^6.0.0 || ^7.0.0"
   },
   "peerDependenciesMeta": {
     "@codemirror/language": {
@@ -71,6 +78,9 @@
       "optional": true
     },
     "@lezer/highlight": {
+      "optional": true
+    },
+    "astro": {
       "optional": true
     }
   },
@@ -84,6 +94,7 @@
     "@yamd/renderer": "*",
     "@yamd/tags": "*",
     "@yamd/utils": "*",
+    "astro": "^7.5.8",
     "publint": "^0.3.25",
     "tsdown": "^0.23.13",
     "vitest": "^5.1.2"
