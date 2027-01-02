@@ -86,7 +86,7 @@ We practice **type-driven development** and want Rust-enum-level static exhausti
 
 ## Evaluator & Renderer Rules (`packages/renderer/` & `packages/tags/`)
 
-- **Module split:** Keep the `RenderNode` IR, result builders (`renderOk`, `renderElement`, `renderComponent`, `renderNodes`, `renderError`), HTML escaping, folding, and HTML serialization in `packages/renderer/render-nodes.ts`; keep the slot evaluator, registry, and `createRenderer()` engine in `packages/renderer/render.ts` (re-exporting everything from `./render-nodes.ts`).
+- **Module split:** Keep the `RenderNode` IR, result builders (`renderOk`, `renderElement`, `renderComponent`, `renderNodes`, `renderError`), HTML escaping, folding, and HTML serialization in `packages/renderer/render-nodes.ts`; keep attribute specs, typed inference, and validation in `packages/renderer/attrs.ts`; keep the slot evaluator, registry, and `createRenderer()` engine in `packages/renderer/render.ts` (re-exporting from `./render-nodes.ts` and `./attrs.ts`). In `@yamd/tags`, keep URL validation in `packages/tags/url.ts`, HTML table rendering in `packages/tags/table.ts`, and tag registrations in `packages/tags/index.ts`.
 
 - **Strict separation of renderer and tags:** `@yamd/renderer` contains zero tag definitions and zero tag-specific dependencies (such as KaTeX). Its tag registry is private; new tags may ONLY be added via `renderer.define(name | names, def)`.
 - **Zero hardcoded elements:** Every element (including `p` for auto-paragraphs) must be registered through `renderer.define(...)` (e.g., via `registerDefaultTags(renderer)` from `@yamd/tags`).
