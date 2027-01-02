@@ -210,7 +210,7 @@ describe("yamd built public API consumer smoke tests", () => {
     }
   });
 
-  it("verifies all executable [:example] Input -> Output pairs in docs/spec/index.yamd", () => {
+  it("verifies all executable [:example] Input -> Output pairs and [ref] links in docs/spec/index.yamd", () => {
     const specPath = path.resolve(import.meta.dirname, "../../docs/spec/index.yamd");
     const specAst = yamd.parse(fs.readFileSync(specPath, "utf8"));
 
@@ -219,8 +219,52 @@ describe("yamd built public API consumer smoke tests", () => {
       highlight: { highlight: (code) => yamd.escapeHtml(code) },
     });
 
+    function extractNodeText(node: yamd.AstNode): string {
+      if (node.type === "text" || node.type === "inline_literal") return node.value;
+      if (node.type === "literal_block") return node.children.map(extractNodeText).join("");
+      return extractBodyText(node.body);
+    }
+
+    function extractBodyText(body: yamd.SlotBody): string {
+      if (body.type === "leaf") return body.children.map(extractNodeText).join("");
+      return body.items.map((item) => extractBodyText(item.body)).join("");
+    }
+
+    const exampleIds = new Map<string, number>();
+    const duplicateIds = new Set<string>();
+    let indexedCount = 0;
+
+    function scanNodes(list: readonly yamd.AstNode[]): void {
+      for (const node of list) {
+        if (node.type !== "tag" && node.type !== "block") continue;
+        if (node.name === "example") {
+          indexedCount += 1;
+          if (Object.hasOwn(node.named, "id") && node.named.id.length === 1) {
+            const id = extractBodyText(node.named.id[0].body).trim();
+            if (id.length > 0) {
+              if (exampleIds.has(id)) {
+                duplicateIds.add(id);
+              } else {
+                exampleIds.set(id, indexedCount);
+              }
+            }
+          }
+        } else {
+          if (node.body.type === "leaf") {
+            scanNodes(node.body.children);
+          } else {
+            for (const item of node.body.items) {
+              if (item.body.type === "leaf") scanNodes(item.body.children);
+            }
+          }
+        }
+      }
+    }
+    scanNodes(specAst);
+
     let totalExamples = 0;
     let verifiedCount = 0;
+    let resolvedRefs = 0;
 
     const specRenderer = yamd
       .registerDefaultTags(yamd.createRenderer(), {
@@ -232,13 +276,23 @@ describe("yamd built public API consumer smoke tests", () => {
         accepts: "blocks",
         emits: "block",
         slots: {
+          id: { accepts: "plain", count: "optional" },
           title: { accepts: "inline", count: "required" },
           in: { accepts: "plain", count: "required" },
           out: { accepts: "plain", count: "optional" },
         },
         render: (_note, slots) => {
           totalExamples++;
-          const title = slots.title.body.value;
+          if (slots.id != null) {
+            const customId = slots.id.body.value.trim();
+            if (customId.length === 0) {
+              return yamd.renderError('Example "id" slot must not be empty');
+            }
+            if (duplicateIds.has(customId)) {
+              return yamd.renderError(`Duplicate example id "${customId}"`);
+            }
+          }
+          const title = `Example ${String(totalExamples)} — ${slots.title.body.value}`;
           const input = slots.in.body.value;
           if (slots.out != null) {
             verifiedCount++;
@@ -247,10 +301,25 @@ describe("yamd built public API consumer smoke tests", () => {
           }
           return yamd.renderOk("");
         },
+      })
+      .define("ref", {
+        type: "leaf",
+        accepts: "plain",
+        emits: "inline",
+        render: (rawId) => {
+          const id = rawId.trim();
+          const num = exampleIds.get(id);
+          if (num == null) {
+            return yamd.renderError(`Unknown reference "${id}"`);
+          }
+          resolvedRefs++;
+          return yamd.renderOk(String(num));
+        },
       });
 
     expect(specRenderer.render(specAst).errors).toEqual([]);
     expect(totalExamples).toBe(64);
     expect(verifiedCount).toBeGreaterThanOrEqual(60);
+    expect(resolvedRefs).toBe(3);
   });
 });

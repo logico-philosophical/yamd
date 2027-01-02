@@ -4,7 +4,7 @@
 
 This document specifies the lexical grammar, structural resolution rules, evaluation semantics, error model, and standard element library of [**yamd]. It is [**implementation-independent]: a conforming implementation may represent the parsed document in any internal form (JSON objects, Rust enums, C structs, arena trees, or direct streaming) as long as it produces the observable behavior defined below. For the JavaScript library's concrete AST types and Zod schemas, see [~../library/ast/].
 
-All HTML examples below assume the Standard Element Library (§12) is registered, with [;hl] rendering [;<pre class="hl"><code>…</code></pre>] via plain HTML escaping unless noted otherwise. Each example card on this page is itself rendered as an interactive Svelte 5 component via a custom multi-slot [;`[:example]`] element ([;`[@title]`], [;`[:@in]`], [;`[:@out]`]) + [;renderTree()], and mechanically verified by the test suite.
+All HTML examples below assume the Standard Element Library (§12) is registered, with [;hl] rendering [;<pre class="hl"><code>…</code></pre>] via plain HTML escaping unless noted otherwise. Each example card on this page is itself auto-numbered and rendered as an interactive Svelte 5 component via a custom multi-slot [;`[:example]`] element ([;`[@id]`], [;`[@title]`], [;`[:@in]`], [;`[:@out]`]) paired with a userland [;`[ref …]`] tag + [;renderTree()], and mechanically verified by the test suite.
 
 [==1. Preliminaries]
 
@@ -23,7 +23,7 @@ A yamd document is a sequence of Unicode scalar values.
 The backslash character [;\] ([;U+005C]) is [**never] an escape character anywhere in yamd. It never escapes [;`[`], [;`]`], [;`` ` ``], [;:], [;@], [;+], [;|], or itself. Everywhere outside an explicit tag-name position (immediately after an active opener or [;:]), [;\] is ordinary text.
 
 [:example]
-  [@title] Example 1 — Backslash is always literal
+  [@title] Backslash is always literal
   [:@in] :::
     \[**hi] and \\`raw`
   [:@out] :::
@@ -34,7 +34,7 @@ The backslash character [;\] ([;U+005C]) is [**never] an escape character anywhe
 Parsing is [**total] over all strings: no input may produce a syntax error or abort parsing. Unclosed tags, unclosed inline literals, unmatched [;`]`], malformed headers, and arbitrary combinations of slot markers all parse deterministically to [;EOF].
 
 [:example]
-  [@title] Example 2 — Unclosed tags and backticks close cleanly at EOF
+  [@title] Unclosed tags and backticks close cleanly at EOF
   [:@in] :::
     [**unclosed [*nested `literal
   [:@out] :::
@@ -62,28 +62,28 @@ The document root starts in [;normal(0, false)], with active body indentation [;
   [+] [**Closer ([;TAG_CLOSE]):] Exactly [;mode.level] consecutive [;>] characters followed by [;`]`] ([;`]`], [;`>]`], [;`>>]`], …). It is active iff the current mode is [;normal(level, true)]. Otherwise [;>] and [;`]`] are ordinary text.
 
 [:example]
-  [@title] Example 3 — Level-1 delimiter ignores level-0 brackets
+  [@title] Level-1 delimiter ignores level-0 brackets
   [:@in] :::
     [<**literal [brackets] and ] stay text>]
   [:@out] :::
     <p><b>literal [brackets] and ] stay text</b></p>
 
 [:example]
-  [@title] Example 4 — Level-2 delimiter ignores level-0 and level-1 delimiters
+  [@title] Level-2 delimiter ignores level-0 and level-1 delimiters
   [:@in] :::
     [<<**outer [<level 1>] and ] and >]>>]
   [:@out] :::
     <p><b>outer [&lt;level 1&gt;] and ] and &gt;]</b></p>
 
 [:example]
-  [@title] Example 5 — Higher-level tag nested inside lower-level tag
+  [@title] Higher-level tag nested inside lower-level tag
   [:@in] :::
     [**outer [<*inner [x]>] tail]
   [:@out] :::
     <p><b>outer <i>inner [x]</i> tail</b></p>
 
 [:example]
-  [@title] Example 6 — Extra trailing [;>] characters before [;`>]`] stay in the body
+  [@title] Extra trailing [;>] characters before [;`>]`] stay in the body
   [:@in] :::
     [<**a >>>]
   [:@out] :::
@@ -106,35 +106,35 @@ The characters [;+], [;@], and [;:] are intentionally excluded from [;TAG_NAME] 
 Immediately after [;TAG_NAME] (and likewise after slot-block names), an optional [**single ASCII space] ([;" "], [;U+0020]) is consumed as a separator and discarded. Additional spaces, tabs, newlines, and all non-space characters are [**not] consumed and remain verbatim in the element body.
 
 [:example]
-  [@title] Example 7 — Symbol and word tags with space separator
+  [@title] Symbol and word tags with space separator
   [:@in] :::
     [**bold] [** bold] [b bold] [**  leading]
   [:@out] :::
     <p><b>bold</b> <b>bold</b> <b>bold</b> <b> leading</b></p>
 
 [:example]
-  [@title] Example 8 — Leading punctuation is preserved verbatim
+  [@title] Leading punctuation is preserved verbatim
   [:@in] :::
     [;.yamd] [;./build.sh] [;(x)] [*...]
   [:@out] :::
     <p><code>.yamd</code> <code>./build.sh</code> <code>(x)</code> <i>...</i></p>
 
 [:example]
-  [@title] Example 9 — Repeated identical symbols require a space to separate content
+  [@title] Repeated identical symbols require a space to separate content
   [:@in] :::
     [; ;] [; ;;] [; ;;;]
   [:@out] :::
     <p><code>;</code> <code>;;</code> <code>;;;</code></p>
 
 [:example]
-  [@title] Example 10 — Mixed symbols and alphanumeric-plus-symbol split after the first run
+  [@title] Mixed symbols and alphanumeric-plus-symbol split after the first run
   [:@in] :::
     [;*hi] [i*hi]
   [:@out] :::
     <p><code>*hi</code> <i>*hi</i></p>
 
 [:example]
-  [@title] Example 11 — Non-whitelisted leading symbols produce the empty tag name
+  [@title] Non-whitelisted leading symbols produce the empty tag name
   [:@in] :::
     [ hello]
   In [;`[.hello]`], [;`[,hi]`], [;`[]`], and [;`[ hello]`], [;TAG_NAME] matches [;""] (producing an element named [;""], which triggers [;unknown_element] unless [;""] is registered).
@@ -173,7 +173,7 @@ Once a block header closes, the block enters [;normal(level, false)] with slot s
 
 Four constructs terminate an enclosing [;LineContent] loop immediately after they finish: [;Block], [;LiteralBlock], [;NamedSlotBlock], and [;PositionalSlotBlock]. Their own trailing [;EOL] (if any) belongs to the enclosing scope.
 
-Inside an inline [;Tag]'s [;BracketItem*] body, however, these constructs do [**not] terminate the tag — once a [;Block] or [;LiteralBlock] finishes, the enclosing [;Tag] continues parsing subsequent items until [;TAG_CLOSE] or [;EOF] (see Examples 18 and 34).
+Inside an inline [;Tag]'s [;BracketItem*] body, however, these constructs do [**not] terminate the tag — once a [;Block] or [;LiteralBlock] finishes, the enclosing [;Tag] continues parsing subsequent items until [;TAG_CLOSE] or [;EOF] (see Examples [ref block-in-tag] and [ref tag-closing-dedent]).
 
 [===4.5 Item Precedence and Fallback]
 
@@ -193,7 +193,7 @@ At each item position inside [;LineContent] or [;BracketItem], the parser tries 
 Because [;Tag] is tried after all slot constructs and [;Block], any malformed or unclosed slot marker (such as [;`[+ hello]`], [;`[+ ]`], [;`[@cap hello]`], [;`[@cap ]`], [;`[:+ hello]`], or [;`[:@]`]) falls back cleanly to an inline [;Tag] with [;name = ""] (stripping a leading [;:] if present).
 
 [:example]
-  [@title] Example 12 — Inline tag and block forms evaluate identically
+  [@title] Inline tag and block forms evaluate identically
   [:@in] :::
     [>hey]
 
@@ -205,21 +205,21 @@ Because [;Tag] is tried after all slot constructs and [;Block], any malformed or
     <blockquote><p>hey</p></blockquote><blockquote><p>hey</p></blockquote><blockquote><p>hey</p></blockquote>
 
 [:example]
-  [@title] Example 13 — Same-line inline-emitting block
+  [@title] Same-line inline-emitting block
   [:@in] :::
     hello [:**] hi
   [:@out] :::
     <p>hello <b>hi</b></p>
 
 [:example]
-  [@title] Example 14 — Same-line block drops at most one separator space
+  [@title] Same-line block drops at most one separator space
   [:@in] :::
     [:;;]   two leading spaces
   [:@out] :::
     <pre><code>  two leading spaces</code></pre>
 
 [:example]
-  [@title] Example 15 — Empty indented block leaves its header EOL unconsumed
+  [@title] Empty indented block leaves its header EOL unconsumed
   [:@in] :::
     [:>]
     outside
@@ -227,21 +227,22 @@ Because [;Tag] is tried after all slot constructs and [;Block], any malformed or
     <blockquote></blockquote><p>outside</p>
 
 [:example]
-  [@title] Example 16 — Non-empty [;:] header falls back to an inline tag
+  [@title] Non-empty [;:] header falls back to an inline tag
   [:@in] :::
     [:**hello] [:>quote]
   [:@out] :::
     <p><b>hello</b></p><blockquote><p>quote</p></blockquote>
 
 [:example]
-  [@title] Example 17 — Level-1 block header ignores single [;`]`] on its body line
+  [@title] Level-1 block header ignores single [;`]`] on its body line
   [:@in] :::
     [<:> >] a ] b
   [:@out] :::
     <blockquote><p>a ] b</p></blockquote>
 
 [:example]
-  [@title] Example 18 — Block inside an inline tag consumes up to EOL, including a bare [;`]`]
+  [@id] block-in-tag
+  [@title] Block inside an inline tag consumes up to EOL, including a bare [;`]`]
   [:@in] :::
     [**[:>]]
   [:@out] :::
@@ -278,7 +279,7 @@ For each blank line strictly between two content lines (or leading inside an acc
   [+] Otherwise (a shorter or tab/space-incompatible blank line), everything before its [;EOL] is dropped, leaving only its bare [;EOL].
 
 [:example]
-  [@title] Example 19 — Nested indented blocks dedenting across multiple levels
+  [@title] Nested indented blocks dedenting across multiple levels
   [:@in] :::
     [:>]
       outer
@@ -290,14 +291,14 @@ For each blank line strictly between two content lines (or leading inside an acc
     <blockquote><p>outer</p><blockquote><p>inner</p></blockquote><p>back</p></blockquote><p>outside</p>
 
 [:example]
-  [@title] Example 20 — Tab/space incompatibility rejects mismatched indentation
+  [@title] Tab/space incompatibility rejects mismatched indentation
   [:@in] :::|
     |   [:>]
     | \tnope
   Where [;\t] denotes a literal tab ([;U+0009]): the two-space header rejects the tab-indented line, leaving an empty block [;>] followed by [;\n\tnope] in the enclosing scope.
 
 [:example]
-  [@title] Example 21 — Blank line with extra whitespace preserves excess spaces
+  [@title] Blank line with extra whitespace preserves excess spaces
   [:@in] :::|
     | [:;;]
     |   a
@@ -310,7 +311,7 @@ For each blank line strictly between two content lines (or leading inside an acc
   Line 3 has 4 spaces while the body anchor is 2 spaces, so 2 spaces are stripped and 2 remain.
 
 [:example]
-  [@title] Example 22 — Leading blank lines inside an indented body are preserved if followed by a valid line
+  [@title] Leading blank lines inside an indented body are preserved if followed by a valid line
   [:@in] :::|
     | [:;;]
     |
@@ -320,7 +321,7 @@ For each blank line strictly between two content lines (or leading inside an acc
     | hello</code></pre>
 
 [:example]
-  [@title] Example 23 — Trailing blank lines stay outside the block
+  [@title] Trailing blank lines stay outside the block
   [:@in] :::
     [:>]
       hello
@@ -330,7 +331,7 @@ For each blank line strictly between two content lines (or leading inside an acc
     <blockquote><p>hello</p></blockquote><p>after</p>
 
 [:example]
-  [@title] Example 24 — Inline tag resets [;lineIndent] to [;""]
+  [@title] Inline tag resets [;lineIndent] to [;""]
   [:@in] :::
     [:>]
       [> [:>]
@@ -341,7 +342,7 @@ For each blank line strictly between two content lines (or leading inside an acc
   Because [;Tag] resets [;bodyIndent] and [;lineIndent] to [;""] on entry, [;inner] (2 spaces > [;""]) enters the inner [;`[:>]`] rather than exiting it.
 
 [:example]
-  [@title] Example 25 — Mid-line block compares indentation against the line's leading prefix
+  [@title] Mid-line block compares indentation against the line's leading prefix
   [:@in] :::|
     |   hello [:>]
     |    nested
@@ -389,7 +390,7 @@ Guttered blocks anchor every content line with a visible [;|] gutter so leading 
 When all four conditions hold — the node is an inline [;Tag] (never a [;Block]), the element's expected body dimension is [;0], its leaf child list has length [$\ge 2], and its last two children are a [;LiteralBlock] followed immediately by a single [;text] node matching [;`^(?:\r\n|\n|\r)[ \t]*$`] (a single line terminator plus optional horizontal whitespace) — the evaluator strips that final closing-dedent [;text] node automatically. Two or more trailing newlines do not match and are preserved.
 
 [:example]
-  [@title] Example 26 — Raw [;:::] disables all markup
+  [@title] Raw [;:::] disables all markup
   [:@in] :::
     [:;;] :::
       [**not bold] `not lit` [:>]
@@ -401,7 +402,7 @@ When all four conditions hold — the node is an inline [;Tag] (never a [;Block]
       still raw</code></pre>
 
 [:example]
-  [@title] Example 27 — Escaped [;:::<] activates level-1+ tags only
+  [@title] Escaped [;:::<] activates level-1+ tags only
   [:@in] :::
     [:;;] :::<
       const a = arr[0];
@@ -411,7 +412,7 @@ When all four conditions hold — the node is an inline [;Tag] (never a [;Block]
     <b>const</b> b = `raw`;</code></pre>
 
 [:example]
-  [@title] Example 28 — Guttered ASCII art with leading spaces and bare [;|] blank line
+  [@title] Guttered ASCII art with leading spaces and bare [;|] blank line
   [:@in] :::
     [:;;] :::|
       |   *
@@ -423,7 +424,7 @@ When all four conditions hold — the node is an inline [;Tag] (never a [;Block]
     |  ***</code></pre>
 
 [:example]
-  [@title] Example 29 — Bare single-line gutter block [;:::|\n|]
+  [@title] Bare single-line gutter block [;:::|\n|]
   [:@in] :::
     [:;;] :::|
     |
@@ -431,7 +432,7 @@ When all four conditions hold — the node is an inline [;Tag] (never a [;Block]
     <pre><code></code></pre>
 
 [:example]
-  [@title] Example 30 — Guttered trailing spaces beyond [;"| "] are preserved
+  [@title] Guttered trailing spaces beyond [;"| "] are preserved
   [:@in] :::|
     | [:;;] :::|
     |   |   
@@ -442,7 +443,7 @@ When all four conditions hold — the node is an inline [;Tag] (never a [;Block]
   Line 2 has 2 spaces after [;  | ], which are preserved verbatim.
 
 [:example]
-  [@title] Example 31 — Guttered header-indent uses [;>=] (equal indent nests)
+  [@title] Guttered header-indent uses [;>=] (equal indent nests)
   [:@in] :::|
     |   [<:> >] :::|<
     |   | nested
@@ -450,7 +451,7 @@ When all four conditions hold — the node is an inline [;Tag] (never a [;Block]
     <blockquote><p>nested</p></blockquote>
 
 [:example]
-  [@title] Example 32 — Guttered header-indent rejects shorter indent
+  [@title] Guttered header-indent rejects shorter indent
   [:@in] :::|
     |   [<:> >] :::|<
     |  | not nested
@@ -458,7 +459,7 @@ When all four conditions hold — the node is an inline [;Tag] (never a [;Block]
     <blockquote></blockquote><p>| not nested</p>
 
 [:example]
-  [@title] Example 33 — Nested block inside [;:::|<] crossing a guttered blank line
+  [@title] Nested block inside [;:::|<] crossing a guttered blank line
   [:@in] :::
     :::|<
       | [<:> >]
@@ -471,7 +472,8 @@ When all four conditions hold — the node is an inline [;Tag] (never a [;Block]
     back</p>
 
 [:example]
-  [@title] Example 34 — Inline tag wrapping [;:::] strips its closing dedent line
+  [@id] tag-closing-dedent
+  [@title] Inline tag wrapping [;:::] strips its closing dedent line
   [:@in] :::
     [** :::
       foo[bar]
@@ -480,7 +482,7 @@ When all four conditions hold — the node is an inline [;Tag] (never a [;Block]
     <p><b>foo[bar]</b></p>
 
 [:example]
-  [@title] Example 35 — [;:::] inside a tag inside [;:::<] resets indent to [;""]
+  [@title] [;:::] inside a tag inside [;:::<] resets indent to [;""]
   [:@in] :::
     :::<
       before [<** :::
@@ -507,28 +509,28 @@ Active only in [;normal] mode. An inline literal opens with a contiguous run of 
 When an inline literal is [**closed] by a matching [$N]-backtick run, its captured content has length [$\ge 3], both its first and last characters are ASCII spaces ([;" "]), and it contains at least one non-space character, [**one leading space and one trailing space are removed]. Unclosed literals, literals of length [$< 3], and all-space literals are never trimmed.
 
 [:example]
-  [@title] Example 36 — Backticks disable markup and emit plain text (never [;<code>])
+  [@title] Backticks disable markup and emit plain text (never [;<code>])
   [:@in] :::
     Use `[**bold]` and `a < b`.
   [:@out] :::
     <p>Use [**bold] and a &lt; b.</p>
 
 [:example]
-  [@title] Example 37 — Single-space trimming allows literal backticks
+  [@title] Single-space trimming allows literal backticks
   [:@in] :::
     `` ` `` and `` `code` ``
   [:@out] :::
     <p>` and `code`</p>
 
 [:example]
-  [@title] Example 38 — All-space and short backtick spans are not trimmed
+  [@title] All-space and short backtick spans are not trimmed
   [:@in] :::
     [;` `] [;`  `] [;`   `]
   [:@out] :::
     <p><code> </code> <code>  </code> <code>   </code></p>
 
 [:example]
-  [@title] Example 39 — Unclosed backtick run consumes mismatched runs to EOF
+  [@title] Unclosed backtick run consumes mismatched runs to EOF
   [:@in] :::
     `hello``
   [:@out] :::
@@ -578,7 +580,7 @@ Every slot-bearing scope resolves its raw token stream into [;(named, body)] in 
           [+] Outside an active slice, whitespace-only text is ignored; any non-whitespace token opens an [**implicit] slice (dropped on flush only if whitespace-only).
 
 [:example]
-  [@title] Example 40 — 1D list with [;`[+]`] prefixes
+  [@title] 1D list with [;`[+]`] prefixes
   [:@in] :::
     [:ul]
       [+] First
@@ -587,7 +589,7 @@ Every slot-bearing scope resolves its raw token stream into [;(named, body)] in 
     <ul><li><p>First</p></li><li><p>Second</p></li></ul>
 
 [:example]
-  [@title] Example 41 — Compact 2D table with bottom [;`[@caption]`]
+  [@title] Compact 2D table with bottom [;`[@caption]`]
   [:@in] :::
     [:table]
       a [+] b [++]
@@ -597,7 +599,7 @@ Every slot-bearing scope resolves its raw token stream into [;(named, body)] in 
     <table><caption>Quarterly <i>Results</i></caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>
 
 [:example]
-  [@title] Example 42 — Multi-line nested table cells
+  [@title] Multi-line nested table cells
   [:@in] :::
     [:table]
       [++]
@@ -612,7 +614,7 @@ Every slot-bearing scope resolves its raw token stream into [;(named, body)] in 
     <table><tbody><tr><td><p>one</p></td><td><p>two</p><p>still two</p></td></tr><tr><td><p>three</p></td><td><p>four</p></td></tr></tbody></table>
 
 [:example]
-  [@title] Example 43 — Mixing [;`[+]`] prefixes, [;`[:+]`] blocks, and implicit items
+  [@title] Mixing [;`[+]`] prefixes, [;`[:+]`] blocks, and implicit items
   [:@in] :::
     [:ul]
       [+] First
@@ -623,7 +625,7 @@ Every slot-bearing scope resolves its raw token stream into [;(named, body)] in 
     <ul><li><p>First</p></li><li><p>Second</p></li><li><p>Implicit third</p></li><li><p>Fourth</p></li></ul>
 
 [:example]
-  [@title] Example 44 — Trailing positional marker creates an empty entry
+  [@title] Trailing positional marker creates an empty entry
   [:@in] :::
     [:ul]
       a [+]
@@ -631,7 +633,7 @@ Every slot-bearing scope resolves its raw token stream into [;(named, body)] in 
     <ul><li><p>a</p></li><li></li></ul>
 
 [:example]
-  [@title] Example 45 — Empty [;`[@]`] exits a named prefix back to the default stream
+  [@title] Empty [;`[@]`] exits a named prefix back to the default stream
   [:@in] :::
     [:table]
       [@caption] Sales [@] a [+] b
@@ -639,7 +641,7 @@ Every slot-bearing scope resolves its raw token stream into [;(named, body)] in 
     <table><caption>Sales</caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr></tbody></table>
 
 [:example]
-  [@title] Example 46 — Scoped [;`[:@name]`] isolates inner positional slots
+  [@title] Scoped [;`[:@name]`] isolates inner positional slots
   [:@in] :::
     [:diff]
       [@caption] Matrix diff
@@ -711,7 +713,7 @@ When evaluating an element with expected body dimension [$E] and actual parsed d
       [+] In [;"blocks"] mode: auto-paragraph flush always trims outer [;"source_text"] edges on every flushed run (§10.2).
 
 [:example]
-  [@title] Example 47 — No double-escaping when [;"plain"] tags nest inside [;"plain"] parents
+  [@title] No double-escaping when [;"plain"] tags nest inside [;"plain"] parents
   [:@in] :::
     [;;; ["a < b]]
   [:@out] :::
@@ -719,7 +721,7 @@ When evaluating an element with expected body dimension [$E] and actual parsed d
   [;"] receives raw [;a < b] and emits raw [;“a < b”]; [; ;;;] receives raw [;“a < b”] and escapes HTML once.
 
 [:example]
-  [@title] Example 48 — Standalone [;:::] is transparent in prose
+  [@title] Standalone [;:::] is transparent in prose
   [:@in] :::
     Before
     :::
@@ -731,7 +733,7 @@ When evaluating an element with expected body dimension [$E] and actual parsed d
     After</p>
 
 [:example]
-  [@title] Example 49 — Empty [;`[:ul]`] produces an empty list, while 0D content promotes to 1 item
+  [@title] Empty [;`[:ul]`] produces an empty list, while 0D content promotes to 1 item
   [:@in] :::
     [:ul]
 
@@ -740,7 +742,7 @@ When evaluating an element with expected body dimension [$E] and actual parsed d
     <ul></ul><ul><li><p>solo item</p></li></ul>
 
 [:example]
-  [@title] Example 50 — 1D row inside 2D [;`[:table]`] promotes to a single-row table
+  [@title] 1D row inside 2D [;`[:table]`] promotes to a single-row table
   [:@in] :::
     [:table]
       left [+] right
@@ -748,7 +750,7 @@ When evaluating an element with expected body dimension [$E] and actual parsed d
     <table><tbody><tr><td><p>left</p></td><td><p>right</p></td></tr></tbody></table>
 
 [:example]
-  [@title] Example 51 — Empty [;`[:table]`] vs. explicit empty [;`[:++]`] row and empty [;`[@caption]`]
+  [@title] Empty [;`[:table]`] vs. explicit empty [;`[:++]`] row and empty [;`[@caption]`]
   [:@in] :::
     [:table]
 
@@ -779,7 +781,7 @@ Walk the evaluated item stream of a [;"blocks"] container while accumulating an 
 Single newlines inside [;"source_text"] remain literal [;\n] — they never become [;<br>]. An empty or whitespace-only document produces empty output [;""] with zero paragraph elements.
 
 [:example]
-  [@title] Example 52 — Blank lines split paragraphs; single newlines stay literal
+  [@title] Blank lines split paragraphs; single newlines stay literal
   [:@in] :::
     line 1
     line 2
@@ -790,7 +792,7 @@ Single newlines inside [;"source_text"] remain literal [;\n] — they never beco
     line 2</p><p>para 2</p>
 
 [:example]
-  [@title] Example 53 — Inline block element flushes surrounding prose cleanly
+  [@title] Inline block element flushes surrounding prose cleanly
   [:@in] :::
     Before
     [:>] hi
@@ -799,7 +801,7 @@ Single newlines inside [;"source_text"] remain literal [;\n] — they never beco
     <p>Before</p><blockquote><p>hi</p></blockquote><p>After</p>
 
 [:example]
-  [@title] Example 54 — Manual [;`[p]`] never double-wraps or splits inner blank lines
+  [@title] Manual [;`[p]`] never double-wraps or splits inner blank lines
   [:@in] :::
     hello [p world] there
 
@@ -812,7 +814,7 @@ Single newlines inside [;"source_text"] remain literal [;\n] — they never beco
     two</p>
 
 [:example]
-  [@title] Example 55 — Blank lines inside backticks, [;:::|<], and [;"plain"] tags never split paragraphs
+  [@title] Blank lines inside backticks, [;:::|<], and [;"plain"] tags never split paragraphs
   [:@in] :::
     `a
 
@@ -836,7 +838,7 @@ Single newlines inside [;"source_text"] remain literal [;\n] — they never beco
     two</p>
 
 [:example]
-  [@title] Example 56 — Blank line outside [;:::] splits prose after the literal block
+  [@title] Blank line outside [;:::] splits prose after the literal block
   [:@in] :::
     :::
       hello
@@ -868,7 +870,7 @@ Consequently, an unknown element wrapping another broken element (e.g. [;`[typo 
 
 [:ul]
   [+] In a [;"plain"] parent, the error placeholder is emitted as a [;"plain"] text item.
-  [+] In an [;"inline"] or [;"blocks"] parent, the error placeholder is emitted as an [;"inline"] HTML item (so a standalone error in a [;"blocks"] container is wrapped in [;<p>…</p>] by auto-paragraphs; see Example 61).
+  [+] In an [;"inline"] or [;"blocks"] parent, the error placeholder is emitted as an [;"inline"] HTML item (so a standalone error in a [;"blocks"] container is wrapped in [;<p>…</p>] by auto-paragraphs; see Example [ref slot-errors]).
   [+] If the configured error formatter returns the empty string [;""], no item is pushed to the output stream.
   [+] [;missing_paragraph_def] emits directly into the enclosing block output stream (since [;"p"] itself is unavailable).
 
@@ -887,7 +889,7 @@ Consequently, an unknown element wrapping another broken element (e.g. [;`[typo 
   [++] [;missing_paragraph_def] [+] Auto-paragraph flush triggered with no leaf [;"p"] element registered.
 
 [:example]
-  [@title] Example 57 — Unknown element short-circuits without evaluating children
+  [@title] Unknown element short-circuits without evaluating children
   [:@in] :::
     Before [typo [also_broken]] after
   [:@out] :::
@@ -895,7 +897,7 @@ Consequently, an unknown element wrapping another broken element (e.g. [;`[typo 
   Records a single [;unknown_element] ([;name = "typo"]); [;also_broken] is never evaluated.
 
 [:example]
-  [@title] Example 58 — Block inside inline records [;incompatible_content]
+  [@title] Block inside inline records [;incompatible_content]
   [:@in] :::
     [**[>hey]]
   [:@out] :::
@@ -903,7 +905,7 @@ Consequently, an unknown element wrapping another broken element (e.g. [;`[typo 
   Records [;incompatible_content] ([;name = ">"], [;emits = "block"], [;parentAccepts = "inline"]).
 
 [:example]
-  [@title] Example 59 — Inline inside plain records [;incompatible_content] with plain placeholder
+  [@title] Inline inside plain records [;incompatible_content] with plain placeholder
   [:@in] :::
     [;;; [**hi]]
   [:@out] :::
@@ -911,7 +913,7 @@ Consequently, an unknown element wrapping another broken element (e.g. [;`[typo 
   Records [;incompatible_content] ([;name = "**"], [;emits = "inline"], [;parentAccepts = "plain"]).
 
 [:example]
-  [@title] Example 60 — Block escaping [;:::|<] inside an [;"inline"] parent fails cleanly
+  [@title] Block escaping [;:::|<] inside an [;"inline"] parent fails cleanly
   [:@in] :::
     [:;;] :::|<
       | [<:> >]
@@ -921,7 +923,8 @@ Consequently, an unknown element wrapping another broken element (e.g. [;`[typo 
   Because [; ;;] forwards [;accepts = "inline"] through [;:::|<], [;>] fails with [;incompatible_content].
 
 [:example]
-  [@title] Example 61 — Slot validation errors on [;`[:table]`] and [;`[:ul]`]
+  [@id] slot-errors
+  [@title] Slot validation errors on [;`[:table]`] and [;`[:ul]`]
   [:@in] :::
     [:table] [@bogus] x
 
@@ -976,7 +979,7 @@ An entity body (raw plain text, no surrounding [;&] or [; ;]) is valid iff it ma
 Invalid bodies emit [;element_error].
 
 [:example]
-  [@title] Example 62 — Valid and invalid HTML entities
+  [@title] Valid and invalid HTML entities
   [:@in] :::
     [&nabla] [&#960] [&#x3C0]
   [:@out] :::
@@ -1001,7 +1004,7 @@ All other schemes (such as [;javascript:], [;data:], [;vbscript:], [;file:]) are
 [;~] / [;link] emits the HTML-escaped normalized URL as both [;href] and link text, adding [;rel="noopener noreferrer"] [**only] on external links. [;img] emits [;<img src="…" alt="">] with no [;rel] attribute.
 
 [:example]
-  [@title] Example 63 — URL normalization and external link attributes
+  [@title] URL normalization and external link attributes
   [:@in] :::
     [~example.com] [~./docs/] [~#top]
   [:@out] :::
@@ -1015,7 +1018,7 @@ All other schemes (such as [;javascript:], [;data:], [;vbscript:], [;file:]) are
 Let [$M] be the maximum column count across all rows. Every row with fewer than [$M] cells is padded on the right with empty [;<td></td>] elements so the rendered table is always rectangular.
 
 [:example]
-  [@title] Example 64 — Ragged table rows are padded to uniform width
+  [@title] Ragged table rows are padded to uniform width
   [:@in] :::
     [:table]
       a [+] b [+] c [++]

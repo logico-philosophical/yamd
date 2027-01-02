@@ -13,10 +13,12 @@ type Props = {
 const { nodes } = Astro.props;
 
 function getExampleProps(props: Readonly<Record<string, unknown>>): {
+  anchorId: string;
   titleHtml: string;
   input: string;
   output: OutputProp;
 } {
+  const anchorId = typeof props.anchorId === "string" ? props.anchorId : "";
   const titleHtml = typeof props.titleHtml === "string" ? props.titleHtml : "";
   const input = typeof props.input === "string" ? props.input : "";
   const rawOut = props.output;
@@ -29,7 +31,7 @@ function getExampleProps(props: Readonly<Record<string, unknown>>): {
     typeof rawOut.value === "string"
       ? { type: "html", value: rawOut.value }
       : { type: "none" };
-  return { titleHtml, input, output };
+  return { anchorId, titleHtml, input, output };
 }
 function assertNever(value: never): never {
   throw new Error(`Unexpected RenderNode: ${JSON.stringify(value)}`);

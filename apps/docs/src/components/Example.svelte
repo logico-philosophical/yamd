@@ -8,6 +8,7 @@
     | { readonly type: "html"; readonly value: string };
 
   type Props = {
+    anchorId: string;
     titleHtml: string;
     input: string;
     output: OutputProp;
@@ -15,7 +16,7 @@
     children?: Snippet;
   };
 
-  let { titleHtml, input, output, hasNote, children }: Props = $props();
+  let { anchorId, titleHtml, input, output, hasNote, children }: Props = $props();
 
   let outputMode: OutputMode = $state("html");
   let copied = $state(false);
@@ -36,7 +37,7 @@
   }
 </script>
 
-<figure class="spec-example not-content">
+<figure id={anchorId} class="spec-example not-content">
   <figcaption class="spec-example-header">
     <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized yamd inline title HTML -->
     <span class="spec-example-title">{@html titleHtml}</span>
@@ -117,11 +118,16 @@
 <style>
   figure.spec-example {
     margin: 1.25rem 0;
+    scroll-margin-top: calc(var(--sl-nav-height, 3.5rem) + 1rem);
     border: 1px solid var(--sl-color-hairline-shade);
     border-radius: 0.5rem;
     overflow: hidden;
     background: var(--sl-color-bg-nav);
     color: var(--sl-color-text);
+  }
+
+  figure.spec-example:target {
+    border-color: var(--sl-color-accent);
   }
 
   figcaption.spec-example-header {
