@@ -168,19 +168,19 @@ cases("Document & Lines boundaries", [
 ]);
 
 cases("LineContent & header whitespace handling", [
-  ["text before Block on same line", "hi [@>] world", [text("hi "), block(">", [text("world")])]],
-  ["hello [@**] hi drops single separator space", "hello [@**] hi", [text("hello "), block("**", [text("hi")])]],
-  ["[@;;;] ::: has single literal_block child with no stray space", "[@;;;] :::\n  x = 1", [block(";;;", [litBlock([text("x = 1")])])]],
-  ["[@>]   hi drops one separator space and keeps two", "[@>]   hi", [block(">", [text("  hi")])]],
-  ["[@>]hi without separator space still parses same-line content", "[@>]hi", [block(">", [text("hi")])]],
+  ["text before Block on same line", "hi [:>] world", [text("hi "), block(">", [text("world")])]],
+  ["hello [:**] hi drops single separator space", "hello [:**] hi", [text("hello "), block("**", [text("hi")])]],
+  ["[:;;;] ::: has single literal_block child with no stray space", "[:;;;] :::\n  x = 1", [block(";;;", [litBlock([text("x = 1")])])]],
+  ["[:>]   hi drops one separator space and keeps two", "[:>]   hi", [block(">", [text("  hi")])]],
+  ["[:>]hi without separator space still parses same-line content", "[:>]hi", [block(">", [text("hi")])]],
   ["text before LiteralBlock on same line", "hi :::\n  world", [text("hi "), litBlock([text("world")])]],
-  ["trailing markup on Block's same line stays inside Block", "[@>] a [**b] c", [block(">", [text("a "), tag("**", [text("b")]), text(" c")])]],
+  ["trailing markup on Block's same line stays inside Block", "[:>] a [**b] c", [block(">", [text("a "), tag("**", [text("b")]), text(" c")])]],
   ["Tag does not end the line", "[**a] [b] c", [tag("**", [text("a")]), text(" "), tag("b", []), text(" c")]],
   ["InlineLiteral does not end the line", "`a` [b] c", [lit("a"), text(" "), tag("b", []), text(" c")]],
-  ["trailing spaces after [@>] ::: header", "[@>] :::   \n  foo", [block(">", [litBlock([text("foo")])])]],
-  ["trailing spaces after [@>] before EOF", "[@>]   ", [block(">", [])]],
-  ["trailing spaces after [@>] before indented body", "[@>]   \n  foo", [block(">", [text("foo")])]],
-  ["trailing spaces after [@>] before non-indented line", "[@>]   \nfoo", [block(">", []), text("\nfoo")]],
+  ["trailing spaces after [:>] ::: header", "[:>] :::   \n  foo", [block(">", [litBlock([text("foo")])])]],
+  ["trailing spaces after [:>] before EOF", "[:>]   ", [block(">", [])]],
+  ["trailing spaces after [:>] before indented body", "[:>]   \n  foo", [block(">", [text("foo")])]],
+  ["trailing spaces after [:>] before non-indented line", "[:>]   \nfoo", [block(">", []), text("\nfoo")]],
   ["trailing spaces after ::: before EOF", ":::   ", [litBlock([])]],
   ["trailing spaces after ::: before indented body", ":::   \n  foo", [litBlock([text("foo")])]],
   ["trailing spaces after :::| before guttered body", ":::|   \n  | foo", [litBlock([text("foo")])]],
@@ -216,31 +216,31 @@ cases("ASCII triangle, outdented shapes, leading spaces, mixed tabs & spaces in 
   ["CR line endings in guttered block", ":::|\r  | a\r  |\r  | b", [litBlock([text("a\r\rb")])]],
 ]);
 
-cases("guttered header-indent comparison, nested [@>], wrapped tags inside :::|<", [
-  ["guttered header-indent >= matches equal indent", "  [<@> >] :::|<\n  | nested", [text("  "), block(">", [litBlock([text("nested")])])]],
-  ["guttered header-indent >= rejects shorter indent", "  [<@> >] :::|<\n | not nested", [text("  "), block(">", [litBlock([])]), text("\n | not nested")]],
-  ["nested [@>] inside :::|< with guttered blank line", ":::|<\n  | [<@> >]\n  |   nested\n  |\n  |   more\n  | back", [litBlock([block(">", [text("nested\n\nmore")]), text("\nback")])]],
+cases("guttered header-indent comparison, nested [:>], wrapped tags inside :::|<", [
+  ["guttered header-indent >= matches equal indent", "  [<:> >] :::|<\n  | nested", [text("  "), block(">", [litBlock([text("nested")])])]],
+  ["guttered header-indent >= rejects shorter indent", "  [<:> >] :::|<\n | not nested", [text("  "), block(">", [litBlock([])]), text("\n | not nested")]],
+  ["nested [:>] inside :::|< with guttered blank line", ":::|<\n  | [<:> >]\n  |   nested\n  |\n  |   more\n  | back", [litBlock([block(">", [text("nested\n\nmore")]), text("\nback")])]],
   ["wrapped tag inside :::|< does not strip gutters", ":::|<\n  | [<**line1\nline2>]", [litBlock([tag("**", [text("line1\nline2")])])]],
   ["standalone ::: is disabled inside :::|<", ":::|<\n  | :::\n  |   still literal", [litBlock([text(":::\n  still literal")])]],
   ["backticks are disabled inside :::|<", ":::|<\n  | `code`", [litBlock([text("`code`")])]],
-  ["nested :::|< inside [<@> >] inside :::|<", ":::|<\n  | [<@> >] :::|<\n  |   | nested", [litBlock([block(">", [litBlock([text("nested")])])])]],
-  ["nested :::|< matching parent gutter indent", ":::|<\n  | [<@> >] :::|<\n  | | nested", [litBlock([block(">", [litBlock([text("nested")])])])]],
-  ["nested non-guttered ::: inside [<@> >] inside :::|<", ":::|<\n  | [<@> >]\n  |   :::\n  |     raw\n  |   after\n  | back", [litBlock([block(">", [litBlock([text("raw")]), text("\nafter")]), text("\nback")])]],
-  ["guttered blank line with extra spaces inside nested [@>]", ":::|<\n  | [<@> >]\n  |   a\n  |    \n  |   b", [litBlock([block(">", [text("a\n \nb")])])]],
-  ["guttered blank line with fewer spaces inside nested [@>]", ":::|<\n  | [<@> >]\n  |   a\n  |  \n  |   b", [litBlock([block(">", [text("a\n\nb")])])]],
-  ["nested [@>] inside :::|< stops at non-guttered line", ":::|<\n  | [<@> >]\n  |   a\n  | back\noutside", [litBlock([block(">", [text("a")]), text("\nback")]), text("\noutside")]],
+  ["nested :::|< inside [<:> >] inside :::|<", ":::|<\n  | [<:> >] :::|<\n  |   | nested", [litBlock([block(">", [litBlock([text("nested")])])])]],
+  ["nested :::|< matching parent gutter indent", ":::|<\n  | [<:> >] :::|<\n  | | nested", [litBlock([block(">", [litBlock([text("nested")])])])]],
+  ["nested non-guttered ::: inside [<:> >] inside :::|<", ":::|<\n  | [<:> >]\n  |   :::\n  |     raw\n  |   after\n  | back", [litBlock([block(">", [litBlock([text("raw")]), text("\nafter")]), text("\nback")])]],
+  ["guttered blank line with extra spaces inside nested [:>]", ":::|<\n  | [<:> >]\n  |   a\n  |    \n  |   b", [litBlock([block(">", [text("a\n \nb")])])]],
+  ["guttered blank line with fewer spaces inside nested [:>]", ":::|<\n  | [<:> >]\n  |   a\n  |  \n  |   b", [litBlock([block(">", [text("a\n\nb")])])]],
+  ["nested [:>] inside :::|< stops at non-guttered line", ":::|<\n  | [<:> >]\n  |   a\n  | back\noutside", [litBlock([block(">", [text("a")]), text("\nback")]), text("\noutside")]],
   ["wrapped tag inside :::|< keeps leading spaces literally", ":::|<\n  | [<**a\n  b>]", [litBlock([tag("**", [text("a\n  b")])])]],
   ["wrapped tag inside :::|< keeps gutter bar literally", ":::|<\n  | [<**a\n  | b>]", [litBlock([tag("**", [text("a\n  | b")])])]],
   [":::|<< ignores level 0 and level 1 tags", ":::|<<\n  | [l0] [<l1>] [<<**l2>>]", [litBlock([text("[l0] [<l1>] "), tag("**", [text("l2")])])]],
-  ["guttered block inside indented [@>] stops cleanly at dedent", "  [@>]\n    :::|\n    | a\n    | b\n  after", [text("  "), block(">", [litBlock([text("a\nb")])]), text("\n  after")]],
+  ["guttered block inside indented [:>] stops cleanly at dedent", "  [:>]\n    :::|\n    | a\n    | b\n  after", [text("  "), block(">", [litBlock([text("a\nb")])]), text("\n  after")]],
 ]);
 
 cases("EOL-as-separator", [
   ["literal block leaves trailing blank lines outside", ":::\n  hello\n\nhi", [litBlock([text("hello")]), text("\n\nhi")]],
-  ["indented block leaves trailing blank lines outside", "[@>]\n  hello\n\nhi", [block(">", [text("hello")]), text("\n\nhi")]],
-  ["same-line block leaves trailing EOL outside", "[@>] hello\n\nhi", [block(">", [text("hello")]), text("\n\nhi")]],
+  ["indented block leaves trailing blank lines outside", "[:>]\n  hello\n\nhi", [block(">", [text("hello")]), text("\n\nhi")]],
+  ["same-line block leaves trailing EOL outside", "[:>] hello\n\nhi", [block(">", [text("hello")]), text("\n\nhi")]],
   ["empty literal block leaves header EOL outside", ":::\n\nhi", [litBlock([]), text("\n\nhi")]],
-  ["empty block leaves header EOL outside", "[@>]\n\nhi", [block(">", []), text("\n\nhi")]],
+  ["empty block leaves header EOL outside", "[:>]\n\nhi", [block(">", []), text("\n\nhi")]],
   ["trailing EOL after block at end of doc", ":::\n  hello\n", [litBlock([text("hello")]), text("\n")]],
   ["CRLFs work as EOL separator", ":::\r\n  hello\r\n\r\nhi", [litBlock([text("hello")]), text("\r\n\r\nhi")]],
   ["CR line endings work", ":::\r  hello\r\rhi", [litBlock([text("hello")]), text("\r\rhi")]],
@@ -248,13 +248,13 @@ cases("EOL-as-separator", [
   ["whitespace-only document", "   \n\t\n  ", [text("   \n\t\n  ")]],
 ]);
 
-cases("[@>] ::: nesting and literal blocks inside tags", [
-  ["same-line [@>] ::: nests literal_block directly in block", "[@>] :::\n  foo\nbar", [block(">", [litBlock([text("foo")])]), text("\nbar")]],
-  ["indented ::: inside [@>]", "[@>]\n  :::\n    foo", [block(">", [litBlock([text("foo")])])]],
+cases("[:>] ::: nesting and literal blocks inside tags", [
+  ["same-line [:>] ::: nests literal_block directly in block", "[:>] :::\n  foo\nbar", [block(">", [litBlock([text("foo")])]), text("\nbar")]],
+  ["indented ::: inside [:>]", "[:>]\n  :::\n    foo", [block(">", [litBlock([text("foo")])])]],
   ["literal block inside inline Tag", "[code :::\n  [not a tag]\n]", [tag("code", [litBlock([text("[not a tag]")]), text("\n")])]],
   ["literal block directly after tag name with no separator", "[code:::\n  x\n]", [tag("code", [litBlock([text("x")]), text("\n")])]],
   ["unclosed tag containing literal block", "[code :::\n  x\n", [tag("code", [litBlock([text("x")]), text("\n")])]],
-  ["guttered literal block on same line after [@>]", "  [@>] :::|\n  | a\n  | b\nout", [text("  "), block(">", [litBlock([text("a\nb")])]), text("\nout")]],
+  ["guttered literal block on same line after [:>]", "  [:>] :::|\n  | a\n  | b\nout", [text("  "), block(">", [litBlock([text("a\nb")])]), text("\nout")]],
   ["::: inside Tag inside :::< resets bodyIndent and lineIndent to ''", ":::< \n  before [<tag :::\n hi\n>]\n  after", [
     litBlock([text("before "), tag("tag", [litBlock([text("hi")]), text("\n")]), text("\nafter")]),
   ]],
@@ -267,49 +267,49 @@ cases("[@>] ::: nesting and literal blocks inside tags", [
 ]);
 
 cases("Block header forms & nesting", [
-  ["empty-name block [@]", "[@]", [block("", [])]],
-  ["empty-name block with same-line text", "[@] hi", [block("", [text("hi")])]],
-  ["empty-name block with space separator", "[@ ] hi", [block("", [text("hi")])]],
-  ["dot in empty-name @ header is body content (falls back to Tag)", "[@.] hi", [tag("", [text(".")]), text(" hi")]],
-  ["block with trailing space separator", "[@> ] hi", [block(">", [text("hi")])]],
-  ["dot in @-prefixed header is body content (falls back to Tag)", "[@>.] hi", [tag(">", [text(".")]), text(" hi")]],
-  ["multi-char symbol block name", "[@**]\n  hi", [block("**", [text("hi")])]],
-  ["alphanumeric block name", "[@foo]", [block("foo", [])]],
-  ["non-empty @-prefixed header with dot then space falls back to Tag", "[@note. ]", [tag("note", [text(". ")])]],
-  ["two spaces in @-prefixed header falls back to Tag", "[@>  ]", [tag(">", [text(" ")])]],
-  ["two dots in @-prefixed header falls back to Tag", "[@>..]", [tag(">", [text("..")])]],
-  ["level-1 block with indented body", "[<@> >]\n  hello", [block(">", [text("hello")])]],
-  ["level-1 block ignores single ] in same-line body", "[<@> >] a ] b", [block(">", [text("a ] b")])]],
-  ["unclosed level-1 @ header falls back to Tag", "[<@>]", [tag(">", [text("]")])]],
-  ["level-1 @ header with dot falls back to Tag", "[<@>.>]", [tag(">", [text(".")])]],
-  ["level-2 block with level-2 mode disables level 0 and 1 tags", "[<<@> >>] [a] [<b] [<<c>>]", [block(">", [text("[a] [<b] "), tag("c", [])])]],
-  ["level-2 @ header with extra space falls back to Tag", "[<<@>  >>]", [tag(">", [text(" ")])]],
-  ["3-level nested blocks dedenting directly back to level 1", "[@>]\n  l1\n  [@>]\n    l2\n    [@>]\n      l3\n  back", [block(">", [text("l1\n"), block(">", [text("l2\n"), block(">", [text("l3")])]), text("\nback")])]],
-  ["Block inside Tag keeps closing ] inside Block's body", "[**[@>]]", [tag("**", [block(">", [text("]")])])]],
+  ["empty-name block [:]", "[:]", [block("", [])]],
+  ["empty-name block with same-line text", "[:] hi", [block("", [text("hi")])]],
+  ["empty-name block with space separator", "[: ] hi", [block("", [text("hi")])]],
+  ["dot in empty-name @ header is body content (falls back to Tag)", "[:.] hi", [tag("", [text(".")]), text(" hi")]],
+  ["block with trailing space separator", "[:> ] hi", [block(">", [text("hi")])]],
+  ["dot in :-prefixed header is body content (falls back to Tag)", "[:>.] hi", [tag(">", [text(".")]), text(" hi")]],
+  ["multi-char symbol block name", "[:**]\n  hi", [block("**", [text("hi")])]],
+  ["alphanumeric block name", "[:foo]", [block("foo", [])]],
+  ["non-empty :-prefixed header with dot then space falls back to Tag", "[:note. ]", [tag("note", [text(". ")])]],
+  ["two spaces in :-prefixed header falls back to Tag", "[:>  ]", [tag(">", [text(" ")])]],
+  ["two dots in :-prefixed header falls back to Tag", "[:>..]", [tag(">", [text("..")])]],
+  ["level-1 block with indented body", "[<:> >]\n  hello", [block(">", [text("hello")])]],
+  ["level-1 block ignores single ] in same-line body", "[<:> >] a ] b", [block(">", [text("a ] b")])]],
+  ["unclosed level-1 @ header falls back to Tag", "[<:>]", [tag(">", [text("]")])]],
+  ["level-1 @ header with dot falls back to Tag", "[<:>.>]", [tag(">", [text(".")])]],
+  ["level-2 block with level-2 mode disables level 0 and 1 tags", "[<<:> >>] [a] [<b] [<<c>>]", [block(">", [text("[a] [<b] "), tag("c", [])])]],
+  ["level-2 @ header with extra space falls back to Tag", "[<<:>  >>]", [tag(">", [text(" ")])]],
+  ["3-level nested blocks dedenting directly back to level 1", "[:>]\n  l1\n  [:>]\n    l2\n    [:>]\n      l3\n  back", [block(">", [text("l1\n"), block(">", [text("l2\n"), block(">", [text("l3")])]), text("\nback")])]],
+  ["Block inside Tag keeps closing ] inside Block's body", "[**[:>]]", [tag("**", [block(">", [text("]")])])]],
 ]);
 
 cases("tab/space incompatibility in IndentedBody", [
-  ["tab header rejects space-indented body", "\t[@>]\n  nope", [text("\t"), block(">", []), text("\n  nope")]],
-  ["space header rejects tab-indented body", "  [@>]\n\tnope", [text("  "), block(">", []), text("\n\tnope")]],
+  ["tab header rejects space-indented body", "\t[:>]\n  nope", [text("\t"), block(">", []), text("\n  nope")]],
+  ["space header rejects tab-indented body", "  [:>]\n\tnope", [text("  "), block(">", []), text("\n\tnope")]],
   ["tab header rejects space-indented literal block body", "\t:::\n  nope", [text("\t"), litBlock([]), text("\n  nope")]],
   ["space header rejects tab-indented literal block body", "  :::\n\tnope", [text("  "), litBlock([]), text("\n\tnope")]],
-  ["tab body line 1 rejects space body line 2", "[@>]\n\tone\n  two", [block(">", [text("one")]), text("\n  two")]],
-  ["space body line 1 rejects tab body line 2", "[@>]\n  one\n\ttwo", [block(">", [text("one")]), text("\n\ttwo")]],
-  ["blank line stripping inside indented body", "[@>]\n  one\n    \n  two\n \nthree", [block(">", [text("one\n  \ntwo")]), text("\n \nthree")]],
-  ["leading blank lines before incompatible indent stay outside", "  [@>]\n\n  \n\tnope", [text("  "), block(">", []), text("\n\n  \n\tnope")]],
+  ["tab body line 1 rejects space body line 2", "[:>]\n\tone\n  two", [block(">", [text("one")]), text("\n  two")]],
+  ["space body line 1 rejects tab body line 2", "[:>]\n  one\n\ttwo", [block(">", [text("one")]), text("\n\ttwo")]],
+  ["blank line stripping inside indented body", "[:>]\n  one\n    \n  two\n \nthree", [block(">", [text("one\n  \ntwo")]), text("\n \nthree")]],
+  ["leading blank lines before incompatible indent stay outside", "  [:>]\n\n  \n\tnope", [text("  "), block(">", []), text("\n\n  \n\tnope")]],
   ["leading blank lines before dedented literal block stay outside", "  :::\n\n  not body", [text("  "), litBlock([]), text("\n\n  not body")]],
-  ["leading blank lines inside indented body before valid line", "[@>]\n\n  hello", [block(">", [text("\nhello")])]],
+  ["leading blank lines inside indented body before valid line", "[:>]\n\n  hello", [block(">", [text("\nhello")])]],
   ["leading blank lines inside literal block before valid line", "  :::\n\n    body", [text("  "), litBlock([text("\nbody")])]],
-  ["tab body inside indented block with tab-space mix", "[@>]\n\t one\n\t two\n\t  three\n\tfour", [block(">", [text("one\ntwo\n three")]), text("\n\tfour")]],
+  ["tab body inside indented block with tab-space mix", "[:>]\n\t one\n\t two\n\t  three\n\tfour", [block(">", [text("one\ntwo\n three")]), text("\n\tfour")]],
 ]);
 
 cases("wrapped tags & lineIndent restoration", [
-  ["wrapped tag preserves lineIndent for nested blocks", "[**[@>] world\n    [@>]\n     nested\n]", [tag("**", [block(">", [text("world")]), text("\n    "), block(">", [text("nested")]), text("\n")])]],
-  ["wrapped tag updates lineIndent from continuation whitespace", "[**hi\n    [@>]\n      in\n    out]", [tag("**", [text("hi\n    "), block(">", [text("in")]), text("\n    out")])]],
-  ["wrapped tag with inline same-line blocks keeps ] inside block", "[**hi\n  [@>] :::< ... after] [@>]\n  outer]", [tag("**", [text("hi\n  "), block(">", [text(":::< ... after] "), block(">", [])]), text("\n  outer")])]],
-  ["wrapped tag inside IndentedBody keeps outer block scope", "  [@>]\n    [**a\nb] [@>]\n    sibling", [text("  "), block(">", [tag("**", [text("a\nb")]), text(" "), block(">", []), text("\nsibling")])]],
-  ["Tag resets lineIndent to '' so indented sibling enters inner [@>]", "[@>]\n  [**[@>]\n  sibling]", [block(">", [tag("**", [block(">", [text("sibling]")])])])]],
-  ["Tag resets lineIndent to '' with closing ] on column 0", "[@>]\n  [**[@>]\n  sibling\n]", [block(">", [tag("**", [block(">", [text("sibling")]), text("\n")])])]],
+  ["wrapped tag preserves lineIndent for nested blocks", "[**[:>] world\n    [:>]\n     nested\n]", [tag("**", [block(">", [text("world")]), text("\n    "), block(">", [text("nested")]), text("\n")])]],
+  ["wrapped tag updates lineIndent from continuation whitespace", "[**hi\n    [:>]\n      in\n    out]", [tag("**", [text("hi\n    "), block(">", [text("in")]), text("\n    out")])]],
+  ["wrapped tag with inline same-line blocks keeps ] inside block", "[**hi\n  [:>] :::< ... after] [:>]\n  outer]", [tag("**", [text("hi\n  "), block(">", [text(":::< ... after] "), block(">", [])]), text("\n  outer")])]],
+  ["wrapped tag inside IndentedBody keeps outer block scope", "  [:>]\n    [**a\nb] [:>]\n    sibling", [text("  "), block(">", [tag("**", [text("a\nb")]), text(" "), block(">", []), text("\nsibling")])]],
+  ["Tag resets lineIndent to '' so indented sibling enters inner [:>]", "[:>]\n  [**[:>]\n  sibling]", [block(">", [tag("**", [block(">", [text("sibling]")])])])]],
+  ["Tag resets lineIndent to '' with closing ] on column 0", "[:>]\n  [**[:>]\n  sibling\n]", [block(">", [tag("**", [block(">", [text("sibling")]), text("\n")])])]],
   ["wrapped tag with CRLF and CR newlines", "[**a\r\nb\rc]", [tag("**", [text("a\r\nb\rc")])]],
 ]);
 
@@ -340,7 +340,7 @@ cases("tags & names", [
     tag("'", [text("a")]),
     tag("\\", [text("a")]),
   ]],
-  ["backslash tag [\\] and block [@\\]", "[\\] [@\\] [\\\\]", [tag("\\", []), text(" "), block("\\", [tag("\\\\", [])])]],
+  ["backslash tag [\\] and block [:\\]", "[\\] [:\\] [\\\\]", [tag("\\", []), text(" "), block("\\", [tag("\\\\", [])])]],
   ["repeated symbol chars in TAG_NAME", "[!!!hi] [---hi] [==hi] [;;;hi]", [tag("!!!", [text("hi")]), text(" "), tag("---", [text("hi")]), text(" "), tag("==", [text("hi")]), text(" "), tag(";;;", [text("hi")])]],
   ["mixed symbol chars put only first repeated symbol in name", "[!*hi]", [tag("!", [text("*hi")])]],
   ["alphanumeric immediately followed by symbol splits name", "[a*b]", [tag("a", [text("*b")])]],
@@ -363,9 +363,9 @@ cases("tags & names", [
     text(" "),
     tag("*", [text("...")]),
   ]],
-  ["non-whitelisted leading symbol yields empty tag name", "[:hi] [,hi] [(hi)] [|hi]", [tag("", [text(":hi")]), text(" "), tag("", [text(",hi")]), text(" "), tag("", [text("(hi)")]), text(" "), tag("", [text("|hi")])]],
-  ["non-empty @-prefixed headers strip @ and parse as Tag", "[@>hello] [@.foo] [@ foo] [@foo bar]", [tag(">", [text("hello")]), text(" "), tag("", [text(".foo")]), text(" "), tag("", [text("foo")]), text(" "), tag("foo", [text("bar")])]],
-  ["level-1 @-prefixed empty block [<@> >]", "[<@> >]", [block(">", [])]],
+  ["non-whitelisted leading symbol yields empty tag name", "[@hi] [,hi] [(hi)] [|hi]", [tag("", [text("@hi")]), text(" "), tag("", [text(",hi")]), text(" "), tag("", [text("(hi)")]), text(" "), tag("", [text("|hi")])]],
+  ["non-empty :-prefixed headers strip : and parse as Tag", "[:>hello] [:.foo] [: foo] [:foo bar]", [tag(">", [text("hello")]), text(" "), tag("", [text(".foo")]), text(" "), tag("", [text("foo")]), text(" "), tag("foo", [text("bar")])]],
+  ["level-1 :-prefixed empty block [<:> >]", "[<:> >]", [block(">", [])]],
   ["nested tags", "[**a [*b] c]", [tag("**", [text("a "), tag("*", [text("b")]), text(" c")])]],
   ["level-0 tag containing level-1 tag", "[a [<b >] c]", [tag("a", [tag("b", []), text(" c")])]],
   ["level-1 tag ignores level-0 opener", "[<a [b] >]", [tag("a", [text("[b] ")])]],
@@ -378,7 +378,7 @@ cases("tags & names", [
   ["unclosed tag with newline parses cleanly", "[**hello\nworld", [tag("**", [text("hello\nworld")])]],
   ["long > run inside [<...>] stays plain text until >]", "[<x " + ">".repeat(200) + ">]", [tag("x", [text(">".repeat(200))])]],
   ["unclosed [< with long > run in body", "[<x " + ">".repeat(200), [tag("x", [text(">".repeat(200))])]],
-  ["unclosed @-prefixed tag falls back to Tag", "[@>hello\n  body", [tag(">", [text("hello\n  body")])]],
+  ["unclosed :-prefixed tag falls back to Tag", "[:>hello\n  body", [tag(">", [text("hello\n  body")])]],
 ]);
 
 cases("inline literals", [
@@ -401,7 +401,7 @@ cases("inline literals", [
   ["unclosed inline literal with outer spaces is not trimmed", "` a ", [lit(" a ")]],
   ["newlines and tabs at ends are not trimmed", "`\na\n` `\ta\t`", [lit("\na\n"), text(" "), lit("\ta\t")]],
   ["multiline closed and unclosed inline literals", "`a\nb` `c\n\nd", [lit("a\nb"), text(" "), lit("c\n\nd")]],
-  ["inline literal suppresses tags, blocks, markers, and backslashes", "`[**a] [@>] ::: \\`", [lit("[**a] [@>] ::: \\")]],
+  ["inline literal suppresses tags, blocks, markers, and backslashes", "`[**a] [:>] ::: \\`", [lit("[**a] [:>] ::: \\")]],
   ["unclosed inline literal inside Tag consumes closing ]", "[**`a] b]", [tag("**", [lit("a] b]")])]],
   ["adjacent inline literals separated by space", "`a` `b`", [lit("a"), text(" "), lit("b")]],
 ]);
@@ -432,11 +432,12 @@ cases("LiteralMarker boundaries & ::: vs :::< vs :::<< nesting", [
   ["reversed :::|< order (:::<|) stays plain text", ":::<|\n  x", [text(":::<|\n  x")]],
   ["whitespace-only line after ::: stays outside", ":::\n   ", [litBlock([]), text("\n   ")]],
   ["dedented or equal-indent line after ::: stays outside", "  :::\n  not body\n not body", [text("  "), litBlock([]), text("\n  not body\n not body")]],
-  ["raw ::: disables tags, blocks, backticks, nested :::, and :::|", ":::\n  [**bold] `code` [@>]\n  :::\n    inner\n  :::|\n    | nope", [litBlock([text("[**bold] `code` [@>]\n:::\n  inner\n:::|\n  | nope")])]],
+  ["raw ::: disables tags, blocks, backticks, nested :::, and :::|", ":::\n  [**bold] `code` [:>]\n  :::\n    inner\n  :::|\n    | nope", [litBlock([text("[**bold] `code` [:>]\n:::\n  inner\n:::|\n  | nope")])]],
   [":::< enables level >= 1 tags only and disables :::|", ":::< \n  [ignored] [<**kept>] `no` :::\n  :::|\n    | no", [litBlock([text("[ignored] "), tag("**", [text("kept")]), text(" `no` :::\n:::|\n  | no")])]],
-  [":::< allows [<@> >] to re-enter normal mode with :::", ":::< \n  [<@> >] :::\n    raw", [litBlock([block(">", [litBlock([text("raw")])])])]],
+  [":::< allows [<:> >] to re-enter normal mode with :::", ":::< \n  [<:> >] :::\n    raw", [litBlock([block(">", [litBlock([text("raw")])])])]],
   [":::<< ignores level 0 and level 1 tags and backticks", ":::<<\n  [l0] [<l1>] [<<**l2>>] `no`", [litBlock([text("[l0] [<l1>] "), tag("**", [text("l2")]), text(" `no`")])]],
   ["raw ::: inside [<...>] disables level-1 tags too", "[<:::\n  [not a tag]\n  [<**also literal>]\n>]", [tag("", [litBlock([text("[not a tag]\n[<**also literal>]")]), text("\n")])]],
+  ["raw ::: directly inside unnamed tag preserves all three colons", "[:::\n  hi\n]", [tag("", [litBlock([text("hi")]), text("\n")])]],
   [":::< inside [<...>] keeps level-1 tags active", "[< :::<\n  [not a tag]\n  [<**kept>]\n>]", [tag("", [litBlock([text("[not a tag]\n"), tag("**", [text("kept")])]), text("\n")])]],
   [":::< inside [<<...>>] inherits max level 2", "[<< [a] [<b] :::<\n  [<no>] [<<yes>>]\n>>]", [tag("", [text("[a] [<b] "), litBlock([text("[<no>] "), tag("yes", [])]), text("\n")])]],
   [":::<< inside [<...>] raises level to max 2", "[< :::<<\n  [<no>] [<<yes>>]\n>]", [tag("", [litBlock([text("[<no>] "), tag("yes", [])]), text("\n")])]],
@@ -444,7 +445,7 @@ cases("LiteralMarker boundaries & ::: vs :::< vs :::<< nesting", [
 ]);
 
 cases("state isolation across backtracks and parses", [
-  ["multiple failed indented and guttered blocks in one document", "  [@>]\n | nope\n  :::|\n\t| nope\n  :::\n  nope\n[**ok] `yes`", [
+  ["multiple failed indented and guttered blocks in one document", "  [:>]\n | nope\n  :::|\n\t| nope\n  :::\n  nope\n[**ok] `yes`", [
     text("  "),
     block(">", []),
     text("\n | nope\n  "),
@@ -457,34 +458,34 @@ cases("state isolation across backtracks and parses", [
     lit("yes"),
   ]],
   ["multiple parses do not leak state across calls", ":::|\n|", [litBlock([])]],
-  ["parse after failed gutter keeps root state clean", "  [<@> >] :::|<\n | not nested", [text("  "), block(">", [litBlock([])]), text("\n | not nested")]],
+  ["parse after failed gutter keeps root state clean", "  [<:> >] :::|<\n | not nested", [text("  "), block(">", [litBlock([])]), text("\n | not nested")]],
   ["follow-up normal parse after failed gutter", "[**ok] `yes`", [tag("**", [text("ok")]), text(" "), lit("yes")]],
 ]);
 
 cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
   [
     "1D list with [+] prefixes",
-    "[@ul]\n  [+] First\n  [+] Second",
+    "[:ul]\n  [+] First\n  [+] Second",
     [blockSlot("ul", list(1, [leaf([text("First\n")]), leaf([text("Second")])]))],
   ],
   [
-    "1D list with [@+] blocks and implicit item between them",
-    "[@ul]\n  [@+] First\n  Second\n  [@+] Third",
+    "1D list with [:+] blocks and implicit item between them",
+    "[:ul]\n  [:+] First\n  Second\n  [:+] Third",
     [blockSlot("ul", list(1, [leaf([text("First")]), leaf([text("\nSecond\n")]), leaf([text("Third")])]))],
   ],
   [
-    "1D list mixing [+] and [@+] freely",
-    "[@ul]\n  [@+] One\n  [+] Two\n  [@+] Three",
+    "1D list mixing [+] and [:+] freely",
+    "[:ul]\n  [:+] One\n  [+] Two\n  [:+] Three",
     [blockSlot("ul", list(1, [leaf([text("One")]), leaf([text("Two\n")]), leaf([text("Three")])]))],
   ],
   [
     "leading and trailing empty cells with [+]",
-    "[@ul]\n  [+] [+] b\n  [+] ",
+    "[:ul]\n  [+] [+] b\n  [+] ",
     [blockSlot("ul", list(1, [leaf([]), leaf([text("b\n")]), leaf([])]))],
   ],
   [
-    "LaTeX-style 2D table with bottom [:caption]",
-    "[@table]\n  a [+] b [++]\n  c [+] d\n  [:caption] Quarterly [*Results]",
+    "LaTeX-style 2D table with bottom [@caption]",
+    "[:table]\n  a [+] b [++]\n  c [+] d\n  [@caption] Quarterly [*Results]",
     [
       blockSlot(
         "table",
@@ -500,8 +501,8 @@ cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
     ],
   ],
   [
-    "2D table with top [:caption] and [++] rows",
-    "[@table]\n  [:caption] Quarterly [*Results]\n  [++] Metric [+] Q1 [+] Q2\n  [++] Revenue [+] $120k [+] $145k",
+    "2D table with top [@caption] and [++] rows",
+    "[:table]\n  [@caption] Quarterly [*Results]\n  [++] Metric [+] Q1 [+] Q2\n  [++] Revenue [+] $120k [+] $145k",
     [
       blockSlot(
         "table",
@@ -518,7 +519,7 @@ cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
   ],
   [
     "nested-list-style 2D table with multi-paragraph cell",
-    "[@table]\n  [++]\n    [+] aaaa\n    [+] bbbb\n\n    still bbbb\n  [++]\n    [+] cccc\n    [+] dddd",
+    "[:table]\n  [++]\n    [+] aaaa\n    [+] bbbb\n\n    still bbbb\n  [++]\n    [+] cccc\n    [+] dddd",
     [
       blockSlot(
         "table",
@@ -530,8 +531,8 @@ cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
     ],
   ],
   [
-    "[@++] block rows with [+] cells and single-cell promotion",
-    "[@table]\n  [@++] only one\n  [@++] a [+] b",
+    "[:++] block rows with [+] cells and single-cell promotion",
+    "[:table]\n  [:++] only one\n  [:++] a [+] b",
     [
       blockSlot(
         "table",
@@ -543,8 +544,8 @@ cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
     ],
   ],
   [
-    "two named 2D grids via [@:before] and [@:after] blocks",
-    "[@diff]\n  [:caption] Matrix diff\n  [@:before]\n    a [+] b [++]\n    c [+] d\n  [@:after]\n    a [+] b [++]\n    c [+] e",
+    "two named 2D grids via [:@before] and [:@after] blocks",
+    "[:diff]\n  [@caption] Matrix diff\n  [:@before]\n    a [+] b [++]\n    c [+] d\n  [:@after]\n    a [+] b [++]\n    c [+] e",
     [
       blockSlot(
         "diff",
@@ -567,8 +568,8 @@ cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
     ],
   ],
   [
-    "prefix [:before] and [:after] only consume up to [+] (not [:] > [+])",
-    "[@diff]\n  [:caption] Matrix diff\n  [:before]\n    a [+] b [++]\n    c [+] d\n  [:after]\n    a [+] b [++]\n    c [+] e",
+    "prefix [@before] and [@after] only consume up to [+] (not [@] > [+])",
+    "[:diff]\n  [@caption] Matrix diff\n  [@before]\n    a [+] b [++]\n    c [+] d\n  [@after]\n    a [+] b [++]\n    c [+] e",
     [
       blockSlot(
         "diff",
@@ -591,7 +592,7 @@ cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
   ],
   [
     "repeated named slots preserved in order without parse errors",
-    "[@table]\n  [:caption] One\n  [:caption] Two\n  [++] a [+] b",
+    "[:table]\n  [@caption] One\n  [@caption] Two\n  [++] a [+] b",
     [
       blockSlot(
         "table",
@@ -602,8 +603,8 @@ cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
     ],
   ],
   [
-    "hoisted [@:caption] between rows keeps rows separate and does not glue text",
-    "[@table]\n  [@++] a [+] b\n  [@:caption] Sales\n  [@++] c [+] d",
+    "hoisted [:@caption] between rows keeps rows separate and does not glue text",
+    "[:table]\n  [:++] a [+] b\n  [:@caption] Sales\n  [:++] c [+] d",
     [
       blockSlot(
         "table",
@@ -619,13 +620,13 @@ cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
     ],
   ],
   [
-    "[:] empty-name prefix exits named prefix back to default slot",
-    "[card [:title] Hello [:] Body]",
+    "[@] empty-name prefix exits named prefix back to default slot",
+    "[card [@title] Hello [@] Body]",
     [tagSlot("card", leaf([text("Body")], { title: [leaf([text("Hello ")])] }))],
   ],
   [
-    "semantic records: [@+] blocks containing [:field] prefixes",
-    "[@datatable]\n  [@+]\n    [:lang] [**yamd]\n    [:escapes] None\n  [@+]\n    [:lang] Markdown\n    [:escapes] Backslash",
+    "semantic records: [:+] blocks containing [@field] prefixes",
+    "[:datatable]\n  [:+]\n    [@lang] [**yamd]\n    [@escapes] None\n  [:+]\n    [@lang] Markdown\n    [@escapes] Backslash",
     [
       blockSlot(
         "datatable",
@@ -644,7 +645,7 @@ cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
   ],
   [
     "3D skipped dimension produces uniform 3D array",
-    "[@cube]\n  a [+] b [+++]\n  c [+] d",
+    "[:cube]\n  a [+] b [+++]\n  c [+] d",
     [
       blockSlot(
         "cube",
@@ -657,17 +658,17 @@ cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
   ],
   [
     "level-escalated slots inside :::|< nested block",
-    ":::|<\n  | [<@table>]\n  |   a [<+>] b",
+    ":::|<\n  | [<:table>]\n  |   a [<+>] b",
     [litBlock([blockSlot("table", list(1, [leaf([text("a ")]), leaf([text("b")])]))])],
   ],
   [
     "slot markers at Document root and unclosed slot headers degrade cleanly",
-    "[+] [table [:cap",
-    [tag("", [text("+")]), text(" "), tag("table", [tag("", [text(":cap")])])],
+    "[+] [table [@cap",
+    [tag("", [text("+")]), text(" "), tag("table", [tag("", [text("@cap")])])],
   ],
   [
-    "prototype slot names like [:toString] do not collide",
-    "[box [:toString] safe]",
+    "prototype slot names like [@toString] do not collide",
+    "[box [@toString] safe]",
     [tagSlot("box", leaf([], { toString: [leaf([text("safe")])] }))],
   ],
 ]);

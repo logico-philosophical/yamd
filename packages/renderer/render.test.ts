@@ -141,18 +141,18 @@ describe("auto-paragraphs & single newlines", () => {
 });
 
 describe("block vs inline output types & syntax decoupling", () => {
-  it("flushes paragraph before block-emitting [@>] and keeps inline [@**]", () => {
-    expectOk("hello [@>] hi", "<p>hello</p><blockquote><p>hi</p></blockquote>");
-    expectOk("hello [@**] hi", "<p>hello <b>hi</b></p>");
-    expectOk("Before\n[@>] hi\nAfter", "<p>Before</p><blockquote><p>hi</p></blockquote><p>After</p>");
+  it("flushes paragraph before block-emitting [:>] and keeps inline [:**]", () => {
+    expectOk("hello [:>] hi", "<p>hello</p><blockquote><p>hi</p></blockquote>");
+    expectOk("hello [:**] hi", "<p>hello <b>hi</b></p>");
+    expectOk("Before\n[:>] hi\nAfter", "<p>Before</p><blockquote><p>hi</p></blockquote><p>After</p>");
   });
 
-  it("evaluates [...] and [@...] identically", () => {
+  it("evaluates [...] and [:...] identically", () => {
     expectOk("[>hey]", "<blockquote><p>hey</p></blockquote>");
-    expectOk("[@>] hey", "<blockquote><p>hey</p></blockquote>");
+    expectOk("[:>] hey", "<blockquote><p>hey</p></blockquote>");
     expectOk("[>one\n\ntwo]", "<blockquote><p>one</p><p>two</p></blockquote>");
     expectOk("[**bold]", "<p><b>bold</b></p>");
-    expectOk("[@**] bold", "<p><b>bold</b></p>");
+    expectOk("[:**] bold", "<p><b>bold</b></p>");
   });
 
   it("renders block headings without inner <p>", () => {
@@ -185,13 +185,13 @@ describe("pure-syntax inline_literal and literal_block", () => {
   });
 
   it("forwards root blocks mode through :::|< when escaping out with a block element", () => {
-    expectOk(":::|<\n  | [<@> >]\n  |   nested\n  | back", "<blockquote><p>nested</p></blockquote><p>\nback</p>");
+    expectOk(":::|<\n  | [<:> >]\n  |   nested\n  | back", "<blockquote><p>nested</p></blockquote><p>\nback</p>");
   });
 
   it("supports styled and highlighted code blocks via ;; and ;;;", () => {
-    expectOk("[@;;] :::\n  x = 1\n\n  y = 2", "<pre><code>x = 1\n\ny = 2</code></pre>");
-    expectOk("[@;;] :::<\n  [<**x>] = 1", "<pre><code><b>x</b> = 1</code></pre>");
-    expectOk("[@;;;] :::\n  a < b", '<pre class="hl"><code>a &lt; b</code></pre>');
+    expectOk("[:;;] :::\n  x = 1\n\n  y = 2", "<pre><code>x = 1\n\ny = 2</code></pre>");
+    expectOk("[:;;] :::<\n  [<**x>] = 1", "<pre><code><b>x</b> = 1</code></pre>");
+    expectOk("[:;;;] :::\n  a < b", '<pre class="hl"><code>a &lt; b</code></pre>');
     expectOk("[;;; :::\n  a < b\n]", '<pre class="hl"><code>a &lt; b</code></pre>');
   });
 
@@ -274,45 +274,45 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
 
   it("renders 1D lists with prefixes, blocks, mixed forms, and implicit items", () => {
     const r = createSlotRenderer();
-    expectOk("[@ul]\n  [+] One\n  [+] Two", "<ul><li><p>One</p></li><li><p>Two</p></li></ul>", r);
+    expectOk("[:ul]\n  [+] One\n  [+] Two", "<ul><li><p>One</p></li><li><p>Two</p></li></ul>", r);
     expectOk(
-      "[@ul]\n  [@+] One\n  Two\n  [@+] Three",
+      "[:ul]\n  [:+] One\n  Two\n  [:+] Three",
       "<ul><li><p>One</p></li><li><p>Two</p></li><li><p>Three</p></li></ul>",
       r
     );
-    expectOk("[@ul]", "<ul></ul>", r);
-    expectOk("[@ul]\n  Only item", "<ul><li><p>Only item</p></li></ul>", r);
+    expectOk("[:ul]", "<ul></ul>", r);
+    expectOk("[:ul]\n  Only item", "<ul><li><p>Only item</p></li></ul>", r);
   });
 
   it("renders 2D tables with caption at top or bottom and multi-paragraph cells", () => {
     const r = createSlotRenderer();
     expectOk(
-      "[@table]\n  [:caption] Quarterly [**Results]\n  [++] a [+] b\n  [++] c [+] d",
+      "[:table]\n  [@caption] Quarterly [**Results]\n  [++] a [+] b\n  [++] c [+] d",
       "<table><caption>Quarterly <b>Results</b></caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>",
       r
     );
     expectOk(
-      "[@table]\n  a [+] b [++]\n  c [+] d\n  [:caption] Bottom",
+      "[:table]\n  a [+] b [++]\n  c [+] d\n  [@caption] Bottom",
       "<table><caption>Bottom</caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>",
       r
     );
     expectOk(
-      "[@table]\n  [++]\n    [+] aaaa\n    [+] bbbb\n\n    still bbbb",
+      "[:table]\n  [++]\n    [+] aaaa\n    [+] bbbb\n\n    still bbbb",
       "<table><tbody><tr><td><p>aaaa</p></td><td><p>bbbb</p><p>still bbbb</p></td></tr></tbody></table>",
       r
     );
   });
 
-  it("renders custom component with two named 2D grids via [@:before] / [@:after] and rejects prefix form", () => {
+  it("renders custom component with two named 2D grids via [:@before] / [:@after] and rejects prefix form", () => {
     const r = createSlotRenderer();
     expectOk(
-      "[@diff]\n  [:caption] Matrix\n  [@:before]\n    a [+] b [++]\n    c [+] d\n  [@:after]\n    a [+] b [++]\n    c [+] e",
+      "[:diff]\n  [@caption] Matrix\n  [:@before]\n    a [+] b [++]\n    c [+] d\n  [:@after]\n    a [+] b [++]\n    c [+] e",
       '<div class="diff" data-cap="Matrix">a|b;c|d => a|b;c|e</div>',
       r
     );
 
     const bad = renderSource(
-      "[@diff]\n  [:caption] Matrix\n  [:before]\n    a [+] b [++]\n    c [+] d\n  [:after]\n    a [+] b [++]\n    c [+] e",
+      "[:diff]\n  [@caption] Matrix\n  [@before]\n    a [+] b [++]\n    c [+] d\n  [@after]\n    a [+] b [++]\n    c [+] e",
       r
     );
     expect(bad.errors).toEqual([
@@ -331,13 +331,13 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
   it("supports repeatable named slots with count 'many' and validates slot errors loudly", () => {
     const r = createSlotRenderer();
     expectOk(
-      "[notes Main [:note] First [:note] Second]",
+      "[notes Main [@note] First [@note] Second]",
       "<section>Main <span>First</span><span>Second</span></section>",
       r
     );
     expectOk("[notes Main]", "<section>Main</section>", r);
 
-    const dup = renderSource("[@table]\n  [:caption] One\n  [:caption] Two\n  a [+] b", r);
+    const dup = renderSource("[:table]\n  [@caption] One\n  [@caption] Two\n  a [+] b", r);
     expect(dup.errors).toEqual([
       {
         type: "too_many_slots",
@@ -349,7 +349,7 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
       },
     ]);
 
-    const unknown = renderSource("[** [:foo] bar]", r);
+    const unknown = renderSource("[** [@foo] bar]", r);
     expect(unknown.errors).toEqual([
       {
         type: "unknown_slot",
@@ -360,7 +360,7 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
       },
     ]);
 
-    const missing = renderSource("[@diff]\n  [@:before]\n    a [+] b", r);
+    const missing = renderSource("[:diff]\n  [:@before]\n    a [+] b", r);
     expect(missing.errors).toEqual([
       {
         type: "missing_slot",
@@ -384,7 +384,7 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
       },
     ]);
 
-    const badCapContent = renderSource("[@table]\n  [:caption] [>nope]\n  a [+] b", r);
+    const badCapContent = renderSource("[:table]\n  [@caption] [>nope]\n  a [+] b", r);
     expect(badCapContent.errors).toEqual([
       {
         type: "incompatible_content",
@@ -450,12 +450,12 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
       });
 
     expectOk(
-      "[@box]\n  [:title] T\n  [@:matrix]\n    a [+] b [++]\n    c [+] d",
+      "[:box]\n  [@title] T\n  [:@matrix]\n    a [+] b [++]\n    c [+] d",
       "T|||a/b;c/d",
       r
     );
     expectOk(
-      "[@box]\n  [:title] T\n  [:subtitle] S\n  [:tags] x\n  [:tags] y\n  [@:matrix]\n    1 [+] 2",
+      "[:box]\n  [@title] T\n  [@subtitle] S\n  [@tags] x\n  [@tags] y\n  [:@matrix]\n    1 [+] 2",
       "T|S|x,y|1/2",
       r
     );
@@ -512,7 +512,7 @@ describe("non-fatal error reporting & placeholders", () => {
   });
 
   it("reports block escaping out of :::|< inside an inline parent", () => {
-    const result = renderSource("[@;;] :::|<\n  | [<@> >]\n  |   nested");
+    const result = renderSource("[:;;] :::|<\n  | [<:> >]\n  |   nested");
     expect(result.errors).toEqual([
       { type: "incompatible_content", name: ">", nodeType: "block", parentAccepts: "inline", emits: "block" },
     ]);
@@ -627,7 +627,7 @@ describe("renderTree and framework-agnostic RenderNode IR", () => {
 
   it("folds component-free subtrees into a single html node", () => {
     const r = createTreeRenderer();
-    const res = r.renderTree(parse("Hello [**world]\n\n[@>] Quote"));
+    const res = r.renderTree(parse("Hello [**world]\n\n[:>] Quote"));
     expect(res.errors).toEqual([]);
     expect(res.nodes).toEqual([
       { type: "html", html: "<p>Hello <b>world</b></p><blockquote><p>Quote</p></blockquote>" },
@@ -636,7 +636,7 @@ describe("renderTree and framework-agnostic RenderNode IR", () => {
 
   it("preserves element wrappers around nested inline and block components", () => {
     const r = createTreeRenderer();
-    const res = r.renderTree(parse("See [**[badge NEW]] here.\n\n[@>]\n  [@card]\n    [@:title] Hi\n    Body"));
+    const res = r.renderTree(parse("See [**[badge NEW]] here.\n\n[:>]\n  [:card]\n    [:@title] Hi\n    Body"));
     expect(res.errors).toEqual([]);
     expect(res.nodes).toEqual([
       {

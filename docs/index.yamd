@@ -2,25 +2,25 @@
 
 [**yamd] is a heavyweight markup language that can do lightweight stuff too — one uniform bracket syntax, zero backslash escaping, a tag-agnostic parser, and first-class custom elements.
 
-[@>]
+[:>]
   Dogfooded in yamd itself: every page on this site is authored as a [;.yamd] source file in [;docs/] and loaded into Astro Starlight via [;yamd/astro] with zero Markdown and zero render errors.
 
 [==Start Here]
 
-[@ul]
+[:ul]
   [+] [**Environment Setup] ([~./setup/]) — Every way to get started writing yamd: browser playground, npm library, math/highlighting adapters, CodeMirror 6, and Astro Starlight docs.
   [+] [**Language Basics] ([~./basics/]) — Learn how to write yamd: formatting, headings, blocks, lists, tables, literals, level escalation, and math.
 
 [==Language Specification]
 
-[@ul]
+[:ul]
   [+] [**yamd Language Specification] ([~./spec/]) — Single-page, implementation-independent normative specification with 64 exhaustive examples covering syntax, indentation, literals, slots, evaluation semantics, auto-paragraphs, errors, and the standard element library.
 
 [==JavaScript Library]
 
 Using and extending the portable [;yamd] npm package ([;docs/library/]):
 
-[@ul]
+[:ul]
   [+] [**Public API & SemVer Contract] ([~./library/api/]) — Complete exports ([;yamd], [;yamd/codemirror], [;yamd/astro], [;yamd/styles.css]) and SemVer stability guarantees.
   [+] [**AST & Zod Schemas] ([~./library/ast/]) — The JavaScript package's 5-node render-only AST types, recursive [;Slot] representation, and Zod v4 validation schemas.
   [+] [**Custom Elements & Adapters] ([~./library/custom-elements/]) — Defining custom leaf, list, grid, and structured elements, validating named slots, injecting math/highlight adapters, and customizing errors.

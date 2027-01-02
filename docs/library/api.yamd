@@ -4,19 +4,19 @@ This document defines the [**entire public API] of the [;yamd] npm package ([;pa
 
 [==Runtime & Module Format]
 
-[@ul]
+[:ul]
   [+] [**Module format:] Pure ESM ([;"type": "module"]).
   [+] [**Portability (runs anywhere):] Zero [;node:*] imports, zero DOM globals, and zero runtime [;peggy] compiler dependency in [;yamd] and [;yamd/codemirror]. The parser is pre-compiled at build time and runs identically in [**Node.js (≥ 20.19.0)], [**browsers], [**Deno], [**Bun], [**Cloudflare Workers], and other WinterCG / ES2023 JavaScript runtimes.
   [+] [**Runtime dependencies:] [;zod] ([;^4.6.7]).
   [+] [**Optional peer dependencies:]
-    [@ul]
+    [:ul]
       [+] For [;yamd/codemirror]: [;@codemirror/language] ([;^6.0.0]), [;@codemirror/state] ([;^6.0.0]), [;@lezer/highlight] ([;^1.0.0]).
       [+] For [;yamd/astro]: [;astro] ([;^5.0.0 || ^6.0.0 || ^7.0.0]).
 
 [==Entry Points]
 
-[@table]
-  [:caption] Supported package import specifiers
+[:table]
+  [@caption] Supported package import specifiers
   [++] [**Import specifier] [+] [**Purpose]
   [++] [;yamd] [+] Core parser, Zod AST schemas, zero-built-in renderer, standard tag registrars, and URL normalizer.
   [++] [;yamd/codemirror] [+] CodeMirror 6 language & syntax highlighting extension ([;yamdHighlighting]).
@@ -33,7 +33,7 @@ No other subpath imports are supported.
 
 [**Zod Schemas:] [;TextNodeSchema], [;InlineLiteralNodeSchema], [;LeafSlotBodySchema], [;ListSlotBodySchema], [;SlotBodySchema], [;SlotSchema], [;TagNodeSchema], [;BlockNodeSchema], [;LiteralBlockNodeSchema], [;AstNodeSchema], [;AstSchema].
 
-[@;;;] :::
+[:;;;] :::
   type TextNode = { type: "text"; value: string };
   type InlineLiteralNode = { type: "inline_literal"; value: string };
   type LeafSlotBody = { type: "leaf"; children: AstNode[] };
@@ -52,7 +52,7 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
 
 [;createRenderer(options?: RendererOptions): Renderer] creates a new renderer instance with a private [;Map<string, ElementDef>] tag registry (snapshotting definitions on [;define(...)], avoiding prototype collisions and post-registration mutation).
 
-[@;;;] :::
+[:;;;] :::
   type Accepts = "plain" | "inline" | "blocks";
   type Emits = "plain" | "inline" | "block";
   type SlotCount = "optional" | "required" | "many";
@@ -200,7 +200,7 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
 
 Helper functions exported by [;yamd]:
 
-[@ul]
+[:ul]
   [+] [;renderOk(value: string): ElementRenderOk] — Constructs a successful HTML/plain [;ElementRenderResult].
   [+] [;`renderNodes(nodes: readonly RenderNode[]): ElementRenderNodes`] — Constructs a tree-based [;ElementRenderResult].
   [+] [;renderElement(tag, children, attrs?): ElementRenderNodes] — Wraps child [;RenderNode]s in a structural HTML element (auto-folded into plain HTML when no components exist inside).
@@ -213,7 +213,7 @@ Helper functions exported by [;yamd]:
 
 [===Standard Tag Suite & Dependency-Injected Adapters]
 
-[@;;;] :::
+[:;;;] :::
   type MathAdapter = {
     render: (tex: string, options: { displayMode: boolean }) => string;
   };
@@ -233,7 +233,7 @@ Helper functions exported by [;yamd]:
     | { readonly type: "ok"; readonly url: string; readonly isExternal: boolean }
     | { readonly type: "error"; readonly error: string };
 
-[@ul]
+[:ul]
   [+] [;registerDefaultTags(renderer, options?)] — Registers core zero-dependency tags ([;p], [;>]/[;quote], [;*]/[;i], [;**]/[;b], [;***]/[;bi], [;u], [;s], [;sup], [;sub], [;=]–[;======]/[;h1]–[;h6], [; ;]/[;code], [; ;;]/[;pre], [;"]/[;q], [;']/[;sq], [;\]/[;br], [;hr], [;&]/[;entity], [;~]/[;link], [;img], [;ul], [;ol], [;table]), plus math/highlight adapters if supplied. User-reserved symbols ([;#], [;!], [;?]) are left unassigned.
   [+] [;registerMathTags(renderer, adapter)] — Registers [;$]/[;math] and [;$$]/[;dmath]; catches thrown adapter errors as non-fatal [;element_error].
   [+] [;registerHighlightTags(renderer, adapter)] — Registers [; ;;;]/[;hl]; catches thrown adapter errors as non-fatal [;element_error].
@@ -249,7 +249,7 @@ Requires optional peer dependencies [;@codemirror/language], [;@codemirror/state
 
 Requires optional peer dependency [;astro] ([;^5.0.0 || ^6.0.0 || ^7.0.0]) and runs in Node.js at Astro build/dev time (leaving [;yamd] and [;yamd/codemirror] 100% runtime-portable).
 
-[@ul]
+[:ul]
   [+] [;yamdLoader(options: YamdLoaderOptions): Loader] — Loads [;.yamd] files into Astro's Content Layer store using [;renderer.renderTree(...)], populating extracted titles, annotated heading IDs, TOC [;headings], the folded [;RenderNode] tree ([;rendered.metadata.nodes]) for mounting interactive islands, build-time error checks, and dev hot reload.
   [+] [;slugifyHeading(text: string): string] — Pure heading-to-slug helper.
   [+] Exported types: [;YamdHeading], [;YamdLoaderFileContext], [;YamdLoaderOptions].
@@ -258,7 +258,7 @@ Requires optional peer dependency [;astro] ([;^5.0.0 || ^6.0.0 || ^7.0.0]) and r
 
 Optional stylesheet scoped strictly under [;.yamd] so it never leaks into surrounding app styles.
 
-[@ul]
+[:ul]
   [+] Container scope class: [;.yamd]
   [+] Error placeholder class: [;.yamd-error]
   [+] Theme custom properties: [;--yamd-border], [;--yamd-surface-subtle], [;--yamd-accent], [;--yamd-error-bg], [;--yamd-error-text], [;--yamd-error-border], [;--yamd-mono]
@@ -267,13 +267,13 @@ Optional stylesheet scoped strictly under [;.yamd] so it never leaks into surrou
 
 Following Semantic Versioning 2.0.0 ([~https://semver.org/]):
 
-[@ul]
+[:ul]
   [+] While on [**0.x.y], breaking changes bump the [**minor] version ([;0.x.0]) and non-breaking changes/fixes bump the [**patch] version ([;0.x.y]).
   [+] Starting at [**1.0.0], breaking changes bump [**major], backwards-compatible additions bump [**minor], and bug fixes bump [**patch].
 
 [===Considered Breaking]
 
-[@ul]
+[:ul]
   [+] Removing or renaming any documented export, subpath, or type.
   [+] Narrowing accepted argument types or widening return types incompatibly.
   [+] Changing AST node shapes, discriminant keys ([;type]), or [;`RenderError["type"]`] variants.
@@ -282,7 +282,7 @@ Following Semantic Versioning 2.0.0 ([~https://semver.org/]):
 
 [===Considered Non-Breaking]
 
-[@ul]
+[:ul]
   [+] Adding new optional options, subpath exports, or helper functions.
   [+] Adding new standard tags in [;registerDefaultTags] (without claiming user-reserved symbols [;#], [;!], [;?]).
   [+] Refining human-readable wording inside [;defaultOnError(...)] or [;element_error.message] (match on [;error.type], not message strings).
@@ -290,7 +290,7 @@ Following Semantic Versioning 2.0.0 ([~https://semver.org/]):
 
 [===Explicitly Non-Public (Not Covered by SemVer)]
 
-[@ul]
+[:ul]
   [+] Internal monorepo packages ([;@yamd/parser], [;@yamd/renderer], [;@yamd/tags], [;@yamd/utils]) and their file layouts.
   [+] Raw Peggy grammar rule names and internal parser state variables.
   [+] Any file path not exposed in [;packages/yamd/package.json]'s [;exports] field.

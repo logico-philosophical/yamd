@@ -23,48 +23,48 @@ Smart ["quoted <text>], ['single], [&nabla], [~example.com], raw \`a < b\`, and 
 
 [$$\\int_0^\\infty e^{-x^2}\\,dx = \\frac{\\sqrt{\\pi}}{2}]
 
-[@>]
+[:>]
   Indented block with [**nested markup] and [\\]line break.
 
-[@ul]
-  [+] Lists use \`[+]\` prefixes (or \`[@+]\` blocks)
+[:ul]
+  [+] Lists use \`[+]\` prefixes (or \`[:+]\` blocks)
   [+] Nesting works naturally
-    [@ol]
+    [:ol]
       [+] Ordered sub-item 1
       [+] Ordered sub-item 2
 
-[@table]
-  [:caption] Compact 2D [*table]
+[:table]
+  [@caption] Compact 2D [*table]
   [++] Metric [+] Q1 [+] Q2
   [++] Revenue [+] $120k [+] $145k
 
 [hr]
 
-[@;;;] :::
+[:;;;] :::
   const ok = a < b && b < c;
   // syntax highlighted via injected HighlightAdapter
 
 :::|<
-  | [<@> >]
+  | [<:> >]
   |   nested inside gutter
   |
   |   still nested
   | back to gutter`,
     "Lists & Tables": `[==Lists & Tables]
 
-[@ul]
+[:ul]
   [+] First item
   [+] Second item
-  [@+] Block item
+  [:+] Block item
   Implicit item between blocks
-  [@+] Last item
+  [:+] Last item
 
-[@table]
+[:table]
   a [+] b [++]
   c [+] d
-  [:caption] Bottom caption
+  [@caption] Bottom caption
 
-[@table]
+[:table]
   [++]
     [+] aaaa
     [+] bbbb
@@ -84,7 +84,7 @@ Inline math: [$ax^2 + bx + c = 0].
   | *****`,
     "Nested levels": `:::<<
   [l0] [<l1>] [<<**l2>>]`,
-    "Styled code": `[@;;] :::<
+    "Styled code": `[:;;] :::<
   [<**const>] answer = 42;`,
     "Inline literals": "`` ` `` ` hello ` `a\n\nb` `unclosed",
     "Error cases": `Before [typo hello], [**[>bad]], [~javascript:alert(1)], [&bad;], and [;;; [**nope]] After`,

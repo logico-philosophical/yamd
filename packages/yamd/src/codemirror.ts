@@ -21,7 +21,7 @@ type YamdState = {
 
 const SYMBOL_NAME_RE =
   /^(?:>+|!+|\$+|%+|\^+|&+|\*+|=+|~+|\?+|\/+|#+|_+|"+|'+|-+|;+|\\+)/;
-const SLOT_MARKER_RE = /^(?::[a-zA-Z0-9_-]*|\++)/;
+const SLOT_MARKER_RE = /^(?:@[a-zA-Z0-9_-]*|\++)/;
 const WORD_NAME_RE = /^[a-zA-Z0-9]+/;
 
 function gutterOf(indent: string): string {
@@ -150,7 +150,7 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
     }
 
     if (stream.peek() === "[") {
-      const openMatch = stream.match(/^\[(<*)(@)?/);
+      const openMatch = stream.match(/^\[(<*)(:)?/);
       if (Array.isArray(openMatch)) {
         const openLevel = openMatch[1].length;
         if (openLevel >= minLevel) {

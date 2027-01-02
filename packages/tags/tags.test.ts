@@ -53,7 +53,7 @@ describe("registerDefaultTags (core zero-dependency tags)", () => {
   it("renders headings [=] through [======] without inner <p>", () => {
     expectOk("[=Title]\nBody", "<h1>Title</h1><p>Body</p>");
     expectOk("[==Sub [**title]]\n\nBody", "<h2>Sub <b>title</b></h2><p>Body</p>");
-    expectOk("[@===] Level 3", "<h3>Level 3</h3>");
+    expectOk("[:===] Level 3", "<h3>Level 3</h3>");
     expectOk("[======Deep]", "<h6>Deep</h6>");
   });
 
@@ -181,7 +181,7 @@ describe("dependency-injected math and syntax highlighting adapters", () => {
     expectOk("[$a < b]", '<p><span class="mock-math">a &lt; b</span></p>', fullRenderer);
     expectOk("[$$a < b]", '<div class="mock-math">a &lt; b</div>', fullRenderer);
     expectOk(
-      "[@;;;] :::\n  const x = a < b;",
+      "[:;;;] :::\n  const x = a < b;",
       '<pre class="hl"><code><span class="tok">const x = a &lt; b;</span></code></pre>',
       fullRenderer
     );
@@ -227,33 +227,33 @@ describe("dependency-injected math and syntax highlighting adapters", () => {
 describe("lists ([ul], [ol]) and HTML tables ([table])", () => {
   it("renders unordered and ordered lists with prefixes, blocks, and nested lists", () => {
     expectOk(
-      "[@ul]\n  [+] One\n  [+] Two\n    [@ol]\n      [+] Nested A\n      [+] Nested B",
+      "[:ul]\n  [+] One\n  [+] Two\n    [:ol]\n      [+] Nested A\n      [+] Nested B",
       "<ul><li><p>One</p></li><li><p>Two</p><ol><li><p>Nested A</p></li><li><p>Nested B</p></li></ol></li></ul>"
     );
     expectOk(
-      "[@ol]\n  [@+] First\n  Second\n  [@+] Third",
+      "[:ol]\n  [:+] First\n  Second\n  [:+] Third",
       "<ol><li><p>First</p></li><li><p>Second</p></li><li><p>Third</p></li></ol>"
     );
-    expectOk("[@ul]", "<ul></ul>");
+    expectOk("[:ul]", "<ul></ul>");
   });
 
-  it("renders compact and nested-list tables with top/bottom [:caption] and pads ragged rows", () => {
+  it("renders compact and nested-list tables with top/bottom [@caption] and pads ragged rows", () => {
     expectOk(
-      "[@table]\n  a [+] b [++]\n  c [+] d\n  [:caption] Simple [*table]",
+      "[:table]\n  a [+] b [++]\n  c [+] d\n  [@caption] Simple [*table]",
       "<table><caption>Simple <i>table</i></caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>"
     );
     expectOk(
-      "[@table]\n  [:caption] Top caption\n  [++] Metric [+] Q1 [+] Q2\n  [++] Revenue [+] $120k",
+      "[:table]\n  [@caption] Top caption\n  [++] Metric [+] Q1 [+] Q2\n  [++] Revenue [+] $120k",
       "<table><caption>Top caption</caption><tbody><tr><td><p>Metric</p></td><td><p>Q1</p></td><td><p>Q2</p></td></tr><tr><td><p>Revenue</p></td><td><p>$120k</p></td><td></td></tr></tbody></table>"
     );
     expectOk(
-      "[@table]\n  [++]\n    [+] aaaa\n    [+] bbbb\n\n    still bbbb\n  [++]\n    [+] cccc\n    [+] dddd",
+      "[:table]\n  [++]\n    [+] aaaa\n    [+] bbbb\n\n    still bbbb\n  [++]\n    [+] cccc\n    [+] dddd",
       "<table><tbody><tr><td><p>aaaa</p></td><td><p>bbbb</p><p>still bbbb</p></td></tr><tr><td><p>cccc</p></td><td><p>dddd</p></td></tr></tbody></table>"
     );
   });
 
-  it("rejects block content inside [:caption] and duplicate [:caption] slots", () => {
-    const badCap = renderSource("[@table]\n  [:caption] [>nope]\n  a [+] b");
+  it("rejects block content inside [@caption] and duplicate [@caption] slots", () => {
+    const badCap = renderSource("[:table]\n  [@caption] [>nope]\n  a [+] b");
     expect(badCap.errors).toEqual([
       {
         type: "incompatible_content",
@@ -264,7 +264,7 @@ describe("lists ([ul], [ol]) and HTML tables ([table])", () => {
       },
     ]);
 
-    const dupCap = renderSource("[@table]\n  [:caption] First\n  [:caption] Second\n  a [+] b");
+    const dupCap = renderSource("[:table]\n  [@caption] First\n  [@caption] Second\n  a [+] b");
     expect(dupCap.errors).toEqual([
       {
         type: "too_many_slots",

@@ -6,7 +6,7 @@ There are several ways to start writing and rendering [**yamd], depending on whe
 
 The fastest way to try yamd is the interactive playground at [~../../]. It runs the real [;yamd] package directly in your browser with:
 
-[@ul]
+[:ul]
   [+] A CodeMirror 6 editor with [;yamd/codemirror] syntax highlighting, bracket matching, and auto-closing brackets.
   [+] Live AST inspection in both nested visual boxes and raw JSON (validated through [;AstSchema]).
   [+] Side-by-side HTML preview with KaTeX math and syntax-highlighted code blocks.
@@ -15,12 +15,12 @@ The fastest way to try yamd is the interactive playground at [~../../]. It runs 
 
 Install the [;yamd] package from npm (pure ESM, Node.js ≥ 20.19.0):
 
-[@;;] :::
+[:;;] :::
   npm install yamd
 
 Core [;yamd] has [**zero [;node:*] imports], [**zero DOM globals], and [**zero runtime [;peggy] dependency] — it runs identically in Node.js, browsers, Deno, Bun, Cloudflare Workers, and edge runtimes.
 
-[@;;;] :::
+[:;;;] :::
   import { createRenderer, parse, registerDefaultTags } from "yamd";
 
   const renderer = registerDefaultTags(createRenderer());
@@ -31,10 +31,10 @@ Core [;yamd] has [**zero [;node:*] imports], [**zero DOM globals], and [**zero r
 
 [;yamd] never bundles a math or highlighting engine. Install whichever libraries you prefer (e.g. KaTeX or MathJax; highlight.js, Shiki, or Lezer) and pass thin 1-function adapters:
 
-[@;;] :::
+[:;;] :::
   npm install katex highlight.js
 
-[@;;;] :::
+[:;;;] :::
   import hljs from "highlight.js";
   import katex from "katex";
   import {
@@ -64,7 +64,7 @@ Remember to include your math and highlighter stylesheets (e.g. [;katex/dist/kat
 
 Import the optional, [;.yamd]-scoped starter stylesheet so rendered markup looks clean without leaking into host styles:
 
-[@;;;] :::
+[:;;;] :::
   import "yamd/styles.css";
 
 Wrap your rendered output in [;<div class="yamd">…</div>] and optionally override [;--yamd-*] custom properties to match your theme (see [~../library/integrations/]).
@@ -73,10 +73,10 @@ Wrap your rendered output in [;<div class="yamd">…</div>] and optionally overr
 
 If you are building a web editor, install CodeMirror 6 and add [;yamdHighlighting] from [;yamd/codemirror]:
 
-[@;;] :::
+[:;;] :::
   npm install @codemirror/state @codemirror/view @codemirror/language @lezer/highlight
 
-[@;;;] :::
+[:;;;] :::
   import { EditorState } from "@codemirror/state";
   import { yamdHighlighting } from "yamd/codemirror";
 
@@ -89,12 +89,12 @@ If you are building a web editor, install CodeMirror 6 and add [;yamdHighlightin
 
 To publish a full Read-the-Docs–style documentation site written in [;.yamd] (complete with sidebar navigation, right-hand table of contents, dark/light mode, and Pagefind full-text search — just like this site), pair [**Astro Starlight] with [;yamd/astro]:
 
-[@;;] :::
+[:;;] :::
   npm install astro @astrojs/starlight yamd
 
 Point [;src/content.config.ts] at your [;.yamd] folder using [;yamdLoader]:
 
-[@;;;] :::
+[:;;;] :::
   import { defineCollection } from "astro:content";
   import { docsSchema } from "@astrojs/starlight/schema";
   import { yamdLoader } from "yamd/astro";

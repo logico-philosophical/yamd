@@ -273,7 +273,7 @@
 
   /**
    * Top-down positional partitioner for Phase 2 (from `dimension` down to 0).
-   * Handles mixed `[+]` prefixes and `[@+]` blocks uniformly via implicit items.
+   * Handles mixed `[+]` prefixes and `[:+]` blocks uniformly via implicit items.
    * @param {PositionalToken[]} tokens
    * @param {number} dimension
    * @returns {SlotBody}
@@ -493,7 +493,7 @@ LineContent
 
 // One atomic element allowed in either LineContent or BracketItem context.
 // Slot blocks and regular blocks are tried before slot prefixes and inline tags
-// so closed `@`-prefixed headers consume their following body cleanly.
+// so closed `:`-prefixed headers consume their following body cleanly.
 Item
   = PositionalSlotBlock
   / NamedSlotBlock
@@ -505,13 +505,13 @@ Item
   / InlineLiteral
   / text:LINE_TEXT { return textNode(text); }
 
-// Scoped positional slot block (`[@+]`, `[@++]`, `[<@+>]`, ...). Active only
+// Scoped positional slot block (`[:+]`, `[:++]`, `[<:+>]`, ...). Active only
 // inside a slot-bearing scope; consumes an indented or same-line body resolved
 // in its own isolated scope so nested slots never leak outward.
 PositionalSlotBlock
   = &{ return inSlotScope; }
   open:TAG_OPEN
-  "@"
+  ":"
   pluses:$"+"+
   " "?
   &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
@@ -541,13 +541,13 @@ PositionalSlotBlock
     return { type: "slot_pos_block", dimension: pluses.length, slot: resolveScope(tokens) };
   }
 
-// Scoped named slot block (`[@:caption]`, `[@:before]`, `[<@:before>]`, ...).
+// Scoped named slot block (`[:@caption]`, `[:@before]`, `[<:@before>]`, ...).
 // Active only inside a slot-bearing scope; requires a non-empty slot name and
 // resolves its indented or same-line body in its own isolated scope.
 NamedSlotBlock
   = &{ return inSlotScope; }
   open:TAG_OPEN
-  "@:"
+  ":@"
   name:$[a-zA-Z0-9_-]+
   " "?
   &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
@@ -577,15 +577,15 @@ NamedSlotBlock
     return { type: "slot_named_block", name, slot: resolveScope(tokens) };
   }
 
-// `@`-prefixed block header with an empty closed bracket body (e.g. `[@>]`,
-// `[<@> >]`, `[@]`). Consumes either an IndentedBody after EOL (leaving the
+// `:`-prefixed block header with an empty closed bracket body (e.g. `[:>]`,
+// `[<:> >]`, `[:]`). Consumes either an IndentedBody after EOL (leaving the
 // header EOL unconsumed if no valid body line follows) or an optional single
 // space separator plus the rest of the current line (where a following
 // `:::` / `:::|` nests naturally as a LiteralBlock). Falls back cleanly to Tag
 // if the header doesn't close immediately.
 Block
   = open:TAG_OPEN
-  "@"
+  ":"
   name:TAG_NAME
   " "?
   &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
@@ -618,7 +618,7 @@ Block
 
 // Flat positional slot prefix (`[+]`, `[++]`, `[<+>]`, ...). Active only inside
 // a slot-bearing scope; drops an optional single space after the closer so
-// `a [+] b` and `[@+] b` behave consistently.
+// `a [+] b` and `[:+] b` behave consistently.
 PositionalSlotPrefix
   = &{ return inSlotScope; }
   open:TAG_OPEN
@@ -632,13 +632,13 @@ PositionalSlotPrefix
     return { type: "slot_pos_prefix", dimension: pluses.length };
   }
 
-// Flat 0D named slot prefix (`[:caption]`, `[:]`, `[<:caption>]`, ...). Active
-// only inside a slot-bearing scope; empty name `[:]` exits an active named
+// Flat 0D named slot prefix (`[@caption]`, `[@]`, `[<@caption>]`, ...). Active
+// only inside a slot-bearing scope; empty name `[@]` exits an active named
 // prefix back to the default slot. Drops an optional single space after closer.
 NamedSlotPrefix
   = &{ return inSlotScope; }
   open:TAG_OPEN
-  ":"
+  "@"
   name:$[a-zA-Z0-9_-]*
   &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
   close:TAG_CLOSE?
@@ -652,11 +652,12 @@ NamedSlotPrefix
 // Inline bracket construct `[name sep body]` (or `[<...>]`, ...); never fails
 // or backtracks once opened. Resets `bodyIndent` and `lineIndent` to "" so line
 // 1 behaves identically to wrapped BracketItem lines, restoring both on exit.
-// Keeps `"@"?` so non-empty/unclosed headers like `[@>hello]` still strip `@`
-// and parse as inline tags rather than body text.
+// Keeps `(":" !"::")?` so non-empty/unclosed headers like `[:>hello]` still
+// strip `:` and parse as inline tags rather than body text, while `[:::` /
+// `[<:::` leaves all three colons intact for `LiteralBlock`.
 Tag
   = open:TAG_OPEN
-  "@"?
+  (":" !"::")?
   name:TAG_NAME
   " "?
   &{
@@ -889,7 +890,7 @@ TAG_CLOSE
 
 // Shared name rule for Block and Tag. Putting `$[a-zA-Z0-9]*` last allows
 // zero-length tag names implicitly without an optional wrapper. `+` is reserved
-// for positional slots (`[+]`, `[++]`, `[@+]`, `[@++]`).
+// for positional slots (`[+]`, `[++]`, `[:+]`, `[:++]`).
 TAG_NAME
   = $(">"+ / "!"+ / "$"+ / "%"+ / "^"+ / "&"+ / "*"+ / "="+ / "~"+ / "?"+ / "/"+ / "#"+ / "_"+ / "-"+ / ";"+ / "\""+ / "'"+ / "\\"+)
   / $[a-zA-Z0-9]*
@@ -899,7 +900,7 @@ TICKS
   = $"`"+
 
 // Whitespace-only line outside guttered scopes, or `<gutter>` / `<gutter> <ws>`
-// line inside a nested `[@>]` beneath a guttered block. Callers pass it through
+// line inside a nested `[:>]` beneath a guttered block. Callers pass it through
 // stripBlank for the active bodyIndent.
 BLANK_LINE
   = &{ return bodyIndent.includes("|"); }

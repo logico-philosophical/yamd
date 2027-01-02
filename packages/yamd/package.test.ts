@@ -109,7 +109,7 @@ describe("yamd built public API consumer smoke tests", () => {
       });
 
     const ast = yamd.parse(
-      "[=Hi]\n\nWrite [**bold], [$x^2], and [~example.com].\n\n[@ul]\n  [+] One\n  [+] Two\n\n[@table]\n  a [+] b [++]\n  c [+] d\n  [:caption] Mini\n\n[@;;;] :::\n  a < b\n\n[@!] Note"
+      "[=Hi]\n\nWrite [**bold], [$x^2], and [~example.com].\n\n[:ul]\n  [+] One\n  [+] Two\n\n[:table]\n  a [+] b [++]\n  c [+] d\n  [@caption] Mini\n\n[:;;;] :::\n  a < b\n\n[:!] Note"
     );
     expect(yamd.AstSchema.safeParse(ast).success).toBe(true);
 
@@ -122,7 +122,7 @@ describe("yamd built public API consumer smoke tests", () => {
 
   it("loads yamd/codemirror cleanly in a CodeMirror EditorState", () => {
     const state = EditorState.create({
-      doc: "[=Title]\n\n[@;;;] :::|\n  | const x = 1;",
+      doc: "[=Title]\n\n[:;;;] :::|\n  | const x = 1;",
       extensions: [yamdHighlighting],
     });
     expect(state.doc.lines).toBe(4);
@@ -210,7 +210,7 @@ describe("yamd built public API consumer smoke tests", () => {
     }
   });
 
-  it("verifies all executable [@example] Input -> Output pairs in docs/spec/index.yamd", () => {
+  it("verifies all executable [:example] Input -> Output pairs in docs/spec/index.yamd", () => {
     const specPath = path.resolve(import.meta.dirname, "../../docs/spec/index.yamd");
     const specAst = yamd.parse(fs.readFileSync(specPath, "utf8"));
 

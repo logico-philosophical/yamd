@@ -6,7 +6,7 @@ This page documents the concrete TypeScript/JavaScript AST representation and ru
 
 [==Design Principles]
 
-[@ul]
+[:ul]
   [+] [**Render-only fields:] Every node carries [**only] [;type] and its render-relevant fields. No auxiliary parser metadata ([;level], [;closedBy], [;tag], [;separator], [;mode], [;ticks], or raw [;slot_prefix] tokens) appears on AST nodes.
   [+] [**Total slot resolution at parse time:] Named and positional slots are resolved directly by the parser into [;{ named, body }] before returning the AST.
   [+] [**Never assumed — always validated:] [;parse(input)] validates the parser's raw output through [;AstSchema] (Zod v4 [;z.strictObject] + [;z.discriminatedUnion("type", ...)]) before returning, rejecting unknown or auxiliary keys.
@@ -15,18 +15,18 @@ This page documents the concrete TypeScript/JavaScript AST representation and ru
 
 [;parse(input: string): Ast] returns [;`AstNode[]`]:
 
-[@table]
-  [:caption] Concrete JavaScript AST node types
+[:table]
+  [@caption] Concrete JavaScript AST node types
   [++] [**Type] [+] [**TypeScript Shape] [+] [**Meaning]
   [++] [;text] [+] [;{ type: "text", value: string }] [+] Plain source text (adjacent [;text] nodes merged). Preserves exact newlines and whitespace.
   [++] [;inline_literal] [+] [;{ type: "inline_literal", value: string }] [+] Backtick-delimited literal text (after optional single-space trim).
-  [++] [;tag] [+] [;`{ type: "tag", name: string, named: Record<string, Slot[]>, body: SlotBody }`] [+] Inline bracket construct [;`[name ...]`] (including fallback [;@]-prefixed headers with [;@] stripped).
-  [++] [;block] [+] [;`{ type: "block", name: string, named: Record<string, Slot[]>, body: SlotBody }`] [+] Closed empty [;@]-prefixed block [;`[@name]`] with indented or same-line body.
+  [++] [;tag] [+] [;`{ type: "tag", name: string, named: Record<string, Slot[]>, body: SlotBody }`] [+] Inline bracket construct [;`[name ...]`] (including fallback [;:]-prefixed headers with [;:] stripped).
+  [++] [;block] [+] [;`{ type: "block", name: string, named: Record<string, Slot[]>, body: SlotBody }`] [+] Closed empty [;:]-prefixed block [;`[:name]`] with indented or same-line body.
   [++] [;literal_block] [+] [;`{ type: "literal_block", children: AstNode[] }`] [+] Indented or guttered [;:::] / [;:::<] / [;:::|] / [;:::|<] block.
 
 [==Recursive Slot Representation]
 
-[@;;;] :::
+[:;;;] :::
   type SlotBody =
     | { type: "leaf"; children: AstNode[] }
     | { type: "list"; dimension: number; items: Slot[] };
@@ -36,16 +36,16 @@ This page documents the concrete TypeScript/JavaScript AST representation and ru
     body: SlotBody;
   };
 
-[@ul]
+[:ul]
   [+] A 0D element with no named slots (e.g. [;`[**bold]`]) has [;named: {}] and [;`body: { type: "leaf", children: [...] }`].
-  [+] A [$d]-dimensional element (e.g. [;`[@ul]`] or [;`[@table]`]) has [;`body: { type: "list", dimension: d, items: Slot[] }`], recursively descending to [;leaf] at depth [;0].
-  [+] [;named] maps each hoisted named slot ([;`[:name]`] / [;`[@:name]`]) to an ordered [;`Slot[]`], preserving order and duplicate occurrences losslessly for the evaluator.
+  [+] A [$d]-dimensional element (e.g. [;`[:ul]`] or [;`[:table]`]) has [;`body: { type: "list", dimension: d, items: Slot[] }`], recursively descending to [;leaf] at depth [;0].
+  [+] [;named] maps each hoisted named slot ([;`[@name]`] / [;`[:@name]`]) to an ordered [;`Slot[]`], preserving order and duplicate occurrences losslessly for the evaluator.
 
 [==Exported Zod Schemas]
 
 All schemas are exported directly from [;yamd] (see [~../api/]):
 
-[@;;;] :::
+[:;;;] :::
   import { AstSchema, parse } from "yamd";
 
   const ast = parse("[=Hello]\n\nWrite [**bold].");

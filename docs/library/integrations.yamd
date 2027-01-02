@@ -8,7 +8,7 @@ In addition to the core parser and renderer, [;yamd] ships three optional subpat
 
 [===Full Starlight Example]
 
-[@;;;] :::
+[:;;;] :::
   // src/content.config.ts
   import { defineCollection } from "astro:content";
   import { docsSchema } from "@astrojs/starlight/schema";
@@ -38,8 +38,8 @@ In addition to the core parser and renderer, [;yamd] ships three optional subpat
 
 [===YamdLoaderOptions]
 
-[@table]
-  [:caption] Configuration options for yamdLoader
+[:table]
+  [@caption] Configuration options for yamdLoader
   [++] [**Option] [+] [**Default] [+] [**Behavior]
   [++] [;base] [+] [* required] [+] Directory of [;.yamd] files (relative to Astro [;config.root], absolute path, or [;URL]). Files and folders starting with [;_] or [;.] are ignored.
   [++] [;extension] [+] [;"yamd"] [+] File extension to load (without leading dot).
@@ -58,7 +58,7 @@ In [;astro dev], [;yamdLoader] registers [;options.base] with Astro's file watch
 
 To mount custom elements (defined with [;renderComponent(...)]) as hydrated [**Svelte], [**React], [**Vue], or [**Astro] islands inside Starlight — while keeping full SSR and Pagefind full-text search — override Starlight's [;MarkdownContent] component:
 
-[@;;;] :::
+[:;;;] :::
   // astro.config.mjs
   starlight({
     title: "My Docs",
@@ -69,7 +69,7 @@ To mount custom elements (defined with [;renderComponent(...)]) as hydrated [**S
 
 Inside [;YamdContent.astro], read [;entry.rendered.metadata.nodes] and hand it to a recursive [;YamdNodes.astro] component:
 
-[@;;] :::
+[:;;] :::
   ---
   // src/components/YamdContent.astro
   import "@astrojs/starlight/style/markdown.css";
@@ -87,7 +87,7 @@ Inside [;YamdContent.astro], read [;entry.rendered.metadata.nodes] and hand it t
     {nodes != null ? <YamdNodes nodes={nodes} /> : <slot />}
   </div>
 
-[@;;] :::
+[:;;] :::
   ---
   // src/components/YamdNodes.astro
   import type { RenderNode } from "yamd";
@@ -125,16 +125,16 @@ All static prose ships zero client JavaScript, while interactive components SSR 
 
 [==2. CodeMirror 6 Extension (yamd/codemirror)]
 
-[;yamdHighlighting] is a stateful CodeMirror 6 [;Extension] that highlights bracket escalation ([;`[<...>]`]), raw [;:::] / [;:::<] blocks, guttered [;:::|] / [;:::|<] blocks, inline backtick literals, slot markers ([;`[+]`], [;`[:name]`]), and tag names.
+[;yamdHighlighting] is a stateful CodeMirror 6 [;Extension] that highlights bracket escalation ([;`[<...>]`]), raw [;:::] / [;:::<] blocks, guttered [;:::|] / [;:::|<] blocks, inline backtick literals, slot markers ([;`[+]`], [;`[@name]`]), and tag names.
 
-[@;;;] :::
+[:;;;] :::
   import { EditorState } from "@codemirror/state";
   import { EditorView } from "@codemirror/view";
   import { yamdHighlighting } from "yamd/codemirror";
 
   new EditorView({
     state: EditorState.create({
-      doc: "[=Hello]\n\n[@ul]\n  [+] One\n  [+] Two",
+      doc: "[=Hello]\n\n[:ul]\n  [+] One\n  [+] Two",
       extensions: [yamdHighlighting],
     }),
     parent: document.getElementById("editor")!,
@@ -142,10 +142,10 @@ All static prose ships zero client JavaScript, while interactive components SSR 
 
 Customize token colors by setting these CSS custom properties on your editor container:
 
-[@ul]
+[:ul]
   [+] [;--hl-bracket] — opening/closing bracket delimiters ([;`[`], [;`[<`], [;`]`], [;`>]`])
   [+] [;--hl-tag] — tag names ([;**], [;=], [;table], …)
-  [+] [;--hl-atom] — slot markers ([;`[+]`], [;`[:name]`]) and gutter bars ([;|])
+  [+] [;--hl-atom] — slot markers ([;`[+]`], [;`[@name]`]) and gutter bars ([;|])
   [+] [;--hl-string] — raw literal block bodies and inline backtick literals
   [+] [;--hl-attr] — [;:::] / [;:::|] literal block markers
 
@@ -153,8 +153,8 @@ Customize token colors by setting these CSS custom properties on your editor con
 
 Import [;yamd/styles.css] and wrap rendered HTML in [;<div class="yamd">…</div>]. Every selector is scoped under [;.yamd] and themed via CSS custom properties:
 
-[@table]
-  [:caption] CSS custom properties in yamd/styles.css
+[:table]
+  [@caption] CSS custom properties in yamd/styles.css
   [++] [**Variable] [+] [**Used for]
   [++] [;--yamd-border] [+] Table borders, horizontal rules, blockquote accents
   [++] [;--yamd-surface-subtle] [+] Code block and inline code backgrounds

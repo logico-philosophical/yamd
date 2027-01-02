@@ -60,7 +60,7 @@
         {#each entries as entry, idx (idx)}
           <div class="node node-named-slot">
             <div class="node-header">
-              <span class="badge badge-slot">:{slotName}</span>
+              <span class="badge badge-slot">@{slotName}</span>
               {#if entries.length > 1}
                 <span class="len">#{idx}</span>
               {/if}

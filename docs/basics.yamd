@@ -1,19 +1,19 @@
 [=Language Basics]
 
-This page teaches you how to write documents in [**yamd]. Everything in the language grows out of two primitives: [**brackets] ([;`[...]`] / [;`[@...]`]) for tags, blocks, and slots, and [**literals] (backticks, [;:::], [;:::|]) for raw plain text with zero backslash escaping.
+This page teaches you how to write documents in [**yamd]. Everything in the language grows out of two primitives: [**brackets] ([;`[...]`] / [;`[:...]`]) for tags, blocks, and slots, and [**literals] (backticks, [;:::], [;:::|]) for raw plain text with zero backslash escaping.
 
 [==1. Paragraphs & Line Breaks]
 
 Write plain text normally. Separate paragraphs with one or more blank lines:
 
-[@;;] :::
+[:;;] :::
   First paragraph.
 
   Second paragraph.
 
 Single line breaks stay inside the same paragraph (just like HTML and Markdown). To insert an explicit line break ([;<br>]), use [;`[\]`] or [;`[br]`]:
 
-[@;;] :::
+[:;;] :::
   Line one[\]
   Line two
 
@@ -21,14 +21,14 @@ Single line breaks stay inside the same paragraph (just like HTML and Markdown).
 
 Wrap text in [;`[name content]`]:
 
-[@;;] :::
+[:;;] :::
   [*italic], [**bold], [***bold italic], [u underline], [s strike],
   x[sup 2], H[sub 2]O, [;inline code], ["double quotes], ['single quotes],
   [&nabla], [~example.com].
 
 [===Separators]
 
-[@ul]
+[:ul]
   [+] [**Symbol tags] ([;*], [;**], [; ;], [;=], [;>], [;"], [;$], …) do not need a space before text, though a single optional space is consumed if you add one: [;`[**hello]`] and [;`[** hello]`] both produce bold ["hello].
   [+] [**Word tags] ([;u], [;s], [;sup], [;code], [;h1], …) take a single space before their content: [;`[u hello]`].
   [+] Extra spaces and all non-space characters stay verbatim in the content ([;`[**  hello]`] keeps one leading space; [;`[;.yamd]`] keeps the leading [;.]).
@@ -37,8 +37,8 @@ Wrap text in [;`[name content]`]:
 
 Every symbol tag has an alphanumeric alias that does the exact same thing — use whichever reads better:
 
-[@table]
-  [:caption] Standard symbol tags and their word aliases
+[:table]
+  [@caption] Standard symbol tags and their word aliases
   [++] [**Symbol] [+] [**Word] [+] [**Result]
   [++] [;`[*]`] [+] [;`[i]`] [+] [;<i>…</i>]
   [++] [;`[**]`] [+] [;`[b]`] [+] [;<b>…</b>]
@@ -62,7 +62,7 @@ Additional word-only standard tags: [;`[p]`], [;`[u]`], [;`[s]`], [;`[sup]`], [;
 
 Use [;`[=]`] through [;`[======]`] (or [;`[h1]`] through [;`[h6]`]) for headings, and [;`[hr]`] for a thematic break:
 
-[@;;] :::
+[:;;] :::
   [=Page Title]
   [==Section]
   [===Subsection]
@@ -71,56 +71,56 @@ Use [;`[=]`] through [;`[======]`] (or [;`[h1]`] through [;`[h6]`]) for headings
 
 [==4. Blocks vs. Inline]
 
-Any tag can be written in [**inline] form ([;`[...]`]) or [**block] form ([;`[@...]`]). They mean the exact same thing — pick whichever reads better.
+Any tag can be written in [**inline] form ([;`[...]`]) or [**block] form ([;`[:...]`]). They mean the exact same thing — pick whichever reads better.
 
 [===Same-line block]
 
-[@;;] :::
-  [@=] Document Title
-  [@>] A short one-line quote.
-  Hello [@**] bold until end of line
+[:;;] :::
+  [:=] Document Title
+  [:>] A short one-line quote.
+  Hello [:**] bold until end of line
 
 [===Indented block]
 
 Put nothing after the closing [;`]`] (except optional spaces/tabs), then indent the body on the next lines:
 
-[@;;] :::
-  [@>]
+[:;;] :::
+  [:>]
     First paragraph inside the quote.
 
     Second paragraph inside the quote.
 
   Back outside the quote.
 
-[@>]
+[:>]
   [**Tabs vs. spaces:] Pick either spaces or tabs for indentation within a block — mixing tabs and spaces at the same indentation prefix is strictly rejected so indentation never silently shifts.
 
 [==5. Lists, Tables & Slots]
 
-Multi-item elements use [**positional slot prefixes] ([;`[+]`], [;`[++]`], …) or [**positional slot blocks] ([;`[@+]`], [;`[@++]`], …), and [**named slots] ([;`[:name]`] / [;`[@:name]`]).
+Multi-item elements use [**positional slot prefixes] ([;`[+]`], [;`[++]`], …) or [**positional slot blocks] ([;`[:+]`], [;`[:++]`], …), and [**named slots] ([;`[@name]`] / [;`[:@name]`]).
 
 [===Lists]
 
-[@;;] :::
-  [@ul]
+[:;;] :::
+  [:ul]
     [+] First item
     [+] Second item
-      [@ol]
+      [:ol]
         [+] Nested item 1
         [+] Nested item 2
 
 [===Tables]
 
-Write tables compactly or multi-line, with [;`[:caption]`] at either the top or bottom:
+Write tables compactly or multi-line, with [;`[@caption]`] at either the top or bottom:
 
-[@;;] :::
-  [@table]
+[:;;] :::
+  [:table]
     a [+] b [++]
     c [+] d
-    [:caption] Simple [*table]
+    [@caption] Simple [*table]
 
-[@;;] :::
-  [@table]
+[:;;] :::
+  [:table]
     [++]
       [+] aaaa
       [+] bbbb
@@ -138,32 +138,32 @@ In yamd, [;\] is [**never] an escape character. Writing [;`\[**hi]`] renders a l
 
 Wrap literal text in backticks. Backticks emit plain text (never [;<code>]), so they work inside prose, code, math, or quotes:
 
-[@;;] :::
+[:;;] :::
   Use `[**bold]` for bold text.
 
 Need a literal backtick inside? Use a longer backtick run — a single space on each side is trimmed automatically when closed:
 
-[@;;] :::
+[:;;] :::
   Wrap with `` ` `` to show a backtick.
 
 [===B. Raw Literal Blocks]
 
 Use [;:::] followed by an indented body to disable all markup until dedent:
 
-[@;;] :::
-  [@;;;] :::
+[:;;] :::
+  [:;;;] :::
     function greet(name) {
       return `[**hello] ${name}`;
     }
 
-Standalone [;:::] is transparent (it does not wrap in [;<pre>] on its own), so you only get [;<pre><code>] when you pair it with [;`[@;;]`] (styled) or [;`[@;;;]`] (raw/highlighted).
+Standalone [;:::] is transparent (it does not wrap in [;<pre>] on its own), so you only get [;<pre><code>] when you pair it with [;`[:;;]`] (styled) or [;`[:;;;]`] (raw/highlighted).
 
 [===C. Guttered Literal Blocks]
 
 Need leading spaces, ASCII art, or exact blank lines? Add [;|] to anchor each line with a visible gutter ([;| ] for content, bare [;|] for empty lines):
 
-[@;;] :::
-  [@;;] :::|
+[:;;] :::
+  [:;;] :::|
     |   *
     |  ***
     | *****
@@ -174,7 +174,7 @@ Need literal [;`[`] and [;`]`] inside a tag — or want to mix markup back into 
 
 [===Inside tags]
 
-[@;;] :::
+[:;;] :::
   [<**This contains literal [brackets] safely>]
   [<<**Even [<level 1>] stays literal here>>]
 
@@ -182,16 +182,16 @@ Need literal [;`[`] and [;`]`] inside a tag — or want to mix markup back into 
 
 Adding [;<] to [;:::] disables level-0 markup (brackets, backticks, nested [;:::] blocks) while allowing [;`[<...>]`] tags at or above that level:
 
-[@;;] :::
-  [@;;] :::<
+[:;;] :::
+  [:;;] :::<
     const x = arr[0]; // [0] is literal
     [<**const>] y = 1; // bolded inside the code block
 
 With gutters ([;:::|<]), you can even open nested indented blocks cleanly:
 
-[@;;] :::
+[:;;] :::
   :::|<
-    | [<@> >]
+    | [<:> >]
     |   Nested quote inside a guttered literal block
     | back to gutter text
 
@@ -199,7 +199,7 @@ With gutters ([;:::|<]), you can even open nested indented blocks cleanly:
 
 When a math adapter is configured, use [;`[$...]`] for inline math and [;`[$$...]`] for display math:
 
-[@;;] :::
+[:;;] :::
   Euler's identity is [$e^{i\pi} + 1 = 0].
 
   [$$\int_0^\infty e^{-x^2}\,dx = \frac{\sqrt{\pi}}{2}]
@@ -212,6 +212,6 @@ Because [;\] is never an escape character in yamd, LaTeX commands like [;\frac],
 
 [==Where to Go Next]
 
-[@ul]
+[:ul]
   [+] Want the complete, unambiguous formal rules of the language? Read the [**yamd Language Specification] at [~../spec/].
   [+] Want to define your own custom elements or integrate yamd in JavaScript/TypeScript? See [~../library/custom-elements/].

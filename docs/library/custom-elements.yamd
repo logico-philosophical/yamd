@@ -6,7 +6,7 @@ Because the yamd parser is [**tag-agnostic] and the renderer starts with [**zero
 
 Use [;type: "leaf"] for elements with a single body (inline tags, callouts, badges, math, code blocks):
 
-[@;;;] :::
+[:;;;] :::
   import { createRenderer, escapeHtml, registerDefaultTags, renderError, renderOk } from "yamd";
 
   const renderer = registerDefaultTags(createRenderer())
@@ -28,9 +28,9 @@ Passing an array of names (e.g. [;`["!", "note"]`]) registers both aliases with 
 
 [==2. Named Slots on Any Element]
 
-Declare [;slots] on any [;ElementDef] to accept hoisted [;`[:name]`] / [;`[@:name]`] slots with automatic count and dimension validation—and matching compile-time types in [;render()]:
+Declare [;slots] on any [;ElementDef] to accept hoisted [;`[@name]`] / [;`[:@name]`] slots with automatic count and dimension validation—and matching compile-time types in [;render()]:
 
-[@;;;] :::
+[:;;;] :::
   renderer.define("callout", {
     type: "leaf",
     accepts: "blocks",
@@ -48,28 +48,28 @@ Declare [;slots] on any [;ElementDef] to accept hoisted [;`[:name]`] / [;`[@:nam
     },
   });
 
-Authors can now write [;`[:title]`] anywhere inside [;`[@callout]`]:
+Authors can now write [;`[@title]`] anywhere inside [;`[:callout]`]:
 
-[@;;] :::
-  [@callout]
-    [@:title] Heads [*up]
+[:;;] :::
+  [:callout]
+    [:@title] Heads [*up]
     This body accepts full paragraphs and nested blocks.
 
 Each [;SlotSpec] supports:
 
-[@ul]
+[:ul]
   [+] [;accepts]: [;"plain"] | [;"inline"] | [;"blocks"] — content mode for that slot (independent of the parent body's [;accepts]).
   [+] [;dimension]: expected positional dimension inside the slot (defaults to [;0], narrowing [;slot.body] to a leaf or [$d]D list).
   [+] [;count]: [;"optional"] (0 or 1, default → [;EvaluatedSlot | null]), [;"required"] (exactly 1 → [;EvaluatedSlot]), or [;"many"] (0 or more → [;`readonly EvaluatedSlot[]`]).
 
 [==3. Multi-Dimensional Elements (list, grid, structured)]
 
-[@ul]
+[:ul]
   [+] [**[;type: "list"] (1D):] Receives [;`{ items: readonly string[], slots }`] — ideal for custom lists, steppers, or tabs.
   [+] [**[;type: "grid"] (2D):] Receives [;`{ rows: readonly (readonly string[])[], slots }`] — ideal for tables, matrices, or comparison grids.
   [+] [**[;type: "structured"] (arbitrary [$d]D):] Receives [;{ body: EvaluatedSlotBody, slots }] at any declared [;dimension].
 
-[@;;;] :::
+[:;;;] :::
   renderer.define("steps", {
     type: "list",
     accepts: "blocks",
@@ -82,7 +82,7 @@ Each [;SlotSpec] supports:
 
 Pass library-agnostic [;MathAdapter] and [;HighlightAdapter] objects into [;registerDefaultTags], or register them individually with [;registerMathTags] and [;registerHighlightTags]:
 
-[@;;;] :::
+[:;;;] :::
   import {
     createRenderer,
     registerDefaultTags,
@@ -104,7 +104,7 @@ If an adapter throws an exception, yamd catches it and turns it into a non-fatal
 
 Need an element to mount a live [**Svelte], [**Astro], [**React], or [**Vue] component instead of static HTML? Return [;renderComponent(name, props, options)] and call [;renderer.renderTree(ast)]:
 
-[@;;;] :::
+[:;;;] :::
   import { createRenderer, registerDefaultTags, renderComponent } from "yamd";
 
   const renderer = registerDefaultTags(createRenderer()).define("example", {
@@ -136,7 +136,7 @@ All standard container tags ([;p], [;>], [;ul], [;ol], [;table], [;**], …) aut
 
 [;nodes] is a plain, serializable array of three node variants:
 
-[@ul]
+[:ul]
   [+] [;{ type: "html", html }] — Pre-rendered static HTML chunk (adjacent chunks are already merged).
   [+] [;{ type: "element", tag, attrs?, children }] — Structural HTML wrapper preserved around a nested component (e.g. a [;<blockquote>] or [;<li>] containing a component).
   [+] [;{ type: "component", name, props, children?, slots? }] — Your custom component invocation.
@@ -145,7 +145,7 @@ Because [;RenderNode] is framework-agnostic, rendering it in your UI framework t
 
 [===A. Rendering in Svelte 5]
 
-[@;;] :::
+[:;;] :::
   <!-- YamdNodes.svelte -->
   <script lang="ts">
     import type { Component } from "svelte";
@@ -181,12 +181,12 @@ Because [;RenderNode] is framework-agnostic, rendering it in your UI framework t
 
 Then render any parsed yamd document by passing your component map:
 
-[@;;] :::
+[:;;] :::
   <YamdNodes {nodes} components={{ example: Example }} />
 
 [===B. Rendering in React]
 
-[@;;;] :::
+[:;;;] :::
   import { createElement, Fragment, type ComponentType, type ReactNode } from "react";
   import type { RenderNode } from "yamd";
 
@@ -228,7 +228,7 @@ Then render any parsed yamd document by passing your component map:
 
 Need plain HTML for RSS feeds, emails, or static fallbacks? Pass [;nodes] (or an [;onComponent] option to [;createRenderer]) into [;renderNodesToHtml]:
 
-[@;;;] :::
+[:;;;] :::
   import { renderNodesToHtml } from "yamd";
 
   const html = renderNodesToHtml(nodes, {
@@ -240,7 +240,7 @@ Need plain HTML for RSS feeds, emails, or static fallbacks? Pass [;nodes] (or an
 
 Pass [;onError] to [;createRenderer] to customize placeholder output while still collecting structured [;RenderError] objects in [;result.errors]:
 
-[@;;;] :::
+[:;;;] :::
   const renderer = createRenderer({
     onError: (error) => {
       if (error.type === "unknown_element") {
