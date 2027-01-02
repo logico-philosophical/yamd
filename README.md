@@ -17,18 +17,18 @@ Markdown starts out effortless, then falls apart the moment your document gets s
 ```text
 [=Hello, yamd]
 
-Write [*italic], [**bold], [;inline code], and [$e^{i\pi} + 1 = 0]
-with one uniform syntax—and never escape a backslash again.
+Write [*italic], [**bold], [;inline code], [~@"https://example.com" labeled links],
+and [$e^{i\pi} + 1 = 0] with one uniform syntax—and never escape a backslash again.
 
 [:>]
   Indent a block, or write it inline—the grammar doesn't care.
 
 [:table]
-  [@caption] Compact 2D [*tables] (multi-line cells work too)
-  [++] Metric [+] Q1 [+] Q2
-  [++] Revenue [+] $120k [+] $145k
+  [@caption] Compact 2D [*table] with headers & alignment
+  [++th] Metric [+align="right"] Q1 [+align="right"] Q2
+  [++] [+th] Revenue [+align="right"] $120k [+align="right"] $145k
 
-[:;;;] :::
+[:;;; "ts"] :::
   const ok = a < b && b < c; // raw text until dedent
 ```
 
@@ -52,9 +52,10 @@ Everything in **yamd** comes down to two primitives:
 
 | Need | yamd |
 | --- | --- |
-| Formatting | `[*italic]`, `[**bold]`, `[***both]`, `[;code]`, `["curly quotes]`, `[~example.com]` |
+| Formatting | `[*italic]`, `[**bold]`, `[***both]`, `[;code]`, `["curly quotes]`, `[~@"https://example.com" link]` |
+| Attributes | `[~@"url" label]`, `[~@(href="url") label]`, `[:> "warn"]`, `[:;;; "ts"]`, `[++th]`, `[+align="right"]` |
 | Blocks | `[:>]` indented or same-line—indistinguishable from `[>...]` to the renderer |
-| Lists & tables | `[:ul]` with `[+]` / `[:+]`, `[:table]` with `[++]` / `[+]` and `[@caption]` |
+| Lists & tables | `[:ul]` with `[+]` / `[:+]`, `[:table]` with `[++th]` / `[+align="right"]` and `[@caption]` |
 | Literal text | `` `[**literal]` ``, raw `:::`, guttered `:::\|`, or bracket escalation `[<**has [brackets]>]` |
 | Math & code | `[$e^{i\pi} + 1 = 0]`, `[$$...]`, `[:;;] :::`, `[:;;;] :::` (bring KaTeX, MathJax, Shiki, hljs) |
 | Interactive components | `renderComponent(...)` + `renderTree(ast)` — mount live Svelte, Astro, React, or Vue components anywhere |

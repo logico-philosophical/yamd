@@ -11,6 +11,7 @@ import {
   renderError,
   renderOk,
   type AstNode,
+  type Attr,
   type Renderer,
   type SlotBody,
 } from "yamd";
@@ -32,30 +33,12 @@ function assertNever(value: never): never {
   throw new Error(`Unexpected AST node: ${JSON.stringify(value)}`);
 }
 
-function extractPlainText(node: AstNode): string {
-  switch (node.type) {
-    case "text":
-    case "inline_literal":
-      return node.value;
-    case "literal_block":
-      return node.children.map(extractPlainText).join("");
-    case "tag":
-    case "block":
-      return extractSlotBodyText(node.body);
-    default:
-      return assertNever(node);
+function readExampleIdAttr(attrs: readonly Attr[]): string | null {
+  for (const attr of attrs) {
+    if (attr.type === "value") return attr.value.trim();
+    if (attr.type === "kv" && attr.key === "id") return attr.value.trim();
   }
-}
-
-function extractSlotBodyText(body: SlotBody): string {
-  switch (body.type) {
-    case "leaf":
-      return body.children.map(extractPlainText).join("");
-    case "list":
-      return body.items.map((item) => extractSlotBodyText(item.body)).join("");
-    default:
-      return assertNever(body);
-  }
+  return null;
 }
 
 function indexExamples(nodes: readonly AstNode[]): ExampleIndex {
@@ -94,14 +77,12 @@ function indexExamples(nodes: readonly AstNode[]): ExampleIndex {
         case "block":
           if (node.name === "example") {
             count += 1;
-            if (Object.hasOwn(node.named, "id") && node.named.id.length === 1) {
-              const id = extractSlotBodyText(node.named.id[0].body).trim();
-              if (id.length > 0) {
-                if (byId.has(id)) {
-                  duplicates.add(id);
-                } else {
-                  byId.set(id, { number: count, anchorId: `example-${id}` });
-                }
+            const id = readExampleIdAttr(node.attrs);
+            if (id != null && id.length > 0) {
+              if (byId.has(id)) {
+                duplicates.add(id);
+              } else {
+                byId.set(id, { number: count, anchorId: `example-${id}` });
               }
             }
           } else {
@@ -155,19 +136,21 @@ function createDocsRenderer(): Renderer {
       type: "leaf",
       accepts: "blocks",
       emits: "block",
+      attrs: {
+        id: { type: "string", default: true },
+      },
       slots: {
-        id: { accepts: "plain", count: "optional" },
         title: { accepts: "inline", count: "required" },
         in: { accepts: "plain", count: "required" },
         out: { accepts: "plain", count: "optional" },
       },
-      render: (_noteHtml, slots, noteNodes) => {
+      render: (_noteHtml, slots, noteNodes, attrs) => {
         exampleCount += 1;
         let anchorId = `example-${String(exampleCount)}`;
-        if (slots.id != null) {
-          const customId = slots.id.body.value.trim();
+        if (attrs.id != null) {
+          const customId = attrs.id.trim();
           if (customId.length === 0) {
-            return renderError('Example "id" slot must not be empty');
+            return renderError('Example "id" attribute must not be empty');
           }
           if (exampleIndex.duplicates.has(customId)) {
             return renderError(`Duplicate example id "${customId}"`);

@@ -1,6 +1,6 @@
 [=AST & Zod Validation Schemas]
 
-The [**yamd Language Specification] ([~../../spec/]) is implementation-independent: any conforming implementation may represent the abstract document tree however it likes (Rust enums, C structs, arena trees, etc.).
+The [~@"../../spec/" [**yamd Language Specification]] is implementation-independent: any conforming implementation may represent the abstract document tree however it likes (Rust enums, C structs, arena trees, etc.).
 
 This page documents the concrete TypeScript/JavaScript AST representation and runtime Zod v4 schemas used by the [;yamd] npm package.
 
@@ -50,7 +50,7 @@ This page documents the concrete TypeScript/JavaScript AST representation and ru
 
 [==Exported Zod Schemas]
 
-All schemas are exported directly from [;yamd] (see [~../api/]):
+All schemas are exported directly from [;yamd] (see [~@"../api/" Public API Reference]):
 
 [:;;;] :::
   import { AstSchema, parse } from "yamd";

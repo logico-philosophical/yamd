@@ -35,8 +35,8 @@ Smart ["quoted <text>], ['@"corner" single], [&nabla], [~@"https://example.com" 
 
 [:table]
   [@caption] Compact 2D [*table] with headers & alignment
-  [++th] Metric [+ align="right"] Q1 [+ align="right"] Q2
-  [++] [+th] Revenue [+ align="right"] $120k [+ align="right"] $145k
+  [++th] Metric [+align="right"] Q1 [+align="right"] Q2
+  [++] [+th] Revenue [+align="right"] $120k [+align="right"] $145k
 
 [hr]
 

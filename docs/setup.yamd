@@ -4,7 +4,7 @@ There are several ways to start writing and rendering [**yamd], depending on whe
 
 [==1. Online Playground (Zero Install)]
 
-The fastest way to try yamd is the interactive playground at [~../../]. It runs the real [;yamd] package directly in your browser with:
+The fastest way to try yamd is the [~@"../../" interactive playground]. It runs the real [;yamd] package directly in your browser with:
 
 [:ul]
   [+] A CodeMirror 6 editor with [;yamd/codemirror] syntax highlighting, bracket matching, and auto-closing brackets.
@@ -67,7 +67,7 @@ Import the optional, [;.yamd]-scoped starter stylesheet so rendered markup looks
 [:;;;] :::
   import "yamd/styles.css";
 
-Wrap your rendered output in [;<div class="yamd">…</div>] and optionally override [;--yamd-*] custom properties to match your theme (see [~../library/integrations/]).
+Wrap your rendered output in [;<div class="yamd">…</div>] and optionally override [;--yamd-*] custom properties to match your theme (see [~@"../library/integrations/" Integrations & Tooling]).
 
 [==5. CodeMirror 6 Editor]
 
@@ -106,8 +106,8 @@ Point [;src/content.config.ts] at your [;.yamd] folder using [;yamdLoader]:
     }),
   };
 
-Keep your [;.yamd] source files in a clean [;docs/] directory, completely separated from Astro's configuration. You can also render custom yamd elements as hydrated [**Svelte], [**React], [**Vue], or [**Astro] islands via [;renderComponent(...)] and [;rendered.metadata.nodes] — see [~../library/integrations/] and [~../library/custom-elements/].
+Keep your [;.yamd] source files in a clean [;docs/] directory, completely separated from Astro's configuration. You can also render custom yamd elements as hydrated [**Svelte], [**React], [**Vue], or [**Astro] islands via [;renderComponent(...)] and [;rendered.metadata.nodes] — see [~@"../library/integrations/" Integrations & Tooling] and [~@"../library/custom-elements/" Custom Elements & Adapters].
 
 [==Next Steps]
 
-Once your environment is ready, head to [~../basics/] to learn how to write yamd.
+Once your environment is ready, head to [~@"../basics/" Language Basics] to learn how to write yamd.

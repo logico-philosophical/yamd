@@ -2,9 +2,9 @@
 
 [**Status:] Draft 0.5 — Normative reference for the [**yamd] markup language.
 
-This document specifies the lexical grammar, structural resolution rules, evaluation semantics, error model, and standard element library of [**yamd]. It is [**implementation-independent]: a conforming implementation may represent the parsed document in any internal form (JSON objects, Rust enums, C structs, arena trees, or direct streaming) as long as it produces the observable behavior defined below. For the JavaScript library's concrete AST types and Zod schemas, see [~../library/ast/].
+This document specifies the lexical grammar, structural resolution rules, evaluation semantics, error model, and standard element library of [**yamd]. It is [**implementation-independent]: a conforming implementation may represent the parsed document in any internal form (JSON objects, Rust enums, C structs, arena trees, or direct streaming) as long as it produces the observable behavior defined below. For the JavaScript library's concrete AST types and Zod schemas, see [~@"../library/ast/" AST & Zod Schemas].
 
-All HTML examples below assume the Standard Element Library (§12) is registered, with [;hl] rendering [;<pre class="hl"><code>…</code></pre>] via plain HTML escaping unless noted otherwise. Each example card on this page is itself auto-numbered and rendered as an interactive Svelte 5 component via a custom multi-slot [;`[:example]`] element ([;`[@id]`], [;`[@title]`], [;`[:@in]`], [;`[:@out]`]) paired with a userland [;`[ref …]`] tag + [;renderTree()], and mechanically verified by the test suite.
+All HTML examples below assume the Standard Element Library (§12) is registered, with [;hl] rendering [;<pre class="hl"><code>…</code></pre>] via plain HTML escaping unless noted otherwise. Each example card on this page is itself auto-numbered and rendered as an interactive Svelte 5 component via a custom [;`[:example]`] element (optional [;id] attribute + [;`[@title]`], [;`[:@in]`], [;`[:@out]`] slots) paired with a userland [;`[ref …]`] tag + [;renderTree()], and mechanically verified by the test suite.
 
 [==1. Preliminaries]
 
@@ -272,8 +272,7 @@ Because each bracket construct commits on its distinct opening prefix, [;`[:...]
   [:@out] :::
     <blockquote><p>a ] b</p></blockquote>
 
-[:example]
-  [@id] block-in-tag
+[:example "block-in-tag"]
   [@title] Block inside an inline tag consumes up to EOL, including a bare [;`]`]
   [:@in] :::
     [**[:>]]
@@ -503,8 +502,7 @@ When all four conditions hold — the node is an inline [;Tag] (never a [;Block]
     <blockquote><p>first</p><p>second</p></blockquote><p>
     back</p>
 
-[:example]
-  [@id] tag-closing-dedent
+[:example "tag-closing-dedent"]
   [@title] Inline tag wrapping [;:::] strips its closing dedent line
   [:@in] :::
     [** :::
@@ -958,8 +956,7 @@ Consequently, an unknown element wrapping another broken element (e.g. [;`[typo 
     <pre><code><span class="yamd-error">Element &quot;&gt;&quot; emits &quot;block&quot;, not accepted by &quot;inline&quot;</span></code></pre>
   Because [; ;;] forwards [;accepts = "inline"] through [;:::|<], [;>] fails with [;incompatible_content].
 
-[:example]
-  [@id] slot-errors
+[:example "slot-errors"]
   [@title] Slot validation errors on [;`[:table]`] and [;`[:ul]`]
   [:@in] :::
     [:table] [@bogus] x
@@ -1064,8 +1061,8 @@ When [;href] is omitted, [;~] / [;link] expects plain URL text and emits the HTM
   [:@in] :::
     [:table]
       [@caption] Quarterly [*Results]
-      [++th] Metric [+ align="right"] Q1 [+ align="right"] Q2
-      [++] [+th] Revenue [+ align="right"] $120k [+ align="right"] $145k
+      [++th] Metric [+align="right"] Q1 [+align="right"] Q2
+      [++] [+th] Revenue [+align="right"] $120k [+align="right"] $145k
   [:@out] :::
     <table><caption>Quarterly <i>Results</i></caption><thead><tr><th><p>Metric</p></th><th style="text-align: right"><p>Q1</p></th><th style="text-align: right"><p>Q2</p></th></tr></thead><tbody><tr><th><p>Revenue</p></th><td style="text-align: right"><p>$120k</p></td><td style="text-align: right"><p>$145k</p></td></tr></tbody></table>
 

@@ -26,34 +26,50 @@ Use [;type: "leaf"] for elements with a single body (inline tags, callouts, badg
 
 Passing an array of names (e.g. [;`["!", "note"]`]) registers both aliases with the same definition. Symbols [;#], [;!], [;?], [;%], [;^], [;-], and [;_] are intentionally unassigned by [;registerDefaultTags] for user elements.
 
-[==2. Named Slots on Any Element]
+[==2. Typed Attributes on Elements & Slots]
 
-Declare [;slots] on any [;ElementDef] to accept hoisted [;`[@name]`] / [;`[:@name]`] slots with automatic count and dimension validation—and matching compile-time types in [;render()]:
+Declare [;attrs] on any [;ElementDef] (or on [;SlotSpec], [;itemAttrs] on [;list], and [;rowAttrs] / [;cellAttrs] on [;grid]) for automatic runtime validation and narrowed TypeScript inference in [;render()]:
 
 [:;;;] :::
   renderer.define("callout", {
     type: "leaf",
     accepts: "blocks",
     emits: "block",
+    attrs: {
+      tone: { type: "enum", values: ["info", "warn", "danger"], default: true },
+      collapsible: { type: "flag" },
+    },
     slots: {
       title: { accepts: "inline", count: "optional" },
     },
-    render: (bodyHtml, slots) => {
-      // TypeScript infers `slots.title` as `EvaluatedSlot<0> | null`
+    render: (bodyHtml, slots, _nodes, attrs) => {
+      // TypeScript infers:
+      //   attrs.tone: "info" | "warn" | "danger" | null
+      //   attrs.collapsible: boolean
+      //   slots.title: EvaluatedSlot<0> | null
+      const tone = attrs.tone ?? "info";
       const heading =
         slots.title != null
           ? `<div class="callout-title">${slots.title.body.value}</div>`
           : "";
-      return renderOk(`<aside class="callout">${heading}${bodyHtml}</aside>`);
+      return renderOk(
+        `<aside class="callout callout-${tone}" data-collapsible="${String(attrs.collapsible)}">${heading}${bodyHtml}</aside>`
+      );
     },
   });
 
-Authors can now write [;`[@title]`] anywhere inside [;`[:callout]`]:
+Authors can now pass [;tone] either via the unnamed default shorthand or explicitly, plus flags and slots:
 
 [:;;] :::
-  [:callout]
+  [:callout "warn" collapsible]
     [:@title] Heads [*up]
     This body accepts full paragraphs and nested blocks.
+
+Supported [;AttrSpec] variants: [;{ type: "flag" }] ([;boolean]), [;{ type: "string", count?, default? }], [;{ type: "enum", values, count?, default? }], and [;{ type: "number", integer?, min?, max?, count?, default? }]. Setting [;default: true] aliases unnamed values ([;"warn"] / [;=warn] / [;`@"warn"`]) to that key, so writing [;`[:callout "warn" tone="warn"]`] is automatically caught as [;too_many_attrs].
+
+[==3. Named Slots on Any Element]
+
+Declare [;slots] on any [;ElementDef] to accept hoisted [;`[@name]`] / [;`[:@name]`] slots with automatic count, dimension, and attribute validation—and matching compile-time types in [;render()]:
 
 Each [;SlotSpec] supports:
 
@@ -61,13 +77,14 @@ Each [;SlotSpec] supports:
   [+] [;accepts]: [;"plain"] | [;"inline"] | [;"blocks"] — content mode for that slot (independent of the parent body's [;accepts]).
   [+] [;dimension]: expected positional dimension inside the slot (defaults to [;0], narrowing [;slot.body] to a leaf or [$d]D list).
   [+] [;count]: [;"optional"] (0 or 1, default → [;EvaluatedSlot | null]), [;"required"] (exactly 1 → [;EvaluatedSlot]), or [;"many"] (0 or more → [;`readonly EvaluatedSlot[]`]).
+  [+] [;attrs]: optional [;AttrSpecMap] validated on each slot entry and exposed as [;slot.attrs].
 
-[==3. Multi-Dimensional Elements (list, grid, structured)]
+[==4. Multi-Dimensional Elements (list, grid, structured)]
 
 [:ul]
-  [+] [**[;type: "list"] (1D):] Receives [;`{ items: readonly string[], slots }`] — ideal for custom lists, steppers, or tabs.
-  [+] [**[;type: "grid"] (2D):] Receives [;`{ rows: readonly (readonly string[])[], slots }`] — ideal for tables, matrices, or comparison grids.
-  [+] [**[;type: "structured"] (arbitrary [$d]D):] Receives [;{ body: EvaluatedSlotBody, slots }] at any declared [;dimension].
+  [+] [**[;type: "list"] (1D):] Receives [;`{ items, itemNodes, itemAttrs, slots, attrs }`] — ideal for custom lists, steppers, or tabs.
+  [+] [**[;type: "grid"] (2D):] Receives [;`{ rows, rowNodes, rowAttrs, cellAttrs, slots, attrs }`] — ideal for tables, matrices, or comparison grids.
+  [+] [**[;type: "structured"] (arbitrary [$d]D):] Receives [;{ body: EvaluatedSlotBody, slots, attrs }] at any declared [;dimension].
 
 [:;;;] :::
   renderer.define("steps", {
@@ -78,7 +95,7 @@ Each [;SlotSpec] supports:
       renderOk(`<ol class="steps">${items.map((item) => `<li>${item}</li>`).join("")}</ol>`),
   });
 
-[==4. Math & Syntax Highlighting Adapters]
+[==5. Math & Syntax Highlighting Adapters]
 
 Pass library-agnostic [;MathAdapter] and [;HighlightAdapter] objects into [;registerDefaultTags], or register them individually with [;registerMathTags] and [;registerHighlightTags]:
 
@@ -100,7 +117,7 @@ Pass library-agnostic [;MathAdapter] and [;HighlightAdapter] objects into [;regi
 
 If an adapter throws an exception, yamd catches it and turns it into a non-fatal [;element_error] so one broken equation never crashes the whole page.
 
-[==5. Interactive Framework Components (renderTree & renderComponent)]
+[==6. Interactive Framework Components (renderTree & renderComponent)]
 
 Need an element to mount a live [**Svelte], [**Astro], [**React], or [**Vue] component instead of static HTML? Return [;renderComponent(name, props, options)] and call [;renderer.renderTree(ast)]:
 
@@ -222,7 +239,7 @@ Then render any parsed yamd document by passing your component map:
 
 [===C. Rendering in Astro Starlight]
 
-[;yamd/astro] stores the folded [;`RenderNode[]`] tree in [;entry.rendered.metadata.nodes] so you can mount hydrated Svelte, React, or Vue islands inside Starlight with full SSR and Pagefind search — see [~../integrations/] for the complete [;YamdContent.astro] and [;YamdNodes.astro] templates.
+[;yamd/astro] stores the folded [;`RenderNode[]`] tree in [;entry.rendered.metadata.nodes] so you can mount hydrated Svelte, React, or Vue islands inside Starlight with full SSR and Pagefind search — see [~@"../integrations/" Integrations & Tooling] for the complete [;YamdContent.astro] and [;YamdNodes.astro] templates.
 
 [===D. Serializing Back to Static HTML]
 
@@ -236,7 +253,7 @@ Need plain HTML for RSS feeds, emails, or static fallbacks? Pass [;nodes] (or an
       node.name === "example" ? `<pre><code>${String(node.props.input)}</code></pre>` : "",
   });
 
-[==6. Custom Error Formatting]
+[==7. Custom Error Formatting]
 
 Pass [;onError] to [;createRenderer] to customize placeholder output while still collecting structured [;RenderError] objects in [;result.errors]:
 

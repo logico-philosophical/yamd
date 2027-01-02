@@ -60,11 +60,43 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
   type Accepts = "plain" | "inline" | "blocks";
   type Emits = "plain" | "inline" | "block";
   type SlotCount = "optional" | "required" | "many";
+  type AttrCount = "optional" | "required" | "many";
 
-  type SlotSpec = {
+  type FlagAttrSpec = { readonly type: "flag" };
+  type StringAttrSpec = {
+    readonly type: "string";
+    readonly count?: AttrCount;
+    readonly default?: boolean;
+  };
+  type EnumAttrSpec<TValues extends readonly [string, ...string[]] = readonly [string, ...string[]]> = {
+    readonly type: "enum";
+    readonly values: TValues;
+    readonly count?: AttrCount;
+    readonly default?: boolean;
+  };
+  type NumberAttrSpec = {
+    readonly type: "number";
+    readonly integer?: boolean;
+    readonly min?: number;
+    readonly max?: number;
+    readonly count?: AttrCount;
+    readonly default?: boolean;
+  };
+  type AttrSpec = FlagAttrSpec | StringAttrSpec | EnumAttrSpec | NumberAttrSpec;
+  type AttrSpecMap = Readonly<Record<string, AttrSpec>>;
+
+  // Mapped per declared attribute:
+  //   flag -> boolean
+  //   string / number / enum -> T (required) | T | null (optional) | readonly T[] (many)
+  type EvaluatedAttrs<TAttrs extends AttrSpecMap = AttrSpecMap> = {
+    readonly [K in keyof TAttrs]: ...;
+  };
+
+  type SlotSpec<TAttrs extends AttrSpecMap = AttrSpecMap> = {
     readonly accepts: Accepts;
     readonly dimension?: number;
     readonly count?: SlotCount;
+    readonly attrs?: TAttrs;
   };
 
   type SlotSpecMap = Readonly<Record<string, SlotSpec>>;
@@ -100,7 +132,12 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
   type EvaluatedSlotBody<TDim extends number = number> =
     TDim extends 0 ? EvaluatedLeafBody : EvaluatedListBody<TDim>;
 
-  type EvaluatedSlot<TDim extends number = number> = {
+  type EvaluatedSlot<
+    TDim extends number = number,
+    TAttrs extends AttrSpecMap = NoAttrs,
+  > = {
+    readonly attrs: EvaluatedAttrs<TAttrs>;
+    readonly rawAttrs: readonly Attr[];
     readonly named: Readonly<Record<string, readonly EvaluatedSlot[]>>;
     readonly body: EvaluatedSlotBody<TDim>;
   };
@@ -118,44 +155,69 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
   type ElementRenderError = { readonly type: "error"; readonly message: string };
   type ElementRenderResult = ElementRenderOk | ElementRenderNodes | ElementRenderError;
 
-  type LeafElementDef<TSlots extends SlotSpecMap = SlotSpecMap> = {
+  type LeafElementDef<
+    TSlots extends SlotSpecMap = SlotSpecMap,
+    TAttrs extends AttrSpecMap = AttrSpecMap,
+  > = {
     type: "leaf";
     accepts: Accepts;
     emits: Emits;
     slots?: TSlots;
+    attrs?: TAttrs;
     render: (
       content: string,
       slots: EvaluatedNamedSlots<NoInfer<TSlots>>,
-      contentNodes: readonly RenderNode[]
+      contentNodes: readonly RenderNode[],
+      attrs: EvaluatedAttrs<NoInfer<TAttrs>>
     ) => ElementRenderResult;
   };
 
-  type ListElementDef<TSlots extends SlotSpecMap = SlotSpecMap> = {
+  type ListElementDef<
+    TSlots extends SlotSpecMap = SlotSpecMap,
+    TAttrs extends AttrSpecMap = AttrSpecMap,
+    TItemAttrs extends AttrSpecMap = AttrSpecMap,
+  > = {
     type: "list";
     accepts: Accepts;
     emits: Emits;
     slots?: TSlots;
+    attrs?: TAttrs;
+    itemAttrs?: TItemAttrs;
     render: (input: {
       items: readonly string[];
       itemNodes: readonly (readonly RenderNode[])[];
+      itemAttrs: readonly EvaluatedAttrs<NoInfer<TItemAttrs>>[];
       slots: EvaluatedNamedSlots<NoInfer<TSlots>>;
+      attrs: EvaluatedAttrs<NoInfer<TAttrs>>;
     }) => ElementRenderResult;
   };
 
-  type GridElementDef<TSlots extends SlotSpecMap = SlotSpecMap> = {
+  type GridElementDef<
+    TSlots extends SlotSpecMap = SlotSpecMap,
+    TAttrs extends AttrSpecMap = AttrSpecMap,
+    TRowAttrs extends AttrSpecMap = AttrSpecMap,
+    TCellAttrs extends AttrSpecMap = AttrSpecMap,
+  > = {
     type: "grid";
     accepts: Accepts;
     emits: Emits;
     slots?: TSlots;
+    attrs?: TAttrs;
+    rowAttrs?: TRowAttrs;
+    cellAttrs?: TCellAttrs;
     render: (input: {
       rows: readonly (readonly string[])[];
       rowNodes: readonly (readonly (readonly RenderNode[])[])[];
+      rowAttrs: readonly EvaluatedAttrs<NoInfer<TRowAttrs>>[];
+      cellAttrs: readonly (readonly EvaluatedAttrs<NoInfer<TCellAttrs>>[])[];
       slots: EvaluatedNamedSlots<NoInfer<TSlots>>;
+      attrs: EvaluatedAttrs<NoInfer<TAttrs>>;
     }) => ElementRenderResult;
   };
 
   type StructuredElementDef<
     TSlots extends SlotSpecMap = SlotSpecMap,
+    TAttrs extends AttrSpecMap = AttrSpecMap,
     TDim extends number = number,
   > = {
     type: "structured";
@@ -163,20 +225,26 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
     dimension: TDim;
     emits: Emits;
     slots?: TSlots;
+    attrs?: TAttrs;
     render: (input: {
       body: EvaluatedSlotBody<NoInfer<TDim>>;
       slots: EvaluatedNamedSlots<NoInfer<TSlots>>;
+      attrs: EvaluatedAttrs<NoInfer<TAttrs>>;
     }) => ElementRenderResult;
   };
 
   type ElementDef<
     TSlots extends SlotSpecMap = SlotSpecMap,
+    TAttrs extends AttrSpecMap = AttrSpecMap,
+    TItemAttrs extends AttrSpecMap = AttrSpecMap,
+    TRowAttrs extends AttrSpecMap = AttrSpecMap,
+    TCellAttrs extends AttrSpecMap = AttrSpecMap,
     TDim extends number = number,
   > =
-    | LeafElementDef<TSlots>
-    | ListElementDef<TSlots>
-    | GridElementDef<TSlots>
-    | StructuredElementDef<TSlots, TDim>;
+    | LeafElementDef<TSlots, TAttrs>
+    | ListElementDef<TSlots, TAttrs, TItemAttrs>
+    | GridElementDef<TSlots, TAttrs, TRowAttrs, TCellAttrs>
+    | StructuredElementDef<TSlots, TAttrs, TDim>;
 
   type RenderError =
     | { type: "unknown_element"; name: string; nodeType: "tag" | "block"; parentAccepts: Accepts }
@@ -185,6 +253,10 @@ The renderer starts with [**zero built-in elements]. Every tag — including [;"
     | { type: "missing_slot"; name: string; slotName: string; nodeType: "tag" | "block"; parentAccepts: Accepts }
     | { type: "too_many_slots"; name: string; slotName: string; count: number; nodeType: "tag" | "block"; parentAccepts: Accepts }
     | { type: "invalid_dimension"; name: string; slotName: string; expected: number; actual: number; nodeType: "tag" | "block"; parentAccepts: Accepts }
+    | { type: "unknown_attr"; name: string; attrName: string; slotName: string; nodeType: "tag" | "block"; parentAccepts: Accepts }
+    | { type: "missing_attr"; name: string; attrName: string; slotName: string; nodeType: "tag" | "block"; parentAccepts: Accepts }
+    | { type: "too_many_attrs"; name: string; attrName: string; count: number; slotName: string; nodeType: "tag" | "block"; parentAccepts: Accepts }
+    | { type: "invalid_attr_value"; name: string; attrName: string; value: string; reason: string; slotName: string; nodeType: "tag" | "block"; parentAccepts: Accepts }
     | { type: "element_error"; name: string; nodeType: "tag" | "block"; parentAccepts: Accepts; message: string }
     | { type: "missing_paragraph_def" };
 
@@ -269,7 +341,7 @@ Optional stylesheet scoped strictly under [;.yamd] so it never leaks into surrou
 
 [==SemVer Stability Policy]
 
-Following Semantic Versioning 2.0.0 ([~https://semver.org/]):
+Following [~@"https://semver.org/" Semantic Versioning 2.0.0]:
 
 [:ul]
   [+] While on [**0.x.y], breaking changes bump the [**minor] version ([;0.x.0]) and non-breaking changes/fixes bump the [**patch] version ([;0.x.y]).

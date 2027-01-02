@@ -282,15 +282,15 @@ describe("lists ([ul], [ol]) and HTML tables ([table])", () => {
 
   it("renders table headers ([++th], [+th]), alignment, colspan/rowspan, and span-aware padding", () => {
     expectOk(
-      '[:table]\n  [@caption] Quarterly [*Results]\n  [++th] Metric [+ align="right"] Q1 [+ align="right"] Q2\n  [++] [+th] Revenue [+ align="right"] $120k [+ align="right"] $145k',
+      '[:table]\n  [@caption] Quarterly [*Results]\n  [++th] Metric [+align="right"] Q1 [+align="right"] Q2\n  [++] [+th] Revenue [+align="right"] $120k [+align="right"] $145k',
       '<table><caption>Quarterly <i>Results</i></caption><thead><tr><th><p>Metric</p></th><th style="text-align: right"><p>Q1</p></th><th style="text-align: right"><p>Q2</p></th></tr></thead><tbody><tr><th><p>Revenue</p></th><td style="text-align: right"><p>$120k</p></td><td style="text-align: right"><p>$145k</p></td></tr></tbody></table>'
     );
     expectOk(
-      '[:table]\n  [++th align="center"] [+ colspan=2] Summary\n  [++] A [+] B',
+      '[:table]\n  [++th align="center"] [+colspan=2] Summary\n  [++] A [+] B',
       '<table><thead><tr><th style="text-align: center" colspan="2"><p>Summary</p></th></tr></thead><tbody><tr><td><p>A</p></td><td><p>B</p></td></tr></tbody></table>'
     );
     expectOk(
-      '[:table]\n  [++] [+ rowspan=2] Group [+] A\n  [++] B',
+      '[:table]\n  [++] [+rowspan=2] Group [+] A\n  [++] B',
       '<table><tbody><tr><td rowspan="2"><p>Group</p></td><td><p>A</p></td></tr><tr><td><p>B</p></td><td></td></tr></tbody></table>'
     );
   });

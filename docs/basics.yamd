@@ -23,8 +23,8 @@ Wrap text in [;`[name content]`]:
 
 [:;;] :::
   [*italic], [**bold], [***bold italic], [u underline], [s strike],
-  x[sup 2], H[sub 2]O, [;inline code], ["double quotes], ['single quotes],
-  [&nabla], [~example.com].
+  x[sup 2], H[sub 2]O, [;inline code], ["double quotes], ['@"corner" single quotes],
+  [&nabla], [~example.com], [~@"https://example.com" labeled link].
 
 [===Separators]
 
@@ -48,7 +48,7 @@ Every symbol tag has an alphanumeric alias that does the exact same thing — us
   [++] [;`["]`] [+] [;`[q]`] [+] “…”
   [++] [;`[']`] [+] [;`[sq]`] [+] ‘…’
   [++] [;`[&]`] [+] [;`[entity]`] [+] [;&…;] (validated HTML entity)
-  [++] [;`[~]`] [+] [;`[link]`] [+] [;<a href="…">…</a>] (safe bare URL)
+  [++] [;`[~]`] [+] [;`[link]`] [+] [;<a href="…">…</a>] (bare URL or [;`[~@"url" label]`])
   [++] [;`[$]`] [* (adapter)] [+] [;`[math]`] [+] Inline math
   [++] [;`[=]`] … [;`[======]`] [+] [;`[h1]`] … [;`[h6]`] [+] [;<h1>] … [;<h6>]
   [++] [;`[>]`] [+] [;`[quote]`] [+] [;<blockquote>…</blockquote>]
@@ -95,7 +95,29 @@ Put nothing after the closing [;`]`] (except optional spaces/tabs), then indent 
 [:>]
   [**Tabs vs. spaces:] Pick either spaces or tabs for indentation within a block — mixing tabs and spaces at the same indentation prefix is strictly rejected so indentation never silently shifts.
 
-[==5. Lists, Tables & Slots]
+[==5. Attributes]
+
+Attributes attach flags, unnamed primary values, and key-value metadata directly to inline tags, blocks, and slots:
+
+[:ul]
+  [+] [**Inline tags] use [;`@"..."`] for a single double-quoted value or [;`@(...)`] for flags, single-quoted/backtick strings, or multiple attributes:
+    [:;;] :::
+      [~@"https://example.com" Click [**here]]
+      ['@"corner" quoted]
+      [~@(href="https://example.com") Click here]
+  [+] [**Blocks and slots] are already closed headers, so attributes go straight inside [;`[...]`] with no [;@] needed:
+    [:;;] :::
+      [:> "warn"]
+        Watch out for mixed tabs and spaces.
+
+      [:;;; "ts"] :::
+        const answer = 42;
+
+      [:img "./cat.png" alt="A sleeping cat"]
+
+Every attribute entry is one of three forms: a bare [**flag] ([;th]), an [**unnamed value] ([;"ts"] or [;=ts], aliasing to the element's default key such as [;lang] or [;href]), or a [**key-value pair] ([;align="right"], [;colspan=2]).
+
+[==6. Lists, Tables & Slots]
 
 Multi-item elements use [**positional slot prefixes] ([;`[+]`], [;`[++]`], …) or [**positional slot blocks] ([;`[:+]`], [;`[:++]`], …), and [**named slots] ([;`[@name]`] / [;`[:@name]`]).
 
@@ -105,19 +127,19 @@ Multi-item elements use [**positional slot prefixes] ([;`[+]`], [;`[++]`], …) 
   [:ul]
     [+] First item
     [+] Second item
-      [:ol]
-        [+] Nested item 1
-        [+] Nested item 2
+      [:ol start=3]
+        [+] Third item
+        [+] Fourth item
 
 [===Tables]
 
-Write tables compactly or multi-line, with [;`[@caption]`] at either the top or bottom:
+Use [;`[++th]`] for header rows ([;<thead>] + [;<th>]), [;`[+th]`] for individual header cells, [;`[+align="right"]`] for alignment, and [;`[@caption]`] at either the top or bottom:
 
 [:;;] :::
   [:table]
-    a [+] b [++]
-    c [+] d
-    [@caption] Simple [*table]
+    [@caption] Compact 2D [*table] with headers & alignment
+    [++th] Metric [+align="right"] Q1 [+align="right"] Q2
+    [++] [+th] Revenue [+align="right"] $120k [+align="right"] $145k
 
 [:;;] :::
   [:table]
@@ -130,7 +152,7 @@ Write tables compactly or multi-line, with [;`[@caption]`] at either the top or 
       [+] cccc
       [+] dddd
 
-[==6. Zero Escaping & Literal Text]
+[==7. Zero Escaping & Literal Text]
 
 In yamd, [;\] is [**never] an escape character. Writing [;`\[**hi]`] renders a literal [;\] followed by bold [**hi]. Instead, yamd provides three structural ways to write literal text:
 
@@ -168,7 +190,7 @@ Need leading spaces, ASCII art, or exact blank lines? Add [;|] to anchor each li
     |  ***
     | *****
 
-[==7. Level Escalation]
+[==8. Level Escalation]
 
 Need literal [;`[`] and [;`]`] inside a tag — or want to mix markup back into a literal block? Add [;<] to raise the delimiter level:
 
@@ -195,7 +217,7 @@ With gutters ([;:::|<]), you can even open nested indented blocks cleanly:
     |   Nested quote inside a guttered literal block
     | back to gutter text
 
-[==8. Math]
+[==9. Math]
 
 When a math adapter is configured, use [;`[$...]`] for inline math and [;`[$$...]`] for display math:
 
@@ -213,5 +235,5 @@ Because [;\] is never an escape character in yamd, LaTeX commands like [;\frac],
 [==Where to Go Next]
 
 [:ul]
-  [+] Want the complete, unambiguous formal rules of the language? Read the [**yamd Language Specification] at [~../spec/].
-  [+] Want to define your own custom elements or integrate yamd in JavaScript/TypeScript? See [~../library/custom-elements/].
+  [+] Want the complete, unambiguous formal rules of the language? Read the [~@"../spec/" [**yamd Language Specification]].
+  [+] Want to define your own custom elements or integrate yamd in JavaScript/TypeScript? See [~@"../library/custom-elements/" Custom Elements & Adapters].

@@ -223,15 +223,12 @@ describe("yamd built public API consumer smoke tests", () => {
       highlight: { highlight: (code) => yamd.escapeHtml(code) },
     });
 
-    function extractNodeText(node: yamd.AstNode): string {
-      if (node.type === "text" || node.type === "inline_literal") return node.value;
-      if (node.type === "literal_block") return node.children.map(extractNodeText).join("");
-      return extractBodyText(node.body);
-    }
-
-    function extractBodyText(body: yamd.SlotBody): string {
-      if (body.type === "leaf") return body.children.map(extractNodeText).join("");
-      return body.items.map((item) => extractBodyText(item.body)).join("");
+    function readExampleId(attrs: readonly yamd.Attr[]): string | null {
+      for (const attr of attrs) {
+        if (attr.type === "value") return attr.value.trim();
+        if (attr.type === "kv" && attr.key === "id") return attr.value.trim();
+      }
+      return null;
     }
 
     const exampleIds = new Map<string, number>();
@@ -243,14 +240,12 @@ describe("yamd built public API consumer smoke tests", () => {
         if (node.type !== "tag" && node.type !== "block") continue;
         if (node.name === "example") {
           indexedCount += 1;
-          if (Object.hasOwn(node.named, "id") && node.named.id.length === 1) {
-            const id = extractBodyText(node.named.id[0].body).trim();
-            if (id.length > 0) {
-              if (exampleIds.has(id)) {
-                duplicateIds.add(id);
-              } else {
-                exampleIds.set(id, indexedCount);
-              }
+          const id = readExampleId(node.attrs);
+          if (id != null && id.length > 0) {
+            if (exampleIds.has(id)) {
+              duplicateIds.add(id);
+            } else {
+              exampleIds.set(id, indexedCount);
             }
           }
         } else {
@@ -279,18 +274,20 @@ describe("yamd built public API consumer smoke tests", () => {
         type: "leaf",
         accepts: "blocks",
         emits: "block",
+        attrs: {
+          id: { type: "string", default: true },
+        },
         slots: {
-          id: { accepts: "plain", count: "optional" },
           title: { accepts: "inline", count: "required" },
           in: { accepts: "plain", count: "required" },
           out: { accepts: "plain", count: "optional" },
         },
-        render: (_note, slots) => {
+        render: (_note, slots, _nodes, attrs) => {
           totalExamples++;
-          if (slots.id != null) {
-            const customId = slots.id.body.value.trim();
+          if (attrs.id != null) {
+            const customId = attrs.id.trim();
             if (customId.length === 0) {
-              return yamd.renderError('Example "id" slot must not be empty');
+              return yamd.renderError('Example "id" attribute must not be empty');
             }
             if (duplicateIds.has(customId)) {
               return yamd.renderError(`Duplicate example id "${customId}"`);
