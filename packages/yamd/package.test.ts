@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { ensureSyntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import type { LoaderContext } from "astro/loaders";
 import { describe, expect, it } from "vitest";
@@ -128,12 +129,99 @@ describe("yamd built public API consumer smoke tests", () => {
     );
   });
 
-  it("loads yamd/codemirror cleanly in a CodeMirror EditorState", () => {
-    const state = EditorState.create({
-      doc: "[=Title]\n\n[:;;;] :::|\n  | const x = 1;",
-      extensions: [yamdHighlighting],
-    });
-    expect(state.doc.lines).toBe(4);
+  it("highlights tags, blocks, slots, attributes, literals, gutters, and unclosed headers accurately in CodeMirror", () => {
+    function collectTokens(doc: string): { readonly text: string; readonly type: string }[] {
+      const state = EditorState.create({
+        doc,
+        extensions: [yamdHighlighting],
+      });
+      const tree = ensureSyntaxTree(state, doc.length, 1000);
+      expect(tree).not.toBeNull();
+      const tokens: { readonly text: string; readonly type: string }[] = [];
+      tree?.iterate({
+        enter: (node) => {
+          if (node.type.name === "Document") return;
+          tokens.push({ text: doc.slice(node.from, node.to), type: node.type.name });
+        },
+      });
+      return tokens;
+    }
+
+    // Inline tag with @"..." shorthand and plain body
+    expect(collectTokens('[~@"https://example.com" hi]')).toEqual([
+      { text: "[", type: "angleBracket" },
+      { text: "~", type: "tagName" },
+      { text: '@"https://example.com"', type: "string" },
+      { text: "]", type: "angleBracket" },
+    ]);
+
+    // Inline tag with @(...) KV + flag attributes
+    expect(collectTokens('[~@(href="https://a.com" newtab) hi]')).toEqual([
+      { text: "[", type: "angleBracket" },
+      { text: "~", type: "tagName" },
+      { text: "@(", type: "angleBracket" },
+      { text: "href", type: "attributeName" },
+      { text: "=", type: "operator" },
+      { text: '"https://a.com"', type: "string" },
+      { text: "newtab", type: "attributeName" },
+      { text: ")", type: "angleBracket" },
+      { text: "]", type: "angleBracket" },
+    ]);
+
+    // Block + table slot headers with compact attributes
+    expect(collectTokens('[:table]\n  [++th] A [+align="right"] B')).toEqual([
+      { text: "[:", type: "angleBracket" },
+      { text: "table", type: "tagName" },
+      { text: "]", type: "angleBracket" },
+      { text: "[", type: "angleBracket" },
+      { text: "++", type: "atom" },
+      { text: "th", type: "attributeName" },
+      { text: "]", type: "angleBracket" },
+      { text: "[", type: "angleBracket" },
+      { text: "+", type: "atom" },
+      { text: "align", type: "attributeName" },
+      { text: "=", type: "operator" },
+      { text: '"right"', type: "string" },
+      { text: "]", type: "angleBracket" },
+    ]);
+
+    // Level-1 block header with unquoted flag and level-1 inline attr containing level-0 [0]
+    expect(collectTokens("[<:> th>]\n[<~@(data=arr[0]) x>]")).toEqual([
+      { text: "[<:", type: "angleBracket" },
+      { text: ">", type: "tagName" },
+      { text: "th", type: "attributeName" },
+      { text: ">]", type: "angleBracket" },
+      { text: "[<", type: "angleBracket" },
+      { text: "~", type: "tagName" },
+      { text: "@(", type: "angleBracket" },
+      { text: "data", type: "attributeName" },
+      { text: "=", type: "operator" },
+      { text: "arr[0]", type: "attributeName" },
+      { text: ")", type: "angleBracket" },
+      { text: ">]", type: "angleBracket" },
+    ]);
+
+    // Unclosed header attr list cleanly pops its level before ::: so raw literal block still highlights
+    expect(collectTokens('[:;;; "ts" :::\n  const x = 1;\n[**after]')).toEqual([
+      { text: "[:", type: "angleBracket" },
+      { text: ";;;", type: "tagName" },
+      { text: '"ts"', type: "string" },
+      { text: ":::", type: "keyword" },
+      { text: "const x = 1;", type: "string" },
+      { text: "[", type: "angleBracket" },
+      { text: "**", type: "tagName" },
+      { text: "]", type: "angleBracket" },
+    ]);
+
+    // Guttered literal block highlights gutter prefix + pipe as atom
+    expect(collectTokens("[:;;;] :::|\n  | const x = 1;")).toEqual([
+      { text: "[:", type: "angleBracket" },
+      { text: ";;;", type: "tagName" },
+      { text: "]", type: "angleBracket" },
+      { text: ":::|", type: "keyword" },
+      { text: "  |", type: "atom" },
+      { text: " const x = 1;", type: "string" },
+    ]);
   });
 
   it("loads .yamd docs via yamd/astro with title extraction, heading IDs, and Starlight IDs", async () => {

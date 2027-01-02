@@ -52,6 +52,42 @@ function eatInlineLiteral(stream: StringStream): void {
   }
 }
 
+function eatUnquotedAttr(stream: StringStream, inParen: boolean, minLevel: number): boolean {
+  const start = stream.pos;
+  const closer = `${">".repeat(minLevel)}]`;
+  while (!stream.eol()) {
+    const ch = stream.peek();
+    if (
+      ch == null ||
+      ch === " " ||
+      ch === "\t" ||
+      ch === "=" ||
+      ch === '"' ||
+      ch === "'" ||
+      ch === "`"
+    ) {
+      break;
+    }
+    if (inParen && ch === ")") {
+      break;
+    }
+    if (stream.match(closer, false)) {
+      break;
+    }
+    if (ch === "[") {
+      const openPeek = stream.match(/^\[(<*)/, false);
+      if (Array.isArray(openPeek) && openPeek[1].length >= minLevel) {
+        break;
+      }
+    }
+    if (ch === ":" && stream.match(/^:::(\|)?(<*)(?=[ \t]*$)/, false)) {
+      break;
+    }
+    stream.next();
+  }
+  return stream.pos > start;
+}
+
 const yamdLanguage = StreamLanguage.define<YamdState>({
   startState: () => ({
     levels: [],
@@ -199,11 +235,17 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
       if (stream.peek() === "[") {
         const openPeek = stream.match(/^\[(<*)/, false);
         if (Array.isArray(openPeek) && openPeek[1].length >= minLevel) {
+          if (state.attrMode.type === "header") {
+            state.levels.pop();
+          }
           state.attrMode = { type: "none" };
           // fall through to normal TAG_OPEN handling below
         }
       }
       if (state.attrMode.type !== "none" && stream.match(/^:::(\|)?(<*)(?=[ \t]*$)/, false)) {
+        if (state.attrMode.type === "header") {
+          state.levels.pop();
+        }
         state.attrMode = { type: "none" };
         // fall through to normal LiteralMarker handling below
       }
@@ -218,8 +260,7 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
         if (stream.eat("=")) {
           return "operator";
         }
-        const stopRe = state.attrMode.type === "paren" ? /^[^\s="'`)[\]]+/ : /^[^\s="'`[\]]+/;
-        if (stream.match(stopRe)) {
+        if (eatUnquotedAttr(stream, state.attrMode.type === "paren", minLevel)) {
           return "attributeName";
         }
         stream.next();
@@ -227,7 +268,7 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
       }
     }
 
-    const inNormalMode = inBracket || state.literal == null;
+    const inNormalMode = state.levels.length > 0 || state.literal == null;
 
     if (inNormalMode) {
       const markerMatch = stream.match(/^:::(\|)?(<*)(?=[ \t]*$)/);
