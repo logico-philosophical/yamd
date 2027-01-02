@@ -20,23 +20,30 @@ This page documents the concrete TypeScript/JavaScript AST representation and ru
   [++] [**Type] [+] [**TypeScript Shape] [+] [**Meaning]
   [++] [;text] [+] [;{ type: "text", value: string }] [+] Plain source text (adjacent [;text] nodes merged). Preserves exact newlines and whitespace.
   [++] [;inline_literal] [+] [;{ type: "inline_literal", value: string }] [+] Backtick-delimited literal text (after optional single-space trim).
-  [++] [;tag] [+] [;`{ type: "tag", name: string, named: Record<string, Slot[]>, body: SlotBody }`] [+] Inline bracket construct [;`[name ...]`] (including fallback [;:]-prefixed headers with [;:] stripped).
-  [++] [;block] [+] [;`{ type: "block", name: string, named: Record<string, Slot[]>, body: SlotBody }`] [+] Closed empty [;:]-prefixed block [;`[:name]`] with indented or same-line body.
+  [++] [;tag] [+] [;`{ type: "tag", name: string, attrs: Attr[], named: Record<string, Slot[]>, body: SlotBody }`] [+] Inline bracket construct [;`[name ...]`] with optional [;@(...)] / [;@"…"] attributes.
+  [++] [;block] [+] [;`{ type: "block", name: string, attrs: Attr[], named: Record<string, Slot[]>, body: SlotBody }`] [+] [;:]-prefixed block header [;`[:name ...]`] with optional header attributes and indented or same-line body.
   [++] [;literal_block] [+] [;`{ type: "literal_block", children: AstNode[] }`] [+] Indented or guttered [;:::] / [;:::<] / [;:::|] / [;:::|<] block.
 
-[==Recursive Slot Representation]
+[==Attributes & Recursive Slot Representation]
 
 [:;;;] :::
+  type Attr =
+    | { type: "flag"; name: string }
+    | { type: "value"; value: string }
+    | { type: "kv"; key: string; value: string };
+
   type SlotBody =
     | { type: "leaf"; children: AstNode[] }
     | { type: "list"; dimension: number; items: Slot[] };
 
   type Slot = {
+    attrs: Attr[];
     named: Record<string, Slot[]>;
     body: SlotBody;
   };
 
 [:ul]
+  [+] [;attrs] preserves every parsed flag ([;th]), unnamed value ([;"ts"], [;=ts]), and key-value pair ([;align="center"]) in exact source order on tags, blocks, and slots.
   [+] A 0D element with no named slots (e.g. [;`[**bold]`]) has [;named: {}] and [;`body: { type: "leaf", children: [...] }`].
   [+] A [$d]-dimensional element (e.g. [;`[:ul]`] or [;`[:table]`]) has [;`body: { type: "list", dimension: d, items: Slot[] }`], recursively descending to [;leaf] at depth [;0].
   [+] [;named] maps each hoisted named slot ([;`[@name]`] / [;`[:@name]`]) to an ordered [;`Slot[]`], preserving order and duplicate occurrences losslessly for the evaluator.
@@ -51,4 +58,4 @@ All schemas are exported directly from [;yamd] (see [~../api/]):
   const ast = parse("[=Hello]\n\nWrite [**bold].");
   const validated = AstSchema.parse(ast);
 
-Exported schema list: [;TextNodeSchema], [;InlineLiteralNodeSchema], [;LeafSlotBodySchema], [;ListSlotBodySchema], [;SlotBodySchema], [;SlotSchema], [;TagNodeSchema], [;BlockNodeSchema], [;LiteralBlockNodeSchema], [;AstNodeSchema], [;AstSchema].
+Exported schema list: [;FlagAttrSchema], [;ValueAttrSchema], [;KvAttrSchema], [;AttrSchema], [;TextNodeSchema], [;InlineLiteralNodeSchema], [;LeafSlotBodySchema], [;ListSlotBodySchema], [;SlotBodySchema], [;SlotSchema], [;TagNodeSchema], [;BlockNodeSchema], [;LiteralBlockNodeSchema], [;AstNodeSchema], [;AstSchema].

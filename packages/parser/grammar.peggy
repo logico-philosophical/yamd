@@ -23,24 +23,25 @@
 
   /** @typedef {{ type: "raw", guttered: boolean } | { type: "literal", level: number, guttered: boolean }} LiteralMarkerInfo */
 
+  /** @typedef {{ type: "flag", name: string } | { type: "value", value: string } | { type: "kv", key: string, value: string }} Attr */
   /** @typedef {{ type: "text", value: string }} TextNode */
   /** @typedef {{ type: "inline_literal", value: string }} InlineLiteralNode */
   /** @typedef {{ type: "leaf", children: Node[] } | { type: "list", dimension: number, items: Slot[] }} SlotBody */
-  /** @typedef {{ named: Record<string, Slot[]>, body: SlotBody }} Slot */
-  /** @typedef {{ type: "tag", name: string, named: Record<string, Slot[]>, body: SlotBody }} TagNode */
-  /** @typedef {{ type: "block", name: string, named: Record<string, Slot[]>, body: SlotBody }} BlockNode */
+  /** @typedef {{ attrs: Attr[], named: Record<string, Slot[]>, body: SlotBody }} Slot */
+  /** @typedef {{ type: "tag", name: string, attrs: Attr[], named: Record<string, Slot[]>, body: SlotBody }} TagNode */
+  /** @typedef {{ type: "block", name: string, attrs: Attr[], named: Record<string, Slot[]>, body: SlotBody }} BlockNode */
   /** @typedef {{ type: "literal_block", children: Node[] }} LiteralBlockNode */
   /** @typedef {TextNode | InlineLiteralNode | TagNode | BlockNode | LiteralBlockNode} Node */
 
-  /** @typedef {{ type: "slot_named_prefix", name: string }} SlotNamedPrefixToken */
+  /** @typedef {{ type: "slot_named_prefix", name: string, attrs: Attr[] }} SlotNamedPrefixToken */
   /** @typedef {{ type: "slot_named_block", name: string, slot: Slot }} SlotNamedBlockToken */
-  /** @typedef {{ type: "slot_pos_prefix", dimension: number }} SlotPosPrefixToken */
+  /** @typedef {{ type: "slot_pos_prefix", dimension: number, attrs: Attr[] }} SlotPosPrefixToken */
   /** @typedef {{ type: "slot_pos_block", dimension: number, slot: Slot }} SlotPosBlockToken */
   /** @typedef {Node | SlotNamedPrefixToken | SlotNamedBlockToken | SlotPosPrefixToken | SlotPosBlockToken} ScopeToken */
   /** @typedef {Node | SlotPosPrefixToken | SlotPosBlockToken | { type: "boundary" }} PositionalToken */
   /** @typedef {{ type: "none" } | { type: "body", nodes: ScopeToken[] }} BodyResult */
-  /** @typedef {{ type: "none" } | { type: "open", implicit: boolean, tokens: PositionalToken[] }} ActiveSlice */
-  /** @typedef {{ type: "none" } | { type: "open", name: string, nodes: Node[] }} ActiveNamedPrefix */
+  /** @typedef {{ type: "none" } | { type: "open", implicit: boolean, attrs: Attr[], tokens: PositionalToken[] }} ActiveSlice */
+  /** @typedef {{ type: "none" } | { type: "open", name: string, attrs: Attr[], nodes: Node[] }} ActiveNamedPrefix */
 
   // --- Parser State (four independent stacks + non-stacked scratch values) ---
 
@@ -101,6 +102,14 @@
    * @type {number}
    */
   let prefixEnd = 0;
+
+  /**
+   * True while parsing the interior of inline `@(...)` so `)` terminates the
+   * attribute list; false inside closed bracket headers (`[:...]`, `[+...]`,
+   * `[@...]`). Never recursive because attributes cannot nest.
+   * @type {boolean}
+   */
+  let inParenAttrs = false;
 
   // --- Stack Helpers ---
 
@@ -266,9 +275,9 @@
     /** @type {SlotBody} */
     let body = slot.body;
     for (let dim = currentDim + 1; dim <= targetDimension; dim++) {
-      body = { type: "list", dimension: dim, items: [{ named: {}, body }] };
+      body = { type: "list", dimension: dim, items: [{ attrs: [], named: {}, body }] };
     }
-    return { named: slot.named, body };
+    return { attrs: slot.attrs, named: slot.named, body };
   }
 
   /**
@@ -311,7 +320,7 @@
       return {
         type: "list",
         dimension,
-        items: [{ named: {}, body: partitionPositional(tokens, dimension - 1) }],
+        items: [{ attrs: [], named: {}, body: partitionPositional(tokens, dimension - 1) }],
       };
     }
 
@@ -327,7 +336,11 @@
         current = { type: "none" };
         return;
       }
-      items.push({ named: {}, body: partitionPositional(current.tokens, dimension - 1) });
+      items.push({
+        attrs: current.attrs,
+        named: {},
+        body: partitionPositional(current.tokens, dimension - 1),
+      });
       current = { type: "none" };
     }
 
@@ -337,13 +350,13 @@
         items.push(promoteSlot(token.slot, dimension - 1));
       } else if (token.type === "slot_pos_prefix" && token.dimension === dimension) {
         flushCurrent();
-        current = { type: "open", implicit: false, tokens: [] };
+        current = { type: "open", implicit: false, attrs: token.attrs, tokens: [] };
       } else if (token.type === "boundary") {
         flushCurrent();
       } else if (current.type === "open") {
         current.tokens.push(token);
       } else if (token.type !== "text" || !/^[ \t\r\n]*$/.test(token.value)) {
-        current = { type: "open", implicit: true, tokens: [token] };
+        current = { type: "open", implicit: true, attrs: [], tokens: [token] };
       }
     }
     flushCurrent();
@@ -353,11 +366,12 @@
 
   /**
    * Resolves all named and positional slot tokens inside a lexical scope into
-   * `{ named, body }` in two total, zero-error passes (hoisting + partitioning).
+   * `{ attrs, named, body }` in two total, zero-error passes (hoisting + partitioning).
    * @param {ScopeToken[]} tokens
+   * @param {Attr[]} [attrs]
    * @returns {Slot}
    */
-  function resolveScope(tokens) {
+  function resolveScope(tokens, attrs = []) {
     /** @type {Record<string, Slot[]>} */
     const named = {};
     /** @type {PositionalToken[]} */
@@ -382,6 +396,7 @@
     function flushNamed() {
       if (activeNamed.type === "none") return;
       addNamed(activeNamed.name, {
+        attrs: activeNamed.attrs,
         named: {},
         body: { type: "leaf", children: mergeTokens(activeNamed.nodes) },
       });
@@ -398,7 +413,7 @@
         flushNamed();
         defaultTokens.push({ type: "boundary" });
         if (token.name !== "") {
-          activeNamed = { type: "open", name: token.name, nodes: [] };
+          activeNamed = { type: "open", name: token.name, attrs: token.attrs, nodes: [] };
         }
       } else if (token.type === "slot_pos_prefix" || token.type === "slot_pos_block") {
         flushNamed();
@@ -412,7 +427,7 @@
     }
     flushNamed();
 
-    return { named, body: partitionPositional(defaultTokens, maxDimension) };
+    return { attrs, named, body: partitionPositional(defaultTokens, maxDimension) };
   }
 
   /**
@@ -505,20 +520,24 @@ Item
   / InlineLiteral
   / text:LINE_TEXT { return textNode(text); }
 
-// Scoped positional slot block (`[:+]`, `[:++]`, `[<:+>]`, ...). Active only
-// inside a slot-bearing scope; consumes an indented or same-line body resolved
-// in its own isolated scope so nested slots never leak outward.
+// Scoped positional slot block (`[:+]`, `[:++th]`, `[<:+ align="center">]`, ...).
+// Active only inside a slot-bearing scope; commits immediately on `[:+` and
+// never falls back to Tag. Consumes an indented or same-line body resolved in
+// its own isolated scope so nested slots never leak outward.
 PositionalSlotBlock
   = &{ return inSlotScope; }
   open:TAG_OPEN
   ":"
   pluses:$"+"+
-  " "?
-  &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
-  close:TAG_CLOSE?
-  &{ popMode(); return true; }
-  &{ return close != null; }
   &{
+    pushMode({ type: "normal", level: open.length - 1, inBracket: true });
+    inParenAttrs = false;
+    return true;
+  }
+  attrs:AttrList
+  TAG_CLOSE?
+  &{
+    popMode();
     pushMode({ type: "normal", level: open.length - 1, inBracket: false });
     pushSlotScope(true);
     return true;
@@ -538,23 +557,27 @@ PositionalSlotBlock
   )
   &{ popSlotScope(); popMode(); return true; }
   {
-    return { type: "slot_pos_block", dimension: pluses.length, slot: resolveScope(tokens) };
+    return { type: "slot_pos_block", dimension: pluses.length, slot: resolveScope(tokens, attrs) };
   }
 
-// Scoped named slot block (`[:@caption]`, `[:@before]`, `[<:@before>]`, ...).
-// Active only inside a slot-bearing scope; requires a non-empty slot name and
-// resolves its indented or same-line body in its own isolated scope.
+// Scoped named slot block (`[:@caption]`, `[:@in "yamd"]`, `[<:@before>]`, ...).
+// Active only inside a slot-bearing scope; requires a non-empty slot name,
+// commits immediately, and resolves its indented or same-line body in its own
+// isolated scope.
 NamedSlotBlock
   = &{ return inSlotScope; }
   open:TAG_OPEN
   ":@"
   name:$[a-zA-Z0-9_-]+
-  " "?
-  &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
-  close:TAG_CLOSE?
-  &{ popMode(); return true; }
-  &{ return close != null; }
   &{
+    pushMode({ type: "normal", level: open.length - 1, inBracket: true });
+    inParenAttrs = false;
+    return true;
+  }
+  attrs:AttrList
+  TAG_CLOSE?
+  &{
+    popMode();
     pushMode({ type: "normal", level: open.length - 1, inBracket: false });
     pushSlotScope(true);
     return true;
@@ -574,25 +597,26 @@ NamedSlotBlock
   )
   &{ popSlotScope(); popMode(); return true; }
   {
-    return { type: "slot_named_block", name, slot: resolveScope(tokens) };
+    return { type: "slot_named_block", name, slot: resolveScope(tokens, attrs) };
   }
 
-// `:`-prefixed block header with an empty closed bracket body (e.g. `[:>]`,
-// `[<:> >]`, `[:]`). Consumes either an IndentedBody after EOL (leaving the
-// header EOL unconsumed if no valid body line follows) or an optional single
-// space separator plus the rest of the current line (where a following
-// `:::` / `:::|` nests naturally as a LiteralBlock). Falls back cleanly to Tag
-// if the header doesn't close immediately.
+// `:`-prefixed block header (`[:>]`, `[:> "warn"]`, `[:>quote]`, `[<:> >]`, `[:]`).
+// Commits on `:` (except when starting `:::`, which opens a LiteralBlock inside
+// an unnamed Tag) and never falls back to Tag. Supports multiline attributes
+// while keeping `lineIndent` anchored to the header's opening line.
 Block
   = open:TAG_OPEN
-  ":"
+  ":" !"::"
   name:TAG_NAME
-  " "?
-  &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
-  close:TAG_CLOSE?
-  &{ popMode(); return true; }
-  &{ return close != null; }
   &{
+    pushMode({ type: "normal", level: open.length - 1, inBracket: true });
+    inParenAttrs = false;
+    return true;
+  }
+  attrs:AttrList
+  TAG_CLOSE?
+  &{
+    popMode();
     pushMode({ type: "normal", level: open.length - 1, inBracket: false });
     pushSlotScope(true);
     return true;
@@ -612,54 +636,72 @@ Block
   )
   &{ popSlotScope(); popMode(); return true; }
   {
-    const slot = resolveScope(tokens);
-    return { type: "block", name, named: slot.named, body: slot.body };
+    const slot = resolveScope(tokens, attrs);
+    return { type: "block", name, attrs: slot.attrs, named: slot.named, body: slot.body };
   }
 
-// Flat positional slot prefix (`[+]`, `[++]`, `[<+>]`, ...). Active only inside
-// a slot-bearing scope; drops an optional single space after the closer so
-// `a [+] b` and `[:+] b` behave consistently.
+// Flat positional slot prefix (`[+]`, `[++th]`, `[+ align="center"]`, ...).
+// Active only inside a slot-bearing scope; commits immediately on `[+` and
+// drops an optional single space after the closer.
 PositionalSlotPrefix
   = &{ return inSlotScope; }
   open:TAG_OPEN
   pluses:$"+"+
-  &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
-  close:TAG_CLOSE?
+  &{
+    pushMode({ type: "normal", level: open.length - 1, inBracket: true });
+    inParenAttrs = false;
+    return true;
+  }
+  attrs:AttrList
+  TAG_CLOSE?
   &{ popMode(); return true; }
-  &{ return close != null; }
   " "?
   {
-    return { type: "slot_pos_prefix", dimension: pluses.length };
+    return { type: "slot_pos_prefix", dimension: pluses.length, attrs };
   }
 
-// Flat 0D named slot prefix (`[@caption]`, `[@]`, `[<@caption>]`, ...). Active
-// only inside a slot-bearing scope; empty name `[@]` exits an active named
-// prefix back to the default slot. Drops an optional single space after closer.
+// Flat 0D named slot prefix (`[@caption]`, `[@caption "right"]`, `[@]`, ...).
+// Active only inside a slot-bearing scope; non-empty names commit immediately
+// with optional attributes, while empty `[@]` exits an active named prefix back
+// to the default slot. Unnamed tags with inline attrs (`[@"val" body]`,
+// `[@(a=1) body]`) do not match here and fall through to Tag.
 NamedSlotPrefix
   = &{ return inSlotScope; }
   open:TAG_OPEN
   "@"
-  name:$[a-zA-Z0-9_-]*
-  &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
-  close:TAG_CLOSE?
-  &{ popMode(); return true; }
-  &{ return close != null; }
-  " "?
-  {
-    return { type: "slot_named_prefix", name };
-  }
+  @(
+    name:$[a-zA-Z0-9_-]+
+    &{
+      pushMode({ type: "normal", level: open.length - 1, inBracket: true });
+      inParenAttrs = false;
+      return true;
+    }
+    attrs:AttrList
+    TAG_CLOSE?
+    &{ popMode(); return true; }
+    " "?
+    {
+      return { type: "slot_named_prefix", name, attrs };
+    }
+    / &{ pushMode({ type: "normal", level: open.length - 1, inBracket: true }); return true; }
+    ATTR_WS*
+    close:TAG_CLOSE?
+    &{ popMode(); return true; }
+    &{ return close != null; }
+    " "?
+    {
+      return { type: "slot_named_prefix", name: "", attrs: [] };
+    }
+  )
 
-// Inline bracket construct `[name sep body]` (or `[<...>]`, ...); never fails
-// or backtracks once opened. Resets `bodyIndent` and `lineIndent` to "" so line
-// 1 behaves identically to wrapped BracketItem lines, restoring both on exit.
-// Keeps `(":" !"::")?` so non-empty/unclosed headers like `[:>hello]` still
-// strip `:` and parse as inline tags rather than body text, while `[:::` /
-// `[<:::` leaves all three colons intact for `LiteralBlock`.
+// Inline bracket construct `[name attrs? sep? body]` (or `[<...>]`, ...); never
+// fails or backtracks once opened. Only `@(...)` and `@"..."` immediately after
+// TAG_NAME open inline attributes (`@'` and ``@` `` require parens). Resets
+// `bodyIndent` and `lineIndent` to "" so line 1 behaves identically to wrapped
+// BracketItem lines, restoring both on exit.
 Tag
   = open:TAG_OPEN
-  (":" !"::")?
   name:TAG_NAME
-  " "?
   &{
     pushBodyIndent("");
     pushLineIndent("");
@@ -667,6 +709,8 @@ Tag
     pushMode({ type: "normal", level: open.length - 1, inBracket: true });
     return true;
   }
+  attrs:InlineAttrs?
+  " "?
   items:BracketItem*
   TAG_CLOSE?
   &{
@@ -677,9 +721,83 @@ Tag
     return true;
   }
   {
-    const slot = resolveScope(items);
-    return { type: "tag", name, named: slot.named, body: slot.body };
+    const slot = resolveScope(items, attrs ?? []);
+    return { type: "tag", name, attrs: slot.attrs, named: slot.named, body: slot.body };
   }
+
+// Inline attribute attachment immediately after TAG_NAME: either `@(...)` or
+// double-quoted shorthand `@"..."`.
+InlineAttrs
+  = "@("
+  &{ inParenAttrs = true; return true; }
+  attrs:AttrList
+  &{ inParenAttrs = false; return true; }
+  ")"?
+  { return attrs; }
+  / "@" value:DoubleQuotedAttr
+  { return [{ type: "value", value }]; }
+
+// Zero or more attribute entries separated by optional whitespace (including
+// newlines). Terminates cleanly at `)` (inside `@(...)`), TAG_CLOSE, TAG_OPEN,
+// LiteralMarker (`:::`), or EOF.
+AttrList
+  = entries:(ATTR_WS* @AttrEntry)* ATTR_WS*
+  { return entries; }
+
+// One attribute entry: quoted string (unnamed value), `=value` (unnamed value),
+// `key=value` (named KV; keys cannot be quoted), or bare flag.
+AttrEntry
+  = value:QuotedAttrValue
+  { return { type: "value", value }; }
+  / "=" value:AttrValue
+  { return { type: "value", value }; }
+  / key:BareAttrKey "=" value:AttrValue
+  { return { type: "kv", key, value }; }
+  / name:BareAttrFlag
+  { return { type: "flag", name }; }
+
+// Single-line double-quoted attribute string (stops at matching `"`, EOL, or EOF).
+DoubleQuotedAttr
+  = '"' value:$(!'"' !EOL .)* '"'?
+  { return value; }
+
+// Single-line single-quoted attribute string (stops at matching `'`, EOL, or EOF).
+SingleQuotedAttr
+  = "'" value:$(!"'" !EOL .)* "'"?
+  { return value; }
+
+// Quoted attribute value: single-line `"..."` / `'...'`, or yamd InlineLiteral `` `...` ``.
+QuotedAttrValue
+  = DoubleQuotedAttr
+  / SingleQuotedAttr
+  / lit:InlineLiteral { return lit.value; }
+
+// Value part after `=`: quoted string, or unquoted run (may be empty, may
+// contain `=`, stops before quotes, whitespace, or ATTR_END).
+AttrValue
+  = QuotedAttrValue
+  / $UnquotedAttrValChar*
+
+BareAttrKey
+  = $UnquotedAttrKeyChar+
+
+BareAttrFlag
+  = $UnquotedAttrKeyChar+
+
+UnquotedAttrKeyChar
+  = !ATTR_WS !"=" !'"' !"'" !"`" !ATTR_END .
+
+UnquotedAttrValChar
+  = !ATTR_WS !'"' !"'" !"`" !ATTR_END .
+
+ATTR_END
+  = &{ return inParenAttrs; } ")"
+  / TAG_CLOSE
+  / TAG_OPEN
+  / LiteralMarker
+
+ATTR_WS
+  = [ \t\r\n]
 
 // One item inside Tag's bracket body, stopping before TAG_CLOSE so Tag consumes
 // it. Handles EOL + leading whitespace itself so `lineIndent` stays current for

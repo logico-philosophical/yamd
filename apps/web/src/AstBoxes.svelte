@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { AstNode, Slot, SlotBody } from "@yamd/parser/ast";
+  import type { AstNode, Attr, Slot, SlotBody } from "@yamd/parser/ast";
   import { assertNever } from "@yamd/utils";
 
   let { nodes }: { nodes: readonly AstNode[] } = $props();
@@ -53,6 +53,24 @@
   <div class="exact-text">{#if value.length === 0}<span class="empty-token">∅ empty</span>{:else}{#each tokenizeExact(value) as part, index (index)}{#if part.type === "text"}<span>{part.value}</span>{:else if part.type === "space"}<span class="ws ws-space" title="Space">·</span>{:else if part.type === "tab"}<span class="ws ws-tab" title="Tab (\t)">⇥</span>{:else if part.type === "eol"}<span class="ws ws-eol" title={part.title}>{part.label}</span><br />{:else}{assertNever(part)}{/if}{/each}{/if}</div>
 {/snippet}
 
+{#snippet attrList(attrs: readonly Attr[])}
+  {#if attrs.length > 0}
+    <span class="attrs">
+      {#each attrs as attr, idx (idx)}
+        {#if attr.type === "flag"}
+          <span class="attr attr-flag">{attr.name}</span>
+        {:else if attr.type === "value"}
+          <span class="attr attr-value">={JSON.stringify(attr.value)}</span>
+        {:else if attr.type === "kv"}
+          <span class="attr attr-kv"><span class="attr-key">{attr.key}</span>={JSON.stringify(attr.value)}</span>
+        {:else}
+          {assertNever(attr)}
+        {/if}
+      {/each}
+    </span>
+  {/if}
+{/snippet}
+
 {#snippet slotView(named: Record<string, Slot[]>, body: SlotBody)}
   {#if Object.keys(named).length > 0}
     <div class="named-slots">
@@ -61,6 +79,7 @@
           <div class="node node-named-slot">
             <div class="node-header">
               <span class="badge badge-slot">@{slotName}</span>
+              {@render attrList(entry.attrs)}
               {#if entries.length > 1}
                 <span class="len">#{idx}</span>
               {/if}
@@ -81,6 +100,7 @@
         <div class="node node-slot-item">
           <div class="node-header">
             <span class="badge badge-slot-item">{"+".repeat(body.dimension)} [{idx}]</span>
+            {@render attrList(item.attrs)}
           </div>
           <div class="children">
             {@render slotView(item.named, item.body)}
@@ -124,6 +144,7 @@
               {:else}
                 <span class="name">{node.name}</span>
               {/if}
+              {@render attrList(node.attrs)}
             </div>
             <div class="children">
               {@render slotView(node.named, node.body)}
@@ -138,6 +159,7 @@
               {:else}
                 <span class="name">{node.name}</span>
               {/if}
+              {@render attrList(node.attrs)}
             </div>
             <div class="children">
               {@render slotView(node.named, node.body)}
@@ -250,9 +272,29 @@
 
   .node-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.4rem;
     margin-bottom: 0.3rem;
+  }
+
+  .attrs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .attr {
+    font-size: 0.72rem;
+    padding: 0.04rem 0.32rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+  }
+
+  .attr-key {
+    font-weight: 650;
   }
 
   .badge {

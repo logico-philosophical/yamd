@@ -11,9 +11,16 @@ type PendingLiteral =
   | { type: "raw"; guttered: boolean; headerIndent: string }
   | { type: "literal"; level: number; guttered: boolean; headerIndent: string };
 
+type AttrMode =
+  | { type: "none" }
+  | { type: "header" }
+  | { type: "paren" };
+
 type YamdState = {
   levels: number[];
   expectTagName: boolean;
+  expectInlineAttr: boolean;
+  attrMode: AttrMode;
   pendingLiteral: PendingLiteral | null;
   literal: LiteralScope | null;
   lineIndent: string;
@@ -33,6 +40,8 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
   startState: () => ({
     levels: [],
     expectTagName: false,
+    expectInlineAttr: false,
+    attrMode: { type: "none" },
     pendingLiteral: null,
     literal: null,
     lineIndent: "",
@@ -41,6 +50,8 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
   copyState: (state) => ({
     levels: [...state.levels],
     expectTagName: state.expectTagName,
+    expectInlineAttr: state.expectInlineAttr,
+    attrMode: { ...state.attrMode },
     pendingLiteral: state.pendingLiteral != null ? { ...state.pendingLiteral } : null,
     literal: state.literal != null ? { ...state.literal } : null,
     lineIndent: state.lineIndent,
@@ -104,11 +115,38 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
 
     if (state.expectTagName) {
       state.expectTagName = false;
-      if (stream.match(SLOT_MARKER_RE)) {
-        return "atom";
+      if (state.attrMode.type === "header") {
+        if (stream.match(SLOT_MARKER_RE)) {
+          return "atom";
+        }
+        if (stream.match(SYMBOL_NAME_RE) || stream.match(WORD_NAME_RE)) {
+          return "tagName";
+        }
+      } else {
+        if (stream.match(/^(?:\++|@[a-zA-Z0-9_-]+)/)) {
+          state.attrMode = { type: "header" };
+          return "atom";
+        }
+        if (stream.match(/^@(?=\s*>*\])/)) {
+          state.attrMode = { type: "header" };
+          return "atom";
+        }
+        if (stream.match(SYMBOL_NAME_RE) || stream.match(WORD_NAME_RE)) {
+          state.expectInlineAttr = true;
+          return "tagName";
+        }
+        state.expectInlineAttr = true;
       }
-      if (stream.match(SYMBOL_NAME_RE) || stream.match(WORD_NAME_RE)) {
-        return "tagName";
+    }
+
+    if (state.expectInlineAttr) {
+      state.expectInlineAttr = false;
+      if (stream.match("@(")) {
+        state.attrMode = { type: "paren" };
+        return "angleBracket";
+      }
+      if (stream.match(/^@"[^"\r\n]*"?/)) {
+        return "string";
       }
     }
 
@@ -129,7 +167,61 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
       const closer = `${">".repeat(minLevel)}]`;
       if (stream.match(closer)) {
         state.levels.pop();
+        state.attrMode = { type: "none" };
         return "angleBracket";
+      }
+    }
+
+    if (state.attrMode.type !== "none") {
+      if (state.attrMode.type === "paren" && stream.eat(")")) {
+        state.attrMode = { type: "none" };
+        return "angleBracket";
+      }
+      if (stream.match(/^[ \t]+/)) {
+        return null;
+      }
+      if (stream.peek() === "[") {
+        const openPeek = stream.match(/^\[(<*)/, false);
+        if (Array.isArray(openPeek) && openPeek[1].length >= minLevel) {
+          state.attrMode = { type: "none" };
+          // fall through to normal TAG_OPEN handling below
+        }
+      }
+      if (state.attrMode.type !== "none" && stream.match(/^:::(\|)?(<*)(?=[ \t]*$)/, false)) {
+        state.attrMode = { type: "none" };
+        // fall through to normal LiteralMarker handling below
+      }
+      if (state.attrMode.type !== "none") {
+        if (stream.match(/^"[^"\r\n]*"?/) || stream.match(/^'[^'\r\n]*'?/)) {
+          return "string";
+        }
+        if (stream.peek() === "`") {
+          const start = stream.pos;
+          while (stream.eat("`")) {
+            // consume opening run
+          }
+          const tickCount = stream.pos - start;
+          const closeRe = new RegExp(`\`{${String(tickCount)}}(?!\`)`);
+          while (!stream.eol()) {
+            if (stream.peek() === "`" && stream.match(closeRe)) {
+              break;
+            }
+            stream.next();
+          }
+          return "string";
+        }
+        if (stream.eat("=")) {
+          return "operator";
+        }
+        const stopRe =
+          state.attrMode.type === "paren"
+            ? /^[^\s="'`)[\]]+/
+            : /^[^\s="'`[\]]+/;
+        if (stream.match(stopRe)) {
+          return "attributeName";
+        }
+        stream.next();
+        return null;
       }
     }
 
@@ -150,12 +242,13 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
     }
 
     if (stream.peek() === "[") {
-      const openMatch = stream.match(/^\[(<*)(:)?/);
+      const openMatch = stream.match(/^\[(<*)(:(?!::))?/);
       if (Array.isArray(openMatch)) {
         const openLevel = openMatch[1].length;
         if (openLevel >= minLevel) {
           state.levels.push(openLevel);
           state.expectTagName = true;
+          state.attrMode = openMatch[2] === ":" ? { type: "header" } : { type: "none" };
           return "angleBracket";
         }
         return null;
@@ -187,6 +280,8 @@ const yamdHighlightStyle = HighlightStyle.define([
   { tag: tags.angleBracket, color: "var(--hl-bracket)", fontWeight: "600" },
   { tag: tags.tagName, color: "var(--hl-tag)", fontWeight: "700" },
   { tag: tags.keyword, color: "var(--hl-attr)", fontWeight: "700" },
+  { tag: tags.attributeName, color: "var(--hl-attr)" },
+  { tag: tags.operator, color: "var(--hl-bracket)" },
   { tag: tags.string, color: "var(--hl-string)" },
   { tag: tags.atom, color: "var(--hl-atom)", fontWeight: "700" },
 ]);

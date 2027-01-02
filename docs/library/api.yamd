@@ -31,17 +31,21 @@ No other subpath imports are supported.
 
 [;parse(input: string): Ast] — Parses yamd source text into a validated AST ([;`AstNode[]`]). Total over all strings (never throws on unclosed tags, backticks, or slot markers); validates output against [;AstSchema] before returning.
 
-[**Zod Schemas:] [;TextNodeSchema], [;InlineLiteralNodeSchema], [;LeafSlotBodySchema], [;ListSlotBodySchema], [;SlotBodySchema], [;SlotSchema], [;TagNodeSchema], [;BlockNodeSchema], [;LiteralBlockNodeSchema], [;AstNodeSchema], [;AstSchema].
+[**Zod Schemas:] [;FlagAttrSchema], [;ValueAttrSchema], [;KvAttrSchema], [;AttrSchema], [;TextNodeSchema], [;InlineLiteralNodeSchema], [;LeafSlotBodySchema], [;ListSlotBodySchema], [;SlotBodySchema], [;SlotSchema], [;TagNodeSchema], [;BlockNodeSchema], [;LiteralBlockNodeSchema], [;AstNodeSchema], [;AstSchema].
 
 [:;;;] :::
+  type FlagAttr = { type: "flag"; name: string };
+  type ValueAttr = { type: "value"; value: string };
+  type KvAttr = { type: "kv"; key: string; value: string };
+  type Attr = FlagAttr | ValueAttr | KvAttr;
   type TextNode = { type: "text"; value: string };
   type InlineLiteralNode = { type: "inline_literal"; value: string };
   type LeafSlotBody = { type: "leaf"; children: AstNode[] };
   type ListSlotBody = { type: "list"; dimension: number; items: Slot[] };
   type SlotBody = LeafSlotBody | ListSlotBody;
-  type Slot = { named: Record<string, Slot[]>; body: SlotBody };
-  type TagNode = { type: "tag"; name: string; named: Record<string, Slot[]>; body: SlotBody };
-  type BlockNode = { type: "block"; name: string; named: Record<string, Slot[]>; body: SlotBody };
+  type Slot = { attrs: Attr[]; named: Record<string, Slot[]>; body: SlotBody };
+  type TagNode = { type: "tag"; name: string; attrs: Attr[]; named: Record<string, Slot[]>; body: SlotBody };
+  type BlockNode = { type: "block"; name: string; attrs: Attr[]; named: Record<string, Slot[]>; body: SlotBody };
   type LiteralBlockNode = { type: "literal_block"; children: AstNode[] };
   type AstNode = TextNode | InlineLiteralNode | TagNode | BlockNode | LiteralBlockNode;
   type Ast = AstNode[];

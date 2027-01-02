@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   AstSchema,
   type AstNode,
+  type Attr,
   type BlockNode,
   type InlineLiteralNode,
   type LiteralBlockNode,
@@ -33,35 +34,53 @@ const parser = peggy.generate(grammarSource, {
 
 const text = (value: string): TextNode => ({ type: "text", value });
 const lit = (value: string): InlineLiteralNode => ({ type: "inline_literal", value });
-const leaf = (children: AstNode[], named: Record<string, Slot[]> = {}): Slot => ({
+const flag = (name: string): Attr => ({ type: "flag", name });
+const val = (value: string): Attr => ({ type: "value", value });
+const kv = (key: string, value: string): Attr => ({ type: "kv", key, value });
+const leaf = (
+  children: AstNode[],
+  named: Record<string, Slot[]> = {},
+  attrs: Attr[] = []
+): Slot => ({
+  attrs,
   named,
   body: { type: "leaf", children },
 });
-const list = (dimension: number, items: Slot[], named: Record<string, Slot[]> = {}): Slot => ({
+const list = (
+  dimension: number,
+  items: Slot[],
+  named: Record<string, Slot[]> = {},
+  attrs: Attr[] = []
+): Slot => ({
+  attrs,
   named,
   body: { type: "list", dimension, items },
 });
-const tag = (name: string, children: AstNode[]): TagNode => ({
+const tag = (name: string, children: AstNode[], attrs: Attr[] = []): TagNode => ({
   type: "tag",
   name,
+  attrs,
   named: {},
   body: { type: "leaf", children },
 });
 const tagSlot = (name: string, s: Slot): TagNode => ({
   type: "tag",
   name,
+  attrs: s.attrs,
   named: s.named,
   body: s.body,
 });
-const block = (name: string, children: AstNode[]): BlockNode => ({
+const block = (name: string, children: AstNode[], attrs: Attr[] = []): BlockNode => ({
   type: "block",
   name,
+  attrs,
   named: {},
   body: { type: "leaf", children },
 });
 const blockSlot = (name: string, s: Slot): BlockNode => ({
   type: "block",
   name,
+  attrs: s.attrs,
   named: s.named,
   body: s.body,
 });
@@ -270,20 +289,20 @@ cases("Block header forms & nesting", [
   ["empty-name block [:]", "[:]", [block("", [])]],
   ["empty-name block with same-line text", "[:] hi", [block("", [text("hi")])]],
   ["empty-name block with space separator", "[: ] hi", [block("", [text("hi")])]],
-  ["dot in empty-name @ header is body content (falls back to Tag)", "[:.] hi", [tag("", [text(".")]), text(" hi")]],
+  ["empty-name block with dot flag", "[:.] hi", [block("", [text("hi")], [flag(".")])]],
   ["block with trailing space separator", "[:> ] hi", [block(">", [text("hi")])]],
-  ["dot in :-prefixed header is body content (falls back to Tag)", "[:>.] hi", [tag(">", [text(".")]), text(" hi")]],
+  ["block with dot flag", "[:>.] hi", [block(">", [text("hi")], [flag(".")])]],
   ["multi-char symbol block name", "[:**]\n  hi", [block("**", [text("hi")])]],
   ["alphanumeric block name", "[:foo]", [block("foo", [])]],
-  ["non-empty :-prefixed header with dot then space falls back to Tag", "[:note. ]", [tag("note", [text(". ")])]],
-  ["two spaces in :-prefixed header falls back to Tag", "[:>  ]", [tag(">", [text(" ")])]],
-  ["two dots in :-prefixed header falls back to Tag", "[:>..]", [tag(">", [text("..")])]],
+  ["block with dot flag and trailing space", "[:note. ]", [block("note", [], [flag(".")])]],
+  ["two spaces inside block header stay empty attrs", "[:>  ]", [block(">", [])]],
+  ["two dots inside block header parse as flag", "[:>..]", [block(">", [], [flag("..")])]],
   ["level-1 block with indented body", "[<:> >]\n  hello", [block(">", [text("hello")])]],
   ["level-1 block ignores single ] in same-line body", "[<:> >] a ] b", [block(">", [text("a ] b")])]],
-  ["unclosed level-1 @ header falls back to Tag", "[<:>]", [tag(">", [text("]")])]],
-  ["level-1 @ header with dot falls back to Tag", "[<:>.>]", [tag(">", [text(".")])]],
+  ["unclosed level-1 block header captures lone ] as flag", "[<:>]", [block(">", [], [flag("]")])]],
+  ["level-1 block header with dot flag", "[<:>.>]", [block(">", [], [flag(".")])]],
   ["level-2 block with level-2 mode disables level 0 and 1 tags", "[<<:> >>] [a] [<b] [<<c>>]", [block(">", [text("[a] [<b] "), tag("c", [])])]],
-  ["level-2 @ header with extra space falls back to Tag", "[<<:>  >>]", [tag(">", [text(" ")])]],
+  ["level-2 block header with extra spaces stays empty attrs", "[<<:>  >>]", [block(">", [])]],
   ["3-level nested blocks dedenting directly back to level 1", "[:>]\n  l1\n  [:>]\n    l2\n    [:>]\n      l3\n  back", [block(">", [text("l1\n"), block(">", [text("l2\n"), block(">", [text("l3")])]), text("\nback")])]],
   ["Block inside Tag keeps closing ] inside Block's body", "[**[:>]]", [tag("**", [block(">", [text("]")])])]],
 ]);
@@ -364,7 +383,8 @@ cases("tags & names", [
     tag("*", [text("...")]),
   ]],
   ["non-whitelisted leading symbol yields empty tag name", "[@hi] [,hi] [(hi)] [|hi]", [tag("", [text("@hi")]), text(" "), tag("", [text(",hi")]), text(" "), tag("", [text("(hi)")]), text(" "), tag("", [text("|hi")])]],
-  ["non-empty :-prefixed headers strip : and parse as Tag", "[:>hello] [:.foo] [: foo] [:foo bar]", [tag(">", [text("hello")]), text(" "), tag("", [text(".foo")]), text(" "), tag("", [text("foo")]), text(" "), tag("foo", [text("bar")])]],
+  [":-prefixed headers commit as Block with attributes and never fall back to Tag", "[:>hello] [:.foo]", [block(">", [block("", [], [flag(".foo")])], [flag("hello")])]],
+  ["space after colon yields unnamed block with flag", "[: foo]\n[:foo bar]", [block("", [], [flag("foo")]), text("\n"), block("foo", [], [flag("bar")])]],
   ["level-1 :-prefixed empty block [<:> >]", "[<:> >]", [block(">", [])]],
   ["nested tags", "[**a [*b] c]", [tag("**", [text("a "), tag("*", [text("b")]), text(" c")])]],
   ["level-0 tag containing level-1 tag", "[a [<b >] c]", [tag("a", [tag("b", []), text(" c")])]],
@@ -378,7 +398,7 @@ cases("tags & names", [
   ["unclosed tag with newline parses cleanly", "[**hello\nworld", [tag("**", [text("hello\nworld")])]],
   ["long > run inside [<...>] stays plain text until >]", "[<x " + ">".repeat(200) + ">]", [tag("x", [text(">".repeat(200))])]],
   ["unclosed [< with long > run in body", "[<x " + ">".repeat(200), [tag("x", [text(">".repeat(200))])]],
-  ["unclosed :-prefixed tag falls back to Tag", "[:>hello\n  body", [tag(">", [text("hello\n  body")])]],
+  ["unclosed multiline :-prefixed block header captures flags cleanly to EOF", "[:>hello\n  body", [block(">", [], [flag("hello"), flag("body")])]],
 ]);
 
 cases("inline literals", [
@@ -662,13 +682,199 @@ cases("named & positional slots (prefixes, blocks, hoisting, implicit items)", [
     [litBlock([blockSlot("table", list(1, [leaf([text("a ")]), leaf([text("b")])]))])],
   ],
   [
-    "slot markers at Document root and unclosed slot headers degrade cleanly",
+    "slot markers at Document root degrade to Tag while unclosed slot headers stay slots",
     "[+] [table [@cap",
-    [tag("", [text("+")]), text(" "), tag("table", [tag("", [text("@cap")])])],
+    [tag("", [text("+")]), text(" "), tagSlot("table", leaf([], { cap: [leaf([])] }))],
   ],
   [
     "prototype slot names like [@toString] do not collide",
     "[box [@toString] safe]",
     [tagSlot("box", leaf([], { toString: [leaf([text("safe")])] }))],
+  ],
+]);
+
+cases("attributes on inline tags, blocks, and slots", [
+  [
+    "inline double-quoted shorthand @\"...\"",
+    '[~@"https://example.com" link]',
+    [tag("~", [text("link")], [val("https://example.com")])],
+  ],
+  [
+    "inline @\"...\" without space separator",
+    '[~@"https://example.com"link]',
+    [tag("~", [text("link")], [val("https://example.com")])],
+  ],
+  [
+    "inline @\"...\" preserves second space after separator",
+    '[~@"https://example.com"  link]',
+    [tag("~", [text(" link")], [val("https://example.com")])],
+  ],
+  [
+    "inline @(...) with KV, flag, single-quoted, and backtick values",
+    `[~@(href="https://example.com" newtab 'a "b"' \`c "d" 'e'\`) link]`,
+    [
+      tag(
+        "~",
+        [text("link")],
+        [kv("href", "https://example.com"), flag("newtab"), val('a "b"'), val(`c "d" 'e'`)]
+      ),
+    ],
+  ],
+  [
+    "inline @' and @` do NOT open attributes without parens",
+    "[;@'foo'] [;@`bar`] [;@decorator]",
+    [
+      tag(";", [text("@'foo'")]),
+      text(" "),
+      tag(";", [text("@"), lit("bar")]),
+      text(" "),
+      tag(";", [text("@decorator")]),
+    ],
+  ],
+  [
+    "space between tag name and @(...) or @\"...\" disables inline attributes",
+    '[; @(x)] [; @"y"]',
+    [tag(";", [text("@(x)")]), text(" "), tag(";", [text('@"y"')])],
+  ],
+  [
+    "unnamed inline tags with @(...) and @\"...\" work at root and inside slot scope",
+    '[@"a" hi] [@(k=v) ho] [:>] [@"a" hi] [@(k=v) ho]',
+    [
+      tag("", [text("hi")], [val("a")]),
+      text(" "),
+      tag("", [text("ho")], [kv("k", "v")]),
+      text(" "),
+      block(">", [tag("", [text("hi")], [val("a")]), text(" "), tag("", [text("ho")], [kv("k", "v")])]),
+    ],
+  ],
+  [
+    "block header attributes: flagged, quoted, =val, KV, and no-space variants",
+    '[:>quote]\n[:> "warn"]\n[:;;; "ts" lang=ts]\n[:;;;=ts]\n[: foo=bar]',
+    [
+      block(">", [], [flag("quote")]),
+      text("\n"),
+      block(">", [], [val("warn")]),
+      text("\n"),
+      block(";;;", [], [val("ts"), kv("lang", "ts")]),
+      text("\n"),
+      block(";;;", [], [val("ts")]),
+      text("\n"),
+      block("", [], [kv("foo", "bar")]),
+    ],
+  ],
+  [
+    "positional and named slot attributes (prefix and block forms)",
+    '[:table]\n  [@caption "right"] Title\n  [++th] Metric [+ align="center" colspan=2] Q1\n  [:+ align=right] $120k\n  [:@note "small"] Footnote',
+    [
+      blockSlot(
+        "table",
+        list(
+          2,
+          [
+            list(
+              1,
+              [
+                leaf([text("Metric ")]),
+                leaf([text("Q1\n")], {}, [kv("align", "center"), kv("colspan", "2")]),
+                leaf([text("$120k")], {}, [kv("align", "right")]),
+              ],
+              {},
+              [flag("th")]
+            ),
+          ],
+          {
+            caption: [leaf([text("Title\n")], {}, [val("right")])],
+            note: [leaf([text("Footnote")], {}, [val("small")])],
+          }
+        )
+      ),
+    ],
+  ],
+  [
+    "multiline block header and multiline slot prefix preserve opening lineIndent",
+    '  [:section\n    id="intro"\n    open\n  ]\n    hello\n  [:table]\n    [+\n      th\n      align="center"\n    ] cell',
+    [
+      text("  "),
+      block("section", [text("hello")], [kv("id", "intro"), flag("open")]),
+      text("\n  "),
+      blockSlot("table", list(1, [leaf([text("cell")], {}, [flag("th"), kv("align", "center")])])),
+    ],
+  ],
+  [
+    "compact multiline block header closing on indented line still nests body",
+    '  [:section\n    id="intro"]\n    hello',
+    [text("  "), block("section", [text("hello")], [kv("id", "intro")])],
+  ],
+  [
+    "keys cannot be quoted: \"\"=\"v\" and \"a\"=\"b\" yield two empty-key values",
+    '[:x ""="v" "a"="b"]',
+    [block("x", [], [val(""), val("v"), val("a"), val("b")])],
+  ],
+  [
+    "quote in the middle of an unquoted value or flag starts a new value",
+    `[:x a=foo"bar" b=foo'bar'baz c"d" a="x"b=y]`,
+    [
+      block("x", [], [
+        kv("a", "foo"),
+        val("bar"),
+        kv("b", "foo"),
+        val("bar"),
+        flag("baz"),
+        flag("c"),
+        val("d"),
+        kv("a", "x"),
+        kv("b", "y"),
+      ]),
+    ],
+  ],
+  [
+    "equals edge cases: query strings, empty values, bare =, and ==",
+    "[:x href=https://example.com?a=1&b=2 a= b=c = == a==b]",
+    [
+      block("x", [], [
+        kv("href", "https://example.com?a=1&b=2"),
+        kv("a", ""),
+        kv("b", "c"),
+        val(""),
+        val("="),
+        kv("a", "=b"),
+      ]),
+    ],
+  ],
+  [
+    "single-line double and single quotes stop at EOL without eating next line",
+    '[:x "unclosed\n  next]\n[~@"unclosed\nnext]',
+    [
+      block("x", [], [val("unclosed"), flag("next")]),
+      text("\n"),
+      tag("~", [text("\nnext")], [val("unclosed")]),
+    ],
+  ],
+  [
+    "unquoted TAG_OPEN and ::: close unclosed attribute lists cleanly",
+    "[~@(href=example.com [**bold]]\n[;;;@(lang=ts :::\n  code\n]\n[:> warn [**bold]",
+    [
+      tag("~", [tag("**", [text("bold")])], [kv("href", "example.com")]),
+      text("\n"),
+      tag(";;;", [litBlock([text("code")]), text("\n")], [kv("lang", "ts")]),
+      text("\n"),
+      block(">", [tag("**", [text("bold")])], [flag("warn")]),
+    ],
+  ],
+  [
+    "level-1 inline and block attributes allow literal level-0 brackets unquoted",
+    "[<~@(data=arr[0]) x>]\n[<:> th>]\n[<:> \"a]b\">]",
+    [
+      tag("~", [text("x")], [kv("data", "arr[0]")]),
+      text("\n"),
+      block(">", [], [flag("th")]),
+      text("\n"),
+      block(">", [], [val("a]b")]),
+    ],
+  ],
+  [
+    "multiline backtick value inside attributes preserves newlines and quotes",
+    '[:x alt=`line1\n"line2" \'line3\'`]',
+    [block("x", [], [kv("alt", 'line1\n"line2" \'line3\'')])],
   ],
 ]);

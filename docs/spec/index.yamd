@@ -139,13 +139,13 @@ Immediately after [;TAG_NAME] (and likewise after slot-block names), an optional
     [ hello]
   In [;`[.hello]`], [;`[,hi]`], [;`[]`], and [;`[ hello]`], [;TAG_NAME] matches [;""] (producing an element named [;""], which triggers [;unknown_element] unless [;""] is registered).
 
-[==4. Tags & Blocks]
+[==4. Tags, Blocks & Attributes]
 
-yamd has two syntactic forms for invoking an element: [**inline tags] ([;`[name ...]`]) and [**blocks] ([;`[:name]`]). Both produce an element invocation with the same [;name], [;named] slots, and [;body] — they differ [**only] in how their source extent is delimited.
+yamd has two syntactic forms for invoking an element: [**inline tags] ([;`[name ...]`]) and [**blocks] ([;`[:name ...]`]). Both produce an element invocation with the same [;name], [;attrs], [;named] slots, and [;body] — they differ [**only] in how their source extent is delimited.
 
 [===4.1 Inline Tags]
 
-An inline tag opens with [;TAG_OPEN], an optional [;:] (stripped when not starting [;:::]), [;TAG_NAME], and an optional single [;" "] separator.
+An inline tag opens with [;TAG_OPEN], [;TAG_NAME], optional inline attributes ([;`@(...)`] or [;`@"..."`], immediately after [;TAG_NAME] with no preceding space), and an optional single [;" "] separator.
 
 [:ul]
   [+] On entry, it pushes [;bodyIndent = ""], [;lineIndent = ""], enables slot scope, and enters [;normal(level, true)].
@@ -155,42 +155,64 @@ An inline tag opens with [;TAG_OPEN], an optional [;:] (stripped when not starti
 
 [===4.2 Block Headers]
 
-A block is attempted [**before] an inline tag whenever an active [;TAG_OPEN] is immediately followed by [;:], [;TAG_NAME], an optional single [;" "] separator, and an immediately matching [;TAG_CLOSE] at the opener's level (e.g. [;`[:>]`], [;`[: ]`], [;`[<:> >]`], [;`[:ul]`]).
+A block commits immediately whenever an active [;TAG_OPEN] is followed by [;:] [**not] starting [;:::] (so [;`[:::`] / [;`[<:::`] still opens a [;LiteralBlock] inside an unnamed inline [;Tag]), then [;TAG_NAME], zero or more header attributes (which may span multiple lines), and an optional matching [;TAG_CLOSE] at the opener's level (e.g. [;`[:>]`], [;`[:> "warn"]`], [;`[:>quote]`], [;`[: ]`], [;`[<:> >]`], [;`[:ul]`]).
 
-If the header does not close immediately (for example [;`[:>hello]`], [;`[:>  ]`], or [;`[<:>]`]), block matching fails cleanly and falls back to an inline tag (which strips [;:] unless it starts [;:::]).
+A [;:]-prefixed header [**never] falls back to an inline [;Tag]: [;`[:>quote]`] is a block named [;>] with boolean flag [;quote], not an inline tag.
 
-Note that at level [$k \ge 1], a block named [;>] must include the space separator ([;`[<:> >]`], [;`[<<:> >>]`]) because [;TAG_NAME] matches [;>+] greedily and would otherwise consume the closer's [;>] characters.
+Note that at level [$k \ge 1], a bare block named [;>] must include whitespace before the closer ([;`[<:> >]`], [;`[<<:> >>]`]) because [;TAG_NAME] matches [;>+] greedily and would otherwise consume the closer's [;>] characters.
 
-[===4.3 Indented Form vs. Same-Line Form]
+[===4.3 Attributes]
+
+Attributes attach metadata to inline tags, blocks, positional slots, and named slots without nesting square brackets:
+
+[:ul]
+  [+] [**Inline tags:] Only [;`@(...)`] and double-quoted shorthand [;`@"..."`] immediately after [;TAG_NAME] open attributes ([;`@'...'`] and [;`` @`...` ``] require parentheses: [;`@('...')`], [;`` @(`...`) ``]). A space after [;TAG_NAME] (e.g. [;`[; @(x)]`]) disables attributes so literal [;@(...)] or [;@"…"] stays in the body.
+  [+] [**Closed headers ([;`[:...]`], [;`[+...]`], [;`[:+...]`], [;`[@name ...]`], [;`[:@name ...]`]):] Everything after the header's name (or [;+] run) up to [;TAG_CLOSE] is an attribute list (no [;@] required). Headers may wrap across multiple lines while keeping [;lineIndent] anchored to the opening line.
+
+Inside an attribute list, entries are separated by optional whitespace ([;`[ \t\r\n]*`]) and parsed into three ordered forms:
+
+[:ol]
+  [+] [**Unnamed value:] A quoted string ([;"..."], [;'...'], or backtick [;InlineLiteral]) or [;=value] (empty key). Keys cannot be quoted, so [;`""="v"`] produces two unnamed values ([;""] and [;"v"]).
+  [+] [**Key-value pair ([;key=value]):] An unquoted key immediately followed by [;=] and a quoted or unquoted value (which may be empty and may contain additional [;=], e.g. [;href=https://example.com?a=1&b=2]).
+  [+] [**Boolean flag:] An unquoted token without [;=] (e.g. [;th], [;open]).
+
+Quoting and termination rules:
+
+[:ul]
+  [+] Double quotes ([;"..."]) and single quotes ([;'...']) are [**single-line] (stopping at matching quote, [;EOL], or [;EOF], with zero backslash escaping). Backticks reuse [;InlineLiteral] (§7) and support both multiline strings and strings containing both [;"] and [;'].
+  [+] Quotes ([;"], [;'], [;`` ` ``]) are excluded from unquoted keys, flags, and values, so a quote mid-token ends the current entry and starts a new unnamed value (e.g. [;`a=foo"bar"`] → [;kv("a", "foo")] + [;value("bar")]).
+  [+] Any unquoted active [;TAG_OPEN] ([;`[`]) or [;LiteralMarker] ([;:::]) immediately terminates an unclosed attribute list (leaving [;`[`] or [;:::] unconsumed for the element body), as does [;TAG_CLOSE] or [;EOF] (and [;)] inside [;`@(...)`]).
+
+[===4.4 Indented Form vs. Same-Line Form]
 
 Once a block header closes, the block enters [;normal(level, false)] with slot scope enabled, and chooses one of two body forms:
 
 [:ol]
-  [+] [**Indented form:] If only horizontal whitespace precedes [;EOL] or [;EOF], the header whitespace is consumed. If [;EOL] follows, the parser attempts an [;IndentedBody] (§5.1) using the header line's [;lineIndent]. If no qualifying indented line exists, the block has an empty body and the header [;EOL] is [**not] consumed (remaining in the enclosing scope).
+  [+] [**Indented form:] If only horizontal whitespace precedes [;EOL] or [;EOF], the header whitespace is consumed. If [;EOL] follows, the parser attempts an [;IndentedBody] (§5.1) using the opening header line's [;lineIndent]. If no qualifying indented line exists, the block has an empty body and the header [;EOL] is [**not] consumed (remaining in the enclosing scope).
   [+] [**Same-line form:] Otherwise, an optional single [;" "] separator is consumed, followed by [;LineContent] (the remainder of the current logical line up to, without consuming, [;EOL], [;EOF], or right after a line-ending node).
 
-[===4.4 Line-Ending Nodes]
+[===4.5 Line-Ending Nodes]
 
 Four constructs terminate an enclosing [;LineContent] loop immediately after they finish: [;Block], [;LiteralBlock], [;NamedSlotBlock], and [;PositionalSlotBlock]. Their own trailing [;EOL] (if any) belongs to the enclosing scope.
 
 Inside an inline [;Tag]'s [;BracketItem*] body, however, these constructs do [**not] terminate the tag — once a [;Block] or [;LiteralBlock] finishes, the enclosing [;Tag] continues parsing subsequent items until [;TAG_CLOSE] or [;EOF] (see Examples [ref block-in-tag] and [ref tag-closing-dedent]).
 
-[===4.5 Item Precedence and Fallback]
+[===4.6 Item Precedence]
 
 At each item position inside [;LineContent] or [;BracketItem], the parser tries constructs in the following exact priority order:
 
 [:ol]
-  [+] [;PositionalSlotBlock] ([;`[:+]`], …; only in slot scope)
-  [+] [;NamedSlotBlock] ([;`[:@name]`]; only in slot scope)
-  [+] [;Block] ([;`[:name]`])
-  [+] [;PositionalSlotPrefix] ([;`[+]`], …; only in slot scope)
-  [+] [;NamedSlotPrefix] ([;`[@name]`], [;`[@]`]; only in slot scope)
+  [+] [;PositionalSlotBlock] ([;`[:+...]`], …; only in slot scope)
+  [+] [;NamedSlotBlock] ([;`[:@name ...]`]; only in slot scope, non-empty name)
+  [+] [;Block] ([;`[:name ...]`]; [;:] not starting [;:::])
+  [+] [;PositionalSlotPrefix] ([;`[+...]`], …; only in slot scope)
+  [+] [;NamedSlotPrefix] ([;`[@name ...]`] or exit marker [;`[@]`]; only in slot scope)
   [+] [;Tag] ([;`[name ...]`])
   [+] [;LiteralBlock] ([;:::], [;:::|], …; only in [;normal] mode)
   [+] [;InlineLiteral] (backticks; only in [;normal] mode)
   [+] Maximal plain text run up to the next active boundary ([;EOL], [;TAG_CLOSE], [;TAG_OPEN], or in [;normal] mode backticks or [;LiteralMarker]).
 
-Because [;Tag] is tried after all slot constructs and [;Block], any malformed or unclosed slot marker (such as [;`[+ hello]`], [;`[+ ]`], [;`[@cap hello]`], [;`[@cap ]`], [;`[:+ hello]`], or [;`[:@]`]) falls back cleanly to an inline [;Tag] with [;name = ""] (stripping a leading [;:] if present).
+Because each bracket construct commits on its distinct opening prefix, [;`[:...]`], [;`[+...]`], and [;`[@name ...]`] never backtrack into [;Tag]. Unnamed tags with inline attributes ([;`[@"v" hi]`], [;`[@(k=v) hi]`]) do not match [;NamedSlotPrefix] and parse cleanly as [;Tag] with [;name = ""].
 
 [:example]
   [@title] Inline tag and block forms evaluate identically
@@ -227,21 +249,21 @@ Because [;Tag] is tried after all slot constructs and [;Block], any malformed or
     <blockquote></blockquote><p>outside</p>
 
 [:example]
-  [@title] Non-empty [;:] header falls back to an inline tag
+  [@title] Non-empty [;:] header parses as a block with attributes (never falls back to [;Tag])
   [:@in] :::
-    [:**hello] [:>quote]
-  [:@out] :::
-    <p><b>hello</b></p><blockquote><p>quote</p></blockquote>
+    [:>quote]
+    hello
+  [;`[:>quote]`] commits as a [;Block] named [;>] carrying boolean flag [;quote] with an empty body, followed by [;hello] on the next line.
 
 [:example]
-  [@title] Leading [;:::] inside an unnamed tag is not stripped as a block prefix
+  [@title] Leading [;:::] inside an unnamed tag is not consumed as a block prefix
   [:@in] :::
     [:::
       ] still raw!
     ]
   [:@out] :::
     <p><span class="yamd-error">Unknown element &quot;&quot;</span></p>
-  Because [;Tag] only strips a leading [;:] when it is [**not] followed by [;::], all three colons stay intact and open a raw [;LiteralBlock] inside an unnamed tag ([;name = ""])—so the inner [;`]`] does not close the tag early (likewise for [;`[<:::`]…[;`>]`]). By contrast, [;`[::hello]`] strips its first [;:] and leaves [;:hello] as text inside [;name = ""].
+  Because [;Block] rejects [;:] followed by [;::], all three colons stay intact and open a raw [;LiteralBlock] inside an unnamed inline [;Tag] ([;name = ""])—so the inner [;`]`] does not close the tag early (likewise for [;`[<:::`]…[;`>]`]). By contrast, [;`[::hello]`] commits as an unnamed [;Block] with flag [;:hello].
 
 [:example]
   [@title] Level-1 block header ignores single [;`]`] on its body line

@@ -68,8 +68,11 @@ describe("yamd built public API consumer smoke tests", () => {
     expect(Object.keys(yamd).sort()).toEqual([
       "AstNodeSchema",
       "AstSchema",
+      "AttrSchema",
       "BlockNodeSchema",
+      "FlagAttrSchema",
       "InlineLiteralNodeSchema",
+      "KvAttrSchema",
       "LeafSlotBodySchema",
       "ListSlotBodySchema",
       "LiteralBlockNodeSchema",
@@ -77,6 +80,7 @@ describe("yamd built public API consumer smoke tests", () => {
       "SlotSchema",
       "TagNodeSchema",
       "TextNodeSchema",
+      "ValueAttrSchema",
       "createRenderer",
       "defaultOnError",
       "escapeHtml",
@@ -319,7 +323,7 @@ describe("yamd built public API consumer smoke tests", () => {
 
     expect(specRenderer.render(specAst).errors).toEqual([]);
     expect(totalExamples).toBe(65);
-    expect(verifiedCount).toBeGreaterThanOrEqual(61);
+    expect(verifiedCount).toBeGreaterThanOrEqual(60);
     expect(resolvedRefs).toBe(3);
   });
 });

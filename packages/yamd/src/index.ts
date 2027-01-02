@@ -1,8 +1,11 @@
 export {
   AstNodeSchema,
   AstSchema,
+  AttrSchema,
   BlockNodeSchema,
+  FlagAttrSchema,
   InlineLiteralNodeSchema,
+  KvAttrSchema,
   LeafSlotBodySchema,
   ListSlotBodySchema,
   LiteralBlockNodeSchema,
@@ -10,11 +13,15 @@ export {
   SlotSchema,
   TagNodeSchema,
   TextNodeSchema,
+  ValueAttrSchema,
   parse,
   type Ast,
   type AstNode,
+  type Attr,
   type BlockNode,
+  type FlagAttr,
   type InlineLiteralNode,
+  type KvAttr,
   type LeafSlotBody,
   type ListSlotBody,
   type LiteralBlockNode,
@@ -22,6 +29,7 @@ export {
   type SlotBody,
   type TagNode,
   type TextNode,
+  type ValueAttr,
 } from "@yamd/parser";
 
 export {
