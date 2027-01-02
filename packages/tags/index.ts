@@ -3,7 +3,9 @@ import {
   renderElement,
   renderError,
   renderOk,
+  type Accepts,
   type ElementRenderNode,
+  type Emits,
   type Renderer,
 } from "@yamd/renderer";
 import { matchObject } from "@yamd/utils";
@@ -89,107 +91,63 @@ export function registerHighlightTags(renderer: Renderer, adapter: HighlightAdap
   });
 }
 
+function defineWrapper(
+  renderer: Renderer,
+  names: string | readonly string[],
+  accepts: Accepts,
+  emits: Emits,
+  htmlTag: string
+): Renderer {
+  return renderer.define(names, {
+    type: "leaf",
+    accepts,
+    emits,
+    render: (_s, _slots, nodes) => renderElement(htmlTag, nodes),
+  });
+}
+
+function defineList(renderer: Renderer, tag: "ul" | "ol"): Renderer {
+  return renderer.define(tag, {
+    type: "list",
+    accepts: "blocks",
+    emits: "block",
+    render: ({ itemNodes }) =>
+      renderElement(
+        tag,
+        itemNodes.map((children): ElementRenderNode => ({ type: "element", tag: "li", children }))
+      ),
+  });
+}
+
 export function registerDefaultTags(
   renderer: Renderer,
   options: DefaultTagOptions = {}
 ): Renderer {
+  defineWrapper(renderer, "p", "inline", "block", "p");
+  defineWrapper(renderer, [">", "quote"], "blocks", "block", "blockquote");
+  defineWrapper(renderer, ["*", "i"], "inline", "inline", "i");
+  defineWrapper(renderer, ["**", "b"], "inline", "inline", "b");
+  defineWrapper(renderer, "u", "inline", "inline", "u");
+  defineWrapper(renderer, "s", "inline", "inline", "s");
+  defineWrapper(renderer, "sup", "inline", "inline", "sup");
+  defineWrapper(renderer, "sub", "inline", "inline", "sub");
+  defineWrapper(renderer, ["=", "h1"], "inline", "block", "h1");
+  defineWrapper(renderer, ["==", "h2"], "inline", "block", "h2");
+  defineWrapper(renderer, ["===", "h3"], "inline", "block", "h3");
+  defineWrapper(renderer, ["====", "h4"], "inline", "block", "h4");
+  defineWrapper(renderer, ["=====", "h5"], "inline", "block", "h5");
+  defineWrapper(renderer, ["======", "h6"], "inline", "block", "h6");
+  defineWrapper(renderer, [";", "code"], "inline", "inline", "code");
+  defineList(renderer, "ul");
+  defineList(renderer, "ol");
+
   renderer
-    .define("p", {
-      type: "leaf",
-      accepts: "inline",
-      emits: "block",
-      render: (_s, _slots, nodes) => renderElement("p", nodes),
-    })
-    .define([">", "quote"], {
-      type: "leaf",
-      accepts: "blocks",
-      emits: "block",
-      render: (_s, _slots, nodes) => renderElement("blockquote", nodes),
-    })
-    .define(["*", "i"], {
-      type: "leaf",
-      accepts: "inline",
-      emits: "inline",
-      render: (_s, _slots, nodes) => renderElement("i", nodes),
-    })
-    .define(["**", "b"], {
-      type: "leaf",
-      accepts: "inline",
-      emits: "inline",
-      render: (_s, _slots, nodes) => renderElement("b", nodes),
-    })
     .define(["***", "bi"], {
       type: "leaf",
       accepts: "inline",
       emits: "inline",
       render: (_s, _slots, nodes) =>
         renderElement("b", [{ type: "element", tag: "i", children: nodes }]),
-    })
-    .define("u", {
-      type: "leaf",
-      accepts: "inline",
-      emits: "inline",
-      render: (_s, _slots, nodes) => renderElement("u", nodes),
-    })
-    .define("s", {
-      type: "leaf",
-      accepts: "inline",
-      emits: "inline",
-      render: (_s, _slots, nodes) => renderElement("s", nodes),
-    })
-    .define("sup", {
-      type: "leaf",
-      accepts: "inline",
-      emits: "inline",
-      render: (_s, _slots, nodes) => renderElement("sup", nodes),
-    })
-    .define("sub", {
-      type: "leaf",
-      accepts: "inline",
-      emits: "inline",
-      render: (_s, _slots, nodes) => renderElement("sub", nodes),
-    })
-    .define(["=", "h1"], {
-      type: "leaf",
-      accepts: "inline",
-      emits: "block",
-      render: (_s, _slots, nodes) => renderElement("h1", nodes),
-    })
-    .define(["==", "h2"], {
-      type: "leaf",
-      accepts: "inline",
-      emits: "block",
-      render: (_s, _slots, nodes) => renderElement("h2", nodes),
-    })
-    .define(["===", "h3"], {
-      type: "leaf",
-      accepts: "inline",
-      emits: "block",
-      render: (_s, _slots, nodes) => renderElement("h3", nodes),
-    })
-    .define(["====", "h4"], {
-      type: "leaf",
-      accepts: "inline",
-      emits: "block",
-      render: (_s, _slots, nodes) => renderElement("h4", nodes),
-    })
-    .define(["=====", "h5"], {
-      type: "leaf",
-      accepts: "inline",
-      emits: "block",
-      render: (_s, _slots, nodes) => renderElement("h5", nodes),
-    })
-    .define(["======", "h6"], {
-      type: "leaf",
-      accepts: "inline",
-      emits: "block",
-      render: (_s, _slots, nodes) => renderElement("h6", nodes),
-    })
-    .define([";", "code"], {
-      type: "leaf",
-      accepts: "inline",
-      emits: "inline",
-      render: (_s, _slots, nodes) => renderElement("code", nodes),
     })
     .define([";;", "pre"], {
       type: "leaf",
@@ -251,26 +209,6 @@ export function registerDefaultTags(
           error: (e) => renderError(e.error),
           ok: (res) => renderOk(`<img src="${escapeHtml(res.url)}" alt="">`),
         }),
-    })
-    .define("ul", {
-      type: "list",
-      accepts: "blocks",
-      emits: "block",
-      render: ({ itemNodes }) =>
-        renderElement(
-          "ul",
-          itemNodes.map((children): ElementRenderNode => ({ type: "element", tag: "li", children }))
-        ),
-    })
-    .define("ol", {
-      type: "list",
-      accepts: "blocks",
-      emits: "block",
-      render: ({ itemNodes }) =>
-        renderElement(
-          "ol",
-          itemNodes.map((children): ElementRenderNode => ({ type: "element", tag: "li", children }))
-        ),
     })
     .define("table", {
       type: "grid",

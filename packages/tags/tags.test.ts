@@ -237,7 +237,7 @@ describe("lists ([ul], [ol]) and HTML tables ([table])", () => {
     expectOk("[@ul]", "<ul></ul>");
   });
 
-  it("renders LaTeX-style and nested-list-style tables with top/bottom [:caption] and pads ragged rows", () => {
+  it("renders compact and nested-list tables with top/bottom [:caption] and pads ragged rows", () => {
     expectOk(
       "[@table]\n  a [+] b [++]\n  c [+] d\n  [:caption] Simple [*table]",
       "<table><caption>Simple <i>table</i></caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>"

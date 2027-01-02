@@ -158,6 +158,31 @@ function defaultGenerateId(relativePath: string, extension: string): string {
   return withoutExt;
 }
 
+function registerHeading(
+  depth: number,
+  innerHtml: string,
+  existingId: string | null,
+  headings: YamdHeading[],
+  slugCounts: Map<string, number>
+): string {
+  const plainText = decodeBasicEntities(innerHtml.replace(/<[^>]+>/g, ""))
+    .replace(/\s+/g, " ")
+    .trim();
+
+  let slug: string;
+  if (existingId != null && existingId.length > 0) {
+    slug = existingId;
+  } else {
+    const baseSlug = slugifyHeading(plainText);
+    const seen = slugCounts.get(baseSlug) ?? 0;
+    slugCounts.set(baseSlug, seen + 1);
+    slug = seen === 0 ? baseSlug : `${baseSlug}-${String(seen)}`;
+  }
+
+  headings.push({ depth, slug, text: plainText });
+  return slug;
+}
+
 function annotateHtmlHeadings(
   html: string,
   injectIds: boolean,
@@ -167,23 +192,10 @@ function annotateHtmlHeadings(
   return html.replace(
     /<h([1-6])((?:\s[^>]*)?)>([\s\S]*?)<\/h\1>/gi,
     (fullMatch, levelText: string, attrs: string, innerHtml: string) => {
-      const depth = Number(levelText);
-      const plainText = decodeBasicEntities(innerHtml.replace(/<[^>]+>/g, ""))
-        .replace(/\s+/g, " ")
-        .trim();
-
       const existingIdMatch = /\bid=(?:"([^"]+)"|'([^']+)')/i.exec(attrs);
-      let slug: string;
-      if (existingIdMatch != null) {
-        slug = existingIdMatch[1] || existingIdMatch[2] || slugifyHeading(plainText);
-      } else {
-        const baseSlug = slugifyHeading(plainText);
-        const seen = slugCounts.get(baseSlug) ?? 0;
-        slugCounts.set(baseSlug, seen + 1);
-        slug = seen === 0 ? baseSlug : `${baseSlug}-${String(seen)}`;
-      }
-
-      headings.push({ depth, slug, text: plainText });
+      const existingId =
+        existingIdMatch != null ? (existingIdMatch[1] || existingIdMatch[2] || null) : null;
+      const slug = registerHeading(Number(levelText), innerHtml, existingId, headings, slugCounts);
 
       if (!injectIds || existingIdMatch != null) {
         return fullMatch;
@@ -208,22 +220,14 @@ function annotateNodeHeadings(
       element: (n): RenderNode => {
         const headingMatch = /^h([1-6])$/i.exec(n.tag);
         if (headingMatch != null) {
-          const depth = Number(headingMatch[1]);
-          const innerHtml = renderNodesToHtml(n.children);
-          const plainText = decodeBasicEntities(innerHtml.replace(/<[^>]+>/g, ""))
-            .replace(/\s+/g, " ")
-            .trim();
           const existingId = n.attrs?.id ?? null;
-          let slug: string;
-          if (existingId != null && existingId.length > 0) {
-            slug = existingId;
-          } else {
-            const baseSlug = slugifyHeading(plainText);
-            const seen = slugCounts.get(baseSlug) ?? 0;
-            slugCounts.set(baseSlug, seen + 1);
-            slug = seen === 0 ? baseSlug : `${baseSlug}-${String(seen)}`;
-          }
-          headings.push({ depth, slug, text: plainText });
+          const slug = registerHeading(
+            Number(headingMatch[1]),
+            renderNodesToHtml(n.children),
+            existingId,
+            headings,
+            slugCounts
+          );
           const nextAttrs =
             injectIds && (existingId == null || existingId.length === 0)
               ? { ...n.attrs, id: slug }
@@ -316,7 +320,7 @@ export function yamdLoader(options: YamdLoaderOptions): Loader {
       const rootPath = fileURLToPath(context.config.root);
       const fileToId = new Map<string, string>();
 
-      const syncFile = async (relativePath: string): Promise<void> => {
+      async function syncFile(relativePath: string): Promise<void> {
         const absolutePath = path.resolve(baseDir, relativePath);
         const source = await fs.readFile(absolutePath, "utf8");
         const ast = parse(source);
@@ -393,7 +397,7 @@ export function yamdLoader(options: YamdLoaderOptions): Loader {
           },
         });
         fileToId.set(absolutePath, id);
-      };
+      }
 
       const files: string[] = [];
       await collectFiles(baseDir, baseDir, suffix, files);
@@ -406,7 +410,7 @@ export function yamdLoader(options: YamdLoaderOptions): Loader {
       if (context.watcher != null) {
         context.watcher.add(baseDir);
 
-        const onFileChange = (changedPath: string): void => {
+        function onFileChange(changedPath: string): void {
           const resolved = path.resolve(changedPath);
           const rel = path.relative(baseDir, resolved);
           if (rel.startsWith("..") || path.isAbsolute(rel)) return;
@@ -420,16 +424,16 @@ export function yamdLoader(options: YamdLoaderOptions): Loader {
               `Failed to reload ${posixRel}: ${err instanceof Error ? err.message : String(err)}`
             );
           });
-        };
+        }
 
-        const onFileUnlink = (removedPath: string): void => {
+        function onFileUnlink(removedPath: string): void {
           const resolved = path.resolve(removedPath);
           const existingId = fileToId.get(resolved);
           if (existingId != null) {
             context.store.delete(existingId);
             fileToId.delete(resolved);
           }
-        };
+        }
 
         context.watcher.on("change", onFileChange);
         context.watcher.on("add", onFileChange);

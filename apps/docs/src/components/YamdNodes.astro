@@ -31,6 +31,9 @@ function getExampleProps(props: Readonly<Record<string, unknown>>): {
       : { type: "none" };
   return { titleHtml, input, output };
 }
+function assertNever(value: never): never {
+  throw new Error(`Unexpected RenderNode: ${JSON.stringify(value)}`);
+}
 ---
 
 {
@@ -39,22 +42,25 @@ function getExampleProps(props: Readonly<Record<string, unknown>>): {
       return <Fragment set:html={node.html} />;
     }
     if (node.type === "element") {
-      const Tag = node.tag as any;
+      const Tag = node.tag as astroHTML.JSX.HTMLTag;
       return (
         <Tag {...(node.attrs ?? {})}>
           <Astro.self nodes={node.children} />
         </Tag>
       );
     }
-    if (node.name === "example") {
-      const exampleProps = getExampleProps(node.props);
-      const hasNote = node.children != null && node.children.length > 0;
-      return (
-        <Example client:visible {...exampleProps} hasNote={hasNote}>
-          {hasNote && node.children != null && <Astro.self nodes={node.children} />}
-        </Example>
-      );
+    if (node.type === "component") {
+      if (node.name === "example") {
+        const exampleProps = getExampleProps(node.props);
+        const hasNote = node.children != null && node.children.length > 0;
+        return (
+          <Example client:visible {...exampleProps} hasNote={hasNote}>
+            {hasNote && node.children != null && <Astro.self nodes={node.children} />}
+          </Example>
+        );
+      }
+      return null;
     }
-    return null;
+    return assertNever(node);
   })
 }
