@@ -1,4 +1,4 @@
-import { HighlightStyle, StreamLanguage, syntaxHighlighting } from "@codemirror/language";
+import { HighlightStyle, StreamLanguage, syntaxHighlighting, type StringStream } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 import { tags } from "@lezer/highlight";
 import { matchObject } from "@yamd/utils";
@@ -34,6 +34,21 @@ const WORD_NAME_RE = /^[a-zA-Z0-9]+/;
 function gutterOf(indent: string): string {
   const index = indent.lastIndexOf("|");
   return index === -1 ? indent : indent.slice(0, index + 1);
+}
+
+function eatInlineLiteral(stream: StringStream): void {
+  const start = stream.pos;
+  while (stream.eat("`")) {
+    // consume opening run
+  }
+  const tickCount = stream.pos - start;
+  const closeRe = new RegExp(`\`{${String(tickCount)}}(?!\`)`);
+  while (!stream.eol()) {
+    if (stream.peek() === "`" && stream.match(closeRe)) {
+      break;
+    }
+    stream.next();
+  }
 }
 
 const yamdLanguage = StreamLanguage.define<YamdState>({
@@ -196,18 +211,7 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
           return "string";
         }
         if (stream.peek() === "`") {
-          const start = stream.pos;
-          while (stream.eat("`")) {
-            // consume opening run
-          }
-          const tickCount = stream.pos - start;
-          const closeRe = new RegExp(`\`{${String(tickCount)}}(?!\`)`);
-          while (!stream.eol()) {
-            if (stream.peek() === "`" && stream.match(closeRe)) {
-              break;
-            }
-            stream.next();
-          }
+          eatInlineLiteral(stream);
           return "string";
         }
         if (stream.eat("=")) {
@@ -256,18 +260,7 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
     }
 
     if (inNormalMode && stream.peek() === "`") {
-      const start = stream.pos;
-      while (stream.eat("`")) {
-        // consume opening run
-      }
-      const tickCount = stream.pos - start;
-      const closeRe = new RegExp(`\`{${String(tickCount)}}(?!\`)`);
-      while (!stream.eol()) {
-        if (stream.peek() === "`" && stream.match(closeRe)) {
-          break;
-        }
-        stream.next();
-      }
+      eatInlineLiteral(stream);
       return "string";
     }
 

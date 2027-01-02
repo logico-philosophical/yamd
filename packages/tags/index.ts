@@ -6,9 +6,11 @@ import {
   type Accepts,
   type ElementRenderNode,
   type Emits,
+  type RenderNode,
   type Renderer,
 } from "@yamd/renderer";
 import { matchObject, matchString } from "@yamd/utils";
+import { renderHtmlTable } from "./table.ts";
 import { normalizeUrl } from "./url.ts";
 
 export { normalizeUrl, type NormalizedUrlResult, type UrlTarget } from "./url.ts";
@@ -128,6 +130,33 @@ function defineWrapper(
   });
 }
 
+type QuotePairs = {
+  readonly normal: readonly [string, string];
+  readonly angle: readonly [string, string];
+  readonly corner: readonly [string, string];
+};
+
+function defineQuote(
+  renderer: Renderer,
+  names: readonly string[],
+  quotes: QuotePairs
+): Renderer {
+  return renderer.define(names, {
+    type: "leaf",
+    accepts: "plain",
+    emits: "plain",
+    attrs: {
+      type: { type: "enum", values: ["normal", "angle", "corner"], default: true },
+    },
+    render: (s, _slots, _nodes, attrs) =>
+      matchString(attrs.type ?? "normal", {
+        normal: () => renderOk(`${quotes.normal[0]}${s}${quotes.normal[1]}`),
+        angle: () => renderOk(`${quotes.angle[0]}${s}${quotes.angle[1]}`),
+        corner: () => renderOk(`${quotes.corner[0]}${s}${quotes.corner[1]}`),
+      }),
+  });
+}
+
 export function registerDefaultTags(
   renderer: Renderer,
   options: DefaultTagOptions = {}
@@ -146,6 +175,17 @@ export function registerDefaultTags(
   defineWrapper(renderer, ["=====", "h5"], "inline", "block", "h5");
   defineWrapper(renderer, ["======", "h6"], "inline", "block", "h6");
   defineWrapper(renderer, [";", "code"], "inline", "inline", "code");
+
+  defineQuote(renderer, ['"', "q"], {
+    normal: ["“", "”"],
+    angle: ["《", "》"],
+    corner: ["『", "』"],
+  });
+  defineQuote(renderer, ["'", "sq"], {
+    normal: ["‘", "’"],
+    angle: ["〈", "〉"],
+    corner: ["「", "」"],
+  });
 
   renderer
     .define([">", "quote"], {
@@ -206,34 +246,6 @@ export function registerDefaultTags(
       render: (_s, _slots, nodes) =>
         renderElement("pre", [{ type: "element", tag: "code", children: nodes }]),
     })
-    .define(['"', "q"], {
-      type: "leaf",
-      accepts: "plain",
-      emits: "plain",
-      attrs: {
-        type: { type: "enum", values: ["normal", "angle", "corner"], default: true },
-      },
-      render: (s, _slots, _nodes, attrs) =>
-        matchString(attrs.type ?? "normal", {
-          normal: () => renderOk(`“${s}”`),
-          angle: () => renderOk(`《${s}》`),
-          corner: () => renderOk(`『${s}』`),
-        }),
-    })
-    .define(["'", "sq"], {
-      type: "leaf",
-      accepts: "plain",
-      emits: "plain",
-      attrs: {
-        type: { type: "enum", values: ["normal", "angle", "corner"], default: true },
-      },
-      render: (s, _slots, _nodes, attrs) =>
-        matchString(attrs.type ?? "normal", {
-          normal: () => renderOk(`‘${s}’`),
-          angle: () => renderOk(`〈${s}〉`),
-          corner: () => renderOk(`「${s}」`),
-        }),
-    })
     .define(["\\", "br"], {
       type: "leaf",
       accepts: "plain",
@@ -267,8 +279,10 @@ export function registerDefaultTags(
               const linkAttrs: Record<string, string> = res.isExternal
                 ? { href: res.url, rel: "noopener noreferrer" }
                 : { href: res.url };
-              const children =
-                nodes.length > 0 ? nodes : [{ type: "html" as const, html: escapeHtml(res.url) }];
+              const fallbackChildren: readonly RenderNode[] = [
+                { type: "html", html: escapeHtml(res.url) },
+              ];
+              const children = nodes.length > 0 ? nodes : fallbackChildren;
               return renderElement("a", children, linkAttrs);
             },
           });
@@ -323,94 +337,8 @@ export function registerDefaultTags(
         colspan: { type: "number", integer: true, min: 1 },
         rowspan: { type: "number", integer: true, min: 1 },
       },
-      render: ({ rowNodes, rowAttrs, cellAttrs, slots }) => {
-        const tableChildren: ElementRenderNode[] = [];
-        if (slots.caption != null) {
-          tableChildren.push({
-            type: "element",
-            tag: "caption",
-            children: slots.caption.body.nodes,
-          });
-        }
-
-        let maxCols = 0;
-        const rowWidths: number[] = [];
-        for (let r = 0; r < rowNodes.length; r++) {
-          let width = 0;
-          for (let c = 0; c < rowNodes[r].length; c++) {
-            width += cellAttrs[r][c].colspan ?? 1;
-          }
-          rowWidths.push(width);
-          if (width > maxCols) maxCols = width;
-        }
-
-        function buildRow(r: number): ElementRenderNode {
-          const row = rowNodes[r];
-          const rAttr = rowAttrs[r];
-          const cells: ElementRenderNode[] = [];
-
-          for (let c = 0; c < row.length; c++) {
-            const cAttr = cellAttrs[r][c];
-            const cellTag = rAttr.th || cAttr.th ? "th" : "td";
-            const effectiveAlign = cAttr.align ?? rAttr.align;
-            const htmlAttrs: Record<string, string> = {};
-            if (effectiveAlign != null) {
-              htmlAttrs.style = `text-align: ${effectiveAlign}`;
-            }
-            if (cAttr.colspan != null) {
-              htmlAttrs.colspan = String(cAttr.colspan);
-            }
-            if (cAttr.rowspan != null) {
-              htmlAttrs.rowspan = String(cAttr.rowspan);
-            }
-            cells.push(
-              Object.keys(htmlAttrs).length > 0
-                ? { type: "element", tag: cellTag, attrs: htmlAttrs, children: row[c] }
-                : { type: "element", tag: cellTag, children: row[c] }
-            );
-          }
-
-          const padCount = maxCols - rowWidths[r];
-          const padTag = rAttr.th ? "th" : "td";
-          for (let p = 0; p < padCount; p++) {
-            cells.push(
-              rAttr.align != null
-                ? {
-                    type: "element",
-                    tag: padTag,
-                    attrs: { style: `text-align: ${rAttr.align}` },
-                    children: [],
-                  }
-                : { type: "element", tag: padTag, children: [] }
-            );
-          }
-
-          return { type: "element", tag: "tr", children: cells };
-        }
-
-        let headCount = 0;
-        while (headCount < rowNodes.length && rowAttrs[headCount].th) {
-          headCount++;
-        }
-
-        if (headCount > 0) {
-          const headTrs: ElementRenderNode[] = [];
-          for (let r = 0; r < headCount; r++) {
-            headTrs.push(buildRow(r));
-          }
-          tableChildren.push({ type: "element", tag: "thead", children: headTrs });
-        }
-
-        if (headCount < rowNodes.length || headCount === 0) {
-          const bodyTrs: ElementRenderNode[] = [];
-          for (let r = headCount; r < rowNodes.length; r++) {
-            bodyTrs.push(buildRow(r));
-          }
-          tableChildren.push({ type: "element", tag: "tbody", children: bodyTrs });
-        }
-
-        return renderElement("table", tableChildren);
-      },
+      render: ({ rowNodes, rowAttrs, cellAttrs, slots }) =>
+        renderHtmlTable({ rowNodes, rowAttrs, cellAttrs, caption: slots.caption }),
     });
 
   if (options.math != null) {

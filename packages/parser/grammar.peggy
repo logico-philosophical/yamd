@@ -520,6 +520,22 @@ Item
   / InlineLiteral
   / text:LINE_TEXT { return textNode(text); }
 
+// Shared indented-or-same-line body for Block, PositionalSlotBlock, and
+// NamedSlotBlock. Caller pushes `normal(level, false)` + `slotScope(true)`
+// before invoking and pops both afterwards (or here on unexpected backtrack).
+BlockBody
+  = _ &(EOL / EOF)
+  @(
+    EOL
+    &{ pendingHeaderIndent = lineIndent; return true; }
+    body:IndentedBody
+    &{ return body.type === "body"; }
+    { return body.nodes; }
+    / "" { return []; }
+  )
+  / " "? @LineContent
+  / &{ popSlotScope(); popMode(); return false; }
+
 // Scoped positional slot block (`[:+]`, `[:++th]`, `[<:+ align="center">]`, ...).
 // Active only inside a slot-bearing scope; commits immediately on `[:+` and
 // never falls back to Tag. Consumes an indented or same-line body resolved in
@@ -542,19 +558,7 @@ PositionalSlotBlock
     pushSlotScope(true);
     return true;
   }
-  tokens:(
-    _ &(EOL / EOF)
-    @(
-      EOL
-      &{ pendingHeaderIndent = lineIndent; return true; }
-      body:IndentedBody
-      &{ return body.type === "body"; }
-      { return body.nodes; }
-      / "" { return []; }
-    )
-    / " "? @LineContent
-    / &{ popSlotScope(); popMode(); return false; }
-  )
+  tokens:BlockBody
   &{ popSlotScope(); popMode(); return true; }
   {
     return { type: "slot_pos_block", dimension: pluses.length, slot: resolveScope(tokens, attrs) };
@@ -582,19 +586,7 @@ NamedSlotBlock
     pushSlotScope(true);
     return true;
   }
-  tokens:(
-    _ &(EOL / EOF)
-    @(
-      EOL
-      &{ pendingHeaderIndent = lineIndent; return true; }
-      body:IndentedBody
-      &{ return body.type === "body"; }
-      { return body.nodes; }
-      / "" { return []; }
-    )
-    / " "? @LineContent
-    / &{ popSlotScope(); popMode(); return false; }
-  )
+  tokens:BlockBody
   &{ popSlotScope(); popMode(); return true; }
   {
     return { type: "slot_named_block", name, slot: resolveScope(tokens, attrs) };
@@ -621,19 +613,7 @@ Block
     pushSlotScope(true);
     return true;
   }
-  tokens:(
-    _ &(EOL / EOF)
-    @(
-      EOL
-      &{ pendingHeaderIndent = lineIndent; return true; }
-      body:IndentedBody
-      &{ return body.type === "body"; }
-      { return body.nodes; }
-      / "" { return []; }
-    )
-    / " "? @LineContent
-    / &{ popSlotScope(); popMode(); return false; }
-  )
+  tokens:BlockBody
   &{ popSlotScope(); popMode(); return true; }
   {
     const slot = resolveScope(tokens, attrs);
