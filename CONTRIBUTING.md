@@ -38,7 +38,8 @@ Targeted workspace commands also work, e.g. `npm -w @yamd/parser test` or `npm -
 We practice **type-driven development** and want Rust-enum-level static exhaustiveness guarantees for every string literal union and tagged union:
 
 - **Use `type` instead of `interface`:** Always declare object shapes with `type` aliases, never `interface`.
-- **Use property function syntax, never method syntax:** Declare callable members as properties (`render: (content: string) => ElementRenderResult`) rather than method signatures (`render(content: string): ElementRenderResult`) to avoid TypeScript's bivariant method parameter checking.
+- **Use property function syntax in type definitions, never method signatures:** Inside object `type` definitions, declare callable members as properties (`fun: (param: string) => string`) rather than method signatures (`fun(param: string): string`) to avoid TypeScript's bivariant parameter checking.
+- **Prefer `function` declarations for runtime functions:** The rule above applies only to type definitions. For runtime function values and implementations, prefer regular `function fun(param: string): string { ... }` declarations over arrow functions.
 - **Use tagged unions—never untagged unions or special-meaning `null`:**
   - Never return untagged unions like `string | ElementRenderError`; use an explicit tagged union (`{ type: "ok"; value: string } | { type: "error"; message: string }`).
   - Never use `T | null` where `null` carries a special semantic meaning that requires reading comments to understand (e.g., `level: number | null` meaning raw mode, or `Node[] | null` distinguishing "no body" from "empty body"). Model such states explicitly as tagged unions (`LiteralMarkerInfo`, `BodyResult`, `ParseResult`).
@@ -50,7 +51,7 @@ We practice **type-driven development** and want Rust-enum-level static exhausti
 
 ## General Code Style
 
-- **TypeScript 7 + `typescript-eslint` (`strict: true`, `exactOptionalPropertyTypes: true`, `verbatimModuleSyntax: true`, `noEmit: true`):** Packages share [tsconfig.base.json](./tsconfig.base.json). Type-checking runs on TypeScript 7.1.2 (`@typescript/native` via `npm:typescript@^7.1.2`, with `svelte-check --tsgo` and `@sveltejs/ts-content-mapper` for `@yamd/web`). `typescript@^6.0.3` is installed alongside it as `typescript` because `typescript-eslint` v8's `projectService` with `extraFileExtensions: [".svelte"]` still requires the TypeScript 6 JS compiler API for typed linting of `.svelte` files.
+- **TypeScript 7 + `typescript-eslint` (`strict: true`, `exactOptionalPropertyTypes: true`, `verbatimModuleSyntax: true`, `noEmit: true`):** Packages share [tsconfig.base.json](./tsconfig.base.json). Type-checking runs on TypeScript 7.1.2 (`@typescript/native` via `npm:typescript@^7.1.2`, with `svelte-check --tsgo` and `@sveltejs/ts-content-mapper` for `@yamd/web` and `@yamd/docs`). `typescript@^6.0.3` is installed alongside it as `typescript` because `typescript-eslint` v8's `projectService` with `extraFileExtensions: [".svelte"]` still requires the TypeScript 6 JS compiler API for typed linting of `.svelte` files.
 - **Linting (`eslint.config.js`):** Uses ESLint 10 flat config with `tseslint.configs.strictTypeChecked`, `svelte.configs.recommended`, and global `extraFileExtensions: [".svelte"]` so strict typed rules run inside both `.ts` and `.svelte` files.
 - **Markdown docs:** Do not put horizontal rules (`---`) between sections in Markdown files.
 - **Nullish checks:** Use `== null` / `!= null` for nullish checks. Avoid `undefined` in code and JSDoc. Keep `===` / `!==` for `type`, string, numeric, and character checks.

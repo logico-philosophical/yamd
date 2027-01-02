@@ -8,7 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "lint": "astro sync && eslint .",
-    "typecheck": "astro sync && tsc --noEmit"
+    "typecheck": "astro sync && svelte-check --tsgo --tsconfig ./tsconfig.json"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.4",
@@ -21,6 +21,8 @@
     "yamd": "*"
   },
   "devDependencies": {
-    "@types/katex": "^0.16.7"
+    "@sveltejs/ts-content-mapper": "^0.2.2",
+    "@types/katex": "^0.16.7",
+    "svelte-check": "^4.0.0"
   }
 }

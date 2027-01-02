@@ -1,5 +1,13 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "include": [".astro/types.d.ts", "src/**/*.ts", "src/**/*.svelte", "astro.config.mjs"],
+  "compilerOptions": {
+    "exactOptionalPropertyTypes": true
+  },
+  "contentMappers": [
+    {
+      "package": "@sveltejs/ts-content-mapper"
+    }
+  ],
+  "include": [".astro/types.d.ts", "src/**/*", "astro.config.mjs", "svelte.config.js"],
   "exclude": ["dist", "node_modules"]
 }

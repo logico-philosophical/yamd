@@ -68,8 +68,7 @@
               type="button"
               role="tab"
               aria-selected={outputMode === "html"}
-              class="spec-example-tab"
-              class:active={outputMode === "html"}
+              class={["spec-example-tab", { active: outputMode === "html" }]}
               onclick={() => {
                 outputMode = "html";
               }}
@@ -80,8 +79,7 @@
               type="button"
               role="tab"
               aria-selected={outputMode === "preview"}
-              class="spec-example-tab"
-              class:active={outputMode === "preview"}
+              class={["spec-example-tab", { active: outputMode === "preview" }]}
               onclick={() => {
                 outputMode = "preview";
               }}
