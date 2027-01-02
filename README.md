@@ -2,11 +2,7 @@
 <p align="center">yet another markdown alternative</p>
 <p align="center">
   <a href="https://logico-philosophical.github.io/yamd/">demo</a> ·
-  <a href="https://logico-philosophical.github.io/yamd/docs/guide.html">guide</a> ·
-  <a href="https://logico-philosophical.github.io/yamd/docs/api.html">api</a> ·
-  <a href="https://logico-philosophical.github.io/yamd/docs/">docs</a> ·
-  <a href="./CONTRIBUTING.md">contributing</a> ·
-  <a href="./LICENSE">MIT license</a>
+  <a href="https://logico-philosophical.github.io/yamd/docs/">docs</a>
 </p>
 <p align="center">
   <a href="https://github.com/logico-philosophical/yamd/actions/workflows/ci-and-deploy.yml">
@@ -14,44 +10,57 @@
   </a>
 </p>
 
-One problem with Markdown is that it has all kinds of delimiters that conflict with each other, making it difficult to reliably apply complex formatting—so you fight backslash escapes and eventually just give up and embed raw HTML. To avoid this, **yamd** is built around just two ideas—uniform brackets and zero-escape literals:
+Markdown starts out effortless, then falls apart the moment your document gets serious. Competing punctuation delimiters collide, nested lists and multi-paragraph table cells break, backslash escapes multiply, and you eventually give up and embed raw HTML. Want to add something Markdown wasn't born with—like `$` for math, callouts, or custom components? You have to hack the parser with fragile regexes, pray `$5 and $10` doesn't turn into an equation, and spawn yet another incompatible Markdown dialect. Heavyweight markup languages solve the power problem—at the cost of making everyday writing feel heavy.
 
-* **Brackets (`[...]` / `[@...]`)**: used for every kind of tag and block
-  * `[*italic text]` becomes `<i>italic text</i>` in HTML, much like `*italic text*` in Markdown
-  * `[**bold text]` becomes `<b>bold text</b>` in HTML, much like `**bold text**` in Markdown
-  * `[@>]` opens an indented or same-line block using the exact same syntax, and `[<...>]` lets you include literal brackets without escaping
-* **Backticks (`` `...` ``) & literal blocks (`:::` / `:::|`)**: used to keep plain text unformatted—`\` is never an escape character
-  * `` `[*italic text]` `` stays `[*italic text]` in HTML (not `<code>`)
-  * `:::` and `:::|` keep multi-line raw or guttered text verbatim
+**yamd is a heavyweight markup language that can do lightweight stuff too.** Write quick notes, headings, emphasis, and lists with Markdown-level brevity—and when you need nested blocks, multi-dimensional tables with named slots, LaTeX math, exact ASCII-art whitespace, or your own structured components, the exact same syntax scales up cleanly without ever dropping into HTML or fighting a single backslash. Better yet, **the parser doesn't care about tag names at all**: every standard element (`[*]`, `[=]`, `[$]`, `[@table]`) is defined through the exact same public API you use to add your own, so extending the language takes a few lines of code and never touches the parser.
 
 ```text
 [=Hello, yamd]
 
 Write [*italic], [**bold], [;inline code], and [$e^{i\pi} + 1 = 0]
-with one uniform bracket syntax—and never fight a backslash again.
+with one uniform syntax—and never escape a backslash again.
 
 [@>]
   Indent a block, or write it inline—the grammar doesn't care.
 
+[@table]
+  [:caption] Compact LaTeX-style [*tables] (multi-line cells work too)
+  [++] Metric [+] Q1 [+] Q2
+  [++] Revenue [+] $120k [+] $145k
+
 [@;;;] :::
-  const ok = a < b && b < c;
+  const ok = a < b && b < c; // raw text until dedent
 ```
 
-## Why yamd?
+Everything in **yamd** comes down to two primitives:
 
-- **Runs anywhere.** Pure ESM with a pre-compiled parser, zero `node:*` built-ins, zero DOM globals, and zero runtime `peggy` compiler—works identically in **Node.js, browsers, Deno, Bun, Cloudflare Workers, and edge runtimes**.
-- **Zero backslash escaping.** `\` never escapes anything. Need literal brackets or markup? Wrap it in backticks (`` `[**not bold]` ``), a raw block (`:::`), or escalate your bracket level (`[<...>]`, `[<<...>>]`).
-- **One uniform syntax.** Every construct—headings, bold, quotes, math, code, or your own custom elements—uses the same `[name ...]` / `[@name]` form. No competing punctuation grammars to memorize.
-- **No syntax errors on unfinished input.** Unclosed brackets, unclosed backticks, and half-typed lines degrade cleanly instead of blowing up the parser—ideal for live previews and editors.
-- **Syntax is decoupled from semantics.** `[>quote]` and `[@>] quote` mean the exact same thing; backticks and `:::` are purely syntactic literals, never hardcoded to `<code>` or `<pre>`.
-- **Zero built-in elements & zero heavy dependencies.** The renderer starts completely empty, and math / syntax highlighting use dependency-injected adapters (`MathAdapter`, `HighlightAdapter`), so you bring KaTeX, MathJax, highlight.js, Shiki, or whatever you prefer.
-- **Exact whitespace & ASCII-art support.** Guttered literal blocks (`:::|`) let you preserve leading spaces, outdented shapes, and blank lines without ambiguity.
-- **Loud, non-fatal errors.** Unknown tags, invalid nesting, and tag-level validation failures (like unsafe URLs or bad entities) never throw or silently swallow content; they record structured errors and render clean placeholders.
-- **Tiny, validated AST.** Just 5 render-only node types (`text`, `inline_literal`, `tag`, `block`, `literal_block`), validated at runtime with Zod.
+- **Brackets (`[...]` / `[@...]`)** for every tag, block, and slot—`[*italic]`, `[**bold]`, `[@>]` indented or same-line blocks, `[+]` / `[:name]` slots for lists, tables, and custom components, and `[<...>]` level escalation to include literal brackets without escaping.
+- **Literals (`` `...` ``, `:::`, `:::|`)** for raw plain text—`\` is **never** an escape character. Backticks keep inline text verbatim (never hardcoded to `<code>`), `:::` keeps indented blocks raw, and `:::|` anchors exact leading whitespace and blank lines with a visible gutter.
+
+## Design Goals
+
+- **Simple things simple, complex things straightforward.** Everyday formatting feels as light as Markdown, while nested blocks, ragged or multi-paragraph tables, mixed literal/markup blocks, and custom structured components compose cleanly from the same few rules—no cliff where you abandon the language for raw HTML.
+- **Tag-agnostic parser, one uniform syntax.** The parser has no hardcoded list of tags and doesn't know what `**`, `=`, `$`, or `table` mean—it only parses `[name ...]`, `[@name]`, literals, and slots. Headings, emphasis, math, tables, and your own custom components all share one predictable syntax with zero conflicting delimiters.
+- **Zero built-ins—custom elements are first-class.** Even standard elements (including `p`, `**`, `>`, `ul`, `table`, and `$`) are registered through the exact same public `.define(...)` API as user-defined elements. Adding a new tag or multi-slot component is trivial, never requires parser plugins or syntax hacks, and never collides with ordinary prose like `$5 and $10`.
+- **Zero backslash escaping.** `\` is always literal text. Write LaTeX (`\frac{\sqrt{\pi}}{2}`), regular expressions, Windows paths, and code snippets verbatim; escape markup structurally with backticks, `:::` blocks, or `[<...>]` level escalation.
+- **Syntax decoupled from semantics.** `[>quote]` and `[@>] quote` evaluate identically; backticks and `:::` are purely syntactic literals, never hardcoded to `<code>` or `<pre>`.
+- **Total parsing, loud non-fatal errors.** Unfinished or malformed input never crashes the parser (built for live editors and previews), while unknown tags, invalid nesting, slot mismatches, and unsafe URLs produce structured errors and clean placeholders instead of silently swallowing content.
+- **Portable and dependency-light.** Pre-compiled pure ESM with zero `node:*` built-ins, zero DOM globals, and zero runtime `peggy` compiler—runs identically in **Node.js, browsers, Deno, Bun, Cloudflare Workers, and edge runtimes**, with math and syntax highlighting injected via library-agnostic adapters.
+
+## At a Glance
+
+| Need | yamd |
+| --- | --- |
+| Formatting | `[*italic]`, `[**bold]`, `[***both]`, `[;code]`, `["curly quotes]`, `[~example.com]` |
+| Blocks | `[@>]` indented or same-line—indistinguishable from `[>...]` to the renderer |
+| Lists & tables | `[@ul]` with `[+]` / `[@+]`, `[@table]` with `[++]` / `[+]` and `[:caption]` |
+| Literal text | `` `[**literal]` ``, raw `:::`, guttered `:::|`, or bracket escalation `[<**has [brackets]>]` |
+| Math & code | `[$e^{i\pi} + 1 = 0]`, `[$$...]`, `[@;;] :::`, `[@;;;] :::` (bring KaTeX, MathJax, Shiki, hljs) |
+| Authoring & docs | Built-in CodeMirror 6 highlighting (`yamd/codemirror`) & Astro Starlight loader (`yamd/astro`) |
 
 ## Using yamd as a Library
 
-### 1. Basic Setup (Core Zero-Dependency Tags)
+### 1. Basic Setup (Zero-Dependency Core Tags)
 
 ```ts
 import { createRenderer, parse, registerDefaultTags } from "yamd";
@@ -62,7 +71,7 @@ const { html, errors } = renderer.render(parse("[=Hello]\n\nWrite [**bold] and [
 
 ### 2. Injecting Math (`MathAdapter`) & Syntax Highlighting (`HighlightAdapter`)
 
-`yamd` never bundles a math or code-highlighting library. Pass any library via the `MathAdapter` / `HighlightAdapter` types—either through `registerDefaultTags(renderer, { math, highlight })` or standalone via `registerMathTags` / `registerHighlightTags`:
+`yamd` never bundles a math or highlighting engine. Plug in KaTeX, MathJax, highlight.js, Shiki, or Lezer through a 1-function adapter—if an adapter throws, it is caught and reported as a non-fatal `element_error`:
 
 ```ts
 import {
@@ -89,11 +98,9 @@ const highlight: HighlightAdapter = {
 const renderer = registerDefaultTags(createRenderer(), { math, highlight });
 ```
 
-Prefer **MathJax** or **Shiki**? Implement the same 1-function `MathAdapter` / `HighlightAdapter` type—nothing inside yamd depends on KaTeX or highlight.js. If an adapter throws, it is caught and turned into a non-fatal `element_error`.
+### 3. Defining Custom Elements
 
-### 3. Defining Custom Tags (with Tag-Level Errors)
-
-All tags are registered exclusively through `renderer.define(...)`. Return `renderOk(output)` on success or `renderError(message)` to report validation failures through the same `{ html, errors }` + `onError` pipeline:
+Every element—standard or custom—is registered through `renderer.define(...)`. Return `renderOk(output)` on success or `renderError(message)` to surface validation errors through the same `{ html, errors }` + `onError` pipeline:
 
 ```ts
 import { createRenderer, registerDefaultTags, renderError, renderOk } from "yamd";
@@ -107,19 +114,17 @@ const renderer = registerDefaultTags(createRenderer()).define(["!", "note"], {
 });
 ```
 
-### 4. Starter CSS (`yamd/styles.css`)
-
-`yamd` ships a standalone, `.yamd`-scoped starter stylesheet:
+### 4. Starter Stylesheet (`yamd/styles.css`)
 
 ```ts
 import "yamd/styles.css";
 ```
 
-Wrap rendered HTML in `<div class="yamd">...</div>` so default styles for headings, paragraphs, links, blockquotes, code blocks, lists, tables, images, `<hr>`, and `.yamd-error` apply without leaking into the rest of your app. Override any `--yamd-*` custom property on `.yamd` to theme it (see [API Reference](https://logico-philosophical.github.io/yamd/docs/api/)).
+Strictly scoped under `.yamd` so it never leaks into host styles, with `--yamd-*` custom properties for theming (see the [API Reference](https://logico-philosophical.github.io/yamd/docs/api/)).
 
-### 5. CodeMirror 6 Syntax Highlighting (`yamd/codemirror`)
+### 5. CodeMirror 6 Highlighting (`yamd/codemirror`)
 
-Building an editor? Import the stateful CodeMirror 6 extension directly—its peer dependencies are optional so core `yamd` users pay zero cost:
+Stateful CodeMirror 6 stream highlighting with optional peer dependencies:
 
 ```ts
 import { EditorState } from "@codemirror/state";
@@ -133,7 +138,7 @@ const state = EditorState.create({
 
 ### 6. Astro & Starlight Docs Loader (`yamd/astro`)
 
-Build Read-the-Docs–style documentation sites in [Astro Starlight](https://starlight.astro.build/) directly from `.yamd` files with zero Markdown—including automatic page titles, right-hand TOC heading anchors, Pagefind search, and dev-mode hot reload:
+Build Read-the-Docs–style documentation sites in [Astro Starlight](https://starlight.astro.build/) directly from `.yamd` files with zero Markdown—complete with extracted page titles, heading anchors, right-hand TOCs, Pagefind full-text search, and dev hot reload:
 
 ```ts
 import { defineCollection } from "astro:content";
@@ -150,20 +155,20 @@ export const collections = {
 
 ## Documentation
 
-The documentation is dogfooded in yamd itself ([`docs/*.yamd`](./docs/)), built with Astro Starlight via `yamd/astro`, and published live on GitHub Pages:
+yamd's own documentation is written in [`docs/*.yamd`](./docs/), built with Astro Starlight via `yamd/astro`, and published live:
 
-- [User Guide](https://logico-philosophical.github.io/yamd/docs/guide/) ([source](./docs/guide.yamd)) — Learn how to write yamd and define custom tags.
-- [Public API & SemVer Contract](https://logico-philosophical.github.io/yamd/docs/api/) ([source](./docs/api.yamd)) — Complete API surface (`yamd`, `yamd/codemirror`, `yamd/astro`, `yamd/styles.css`) and stability guarantees.
-- [Language Specification](https://logico-philosophical.github.io/yamd/docs/) ([`docs/`](./docs/)) — Detailed syntax, AST, and evaluation specs.
+- [User Guide](https://logico-philosophical.github.io/yamd/docs/guide/) ([source](./docs/guide.yamd)) — Writing yamd, lists, tables, literals, math, and custom tags.
+- [Public API & SemVer Contract](https://logico-philosophical.github.io/yamd/docs/api/) ([source](./docs/api.yamd)) — All exports (`yamd`, `yamd/codemirror`, `yamd/astro`, `yamd/styles.css`) and stability guarantees.
+- [Language Specification](https://logico-philosophical.github.io/yamd/docs/) ([`docs/`](./docs/)) — Formal syntax, AST, and evaluation specs.
 - [Changelog](./CHANGELOG.md) — Release history and `0.4.0 → 0.5.0` migration notes.
-- [Contributing Guide](./CONTRIBUTING.md) — Repo layout, coding conventions, and development workflow.
+- [Contributing Guide](./CONTRIBUTING.md) — Workspace layout, coding conventions, and development workflow.
 
 ## Workspace & Quick Start
 
 This repo is a Turborepo monorepo:
 
-- `packages/yamd` (`yamd`) — Publishable, portable ESM package (`yamd`, `yamd/codemirror`, `yamd/astro`, `yamd/styles.css`)
-- `packages/parser` (`@yamd/parser`) — Internal Peggy grammar, pre-compiled parser, and Zod AST schema
+- `packages/yamd` (`yamd`) — Publishable ESM package (`yamd`, `yamd/codemirror`, `yamd/astro`, `yamd/styles.css`)
+- `packages/parser` (`@yamd/parser`) — Internal Peggy grammar, build-time pre-compiler, and Zod AST schema
 - `packages/renderer` (`@yamd/renderer`) — Internal pure, zero-built-in evaluator & HTML renderer
 - `packages/tags` (`@yamd/tags`) — Internal zero-dependency standard tag suite, DI adapter types, and starter CSS
 - `packages/utils` (`@yamd/utils`) — Internal exhaustive union matching (`matchString`, `matchObject`, `assertNever`)
@@ -173,11 +178,11 @@ This repo is a Turborepo monorepo:
 
 ```bash
 npm install
-npm run dev         # Launch the web playground
+npm run dev         # Launch the web playground & docs dev servers
 npm run lint        # Run typescript-eslint (strictTypeChecked) + Svelte lint
 npm test            # Run all unit, grammar, portability, and consumer tests
 npm run typecheck   # Typecheck all packages (TypeScript 7)
-npm run build       # Pre-compile parser, bundle yamd, and build the web playground
+npm run build       # Pre-compile parser, bundle yamd, and build web & Starlight docs
 npm run verify:pkg  # Validate npm package exports & types with publint + attw
 ```
 
