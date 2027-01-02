@@ -87,7 +87,7 @@ Inline math: [$ax^2 + bx + c = 0].
     "Styled code": `[:;;] :::<
   [<**const>] answer = 42;`,
     "Inline literals": "`` ` `` ` hello ` `a\n\nb` `unclosed",
-    "Error cases": `Before [typo hello], [**[>bad]], [~javascript:alert(1)], [&bad;], and [;;; [**nope]] After`,
+    "Error cases": `Before [typo hello], [**[>bad]], [~javascript:alert(1)], [&bad;], [;;; [**nope]], and [:;;; "ts" lang=ts] x After`,
   };
 
   let input = $state(PRESETS.Overview);
@@ -136,14 +136,25 @@ Inline math: [$ax^2 + bx + c = 0].
     }
   }
 
+  $effect(() => {
+    return () => {
+      if (copyTimer != null) clearTimeout(copyTimer);
+    };
+  });
+
   async function copyAstJson(): Promise<void> {
     if (result.type !== "ok") return;
-    await navigator.clipboard.writeText(result.astJson);
-    copied = true;
-    if (copyTimer != null) clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => {
+    try {
+      await navigator.clipboard.writeText(result.astJson);
+      copied = true;
+      if (copyTimer != null) clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        copied = false;
+        copyTimer = null;
+      }, 1200);
+    } catch {
       copied = false;
-    }, 1200);
+    }
   }
 </script>
 

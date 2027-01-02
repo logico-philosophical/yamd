@@ -18,6 +18,7 @@ import {
 import { yamdLoader } from "yamd/astro";
 
 const tsParser = javascriptLanguage.parser.configure({ dialect: "ts" });
+const JS_TS_LANGS = new Set(["js", "javascript", "ts", "typescript", "jsx", "tsx"]);
 
 type ExampleTarget = {
   readonly number: number;
@@ -114,7 +115,11 @@ function createDocsRenderer(): Renderer {
         katex.renderToString(tex, { displayMode, throwOnError: false }),
     },
     highlight: {
-      highlight: (code) => {
+      highlight: (code, options) => {
+        const lang = options?.language?.trim().toLowerCase() ?? "";
+        if (lang.length > 0 && !JS_TS_LANGS.has(lang)) {
+          return escapeHtml(code);
+        }
         const tree = tsParser.parse(code);
         let out = "";
         let pos = 0;

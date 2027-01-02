@@ -4,13 +4,21 @@ import { escapeHtml } from "@yamd/renderer";
 import type { HighlightAdapter, MathAdapter } from "@yamd/tags";
 import katex from "katex";
 
+const tsParser = javascriptLanguage.parser.configure({ dialect: "ts" });
+const JS_TS_LANGS = new Set(["js", "javascript", "ts", "typescript", "jsx", "tsx"]);
+
 export const katexMathAdapter: MathAdapter = {
   render: (tex, { displayMode }) => katex.renderToString(tex, { displayMode, throwOnError: false }),
 };
 
 export const jsHighlightAdapter: HighlightAdapter = {
-  highlight: (code) => {
-    const tree = javascriptLanguage.parser.parse(code);
+  highlight: (code, options) => {
+    const lang = options?.language?.trim().toLowerCase() ?? "";
+    if (lang.length > 0 && !JS_TS_LANGS.has(lang)) {
+      return escapeHtml(code);
+    }
+
+    const tree = tsParser.parse(code);
     let out = "";
     let pos = 0;
 

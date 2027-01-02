@@ -21,6 +21,20 @@ function peggyPlugin(): Plugin {
 export default defineConfig({
   base: "./",
   plugins: [peggyPlugin(), svelte()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/katex/")) return "katex";
+          if (id.includes("node_modules/@codemirror/") || id.includes("node_modules/@lezer/")) {
+            return "codemirror";
+          }
+          if (id.includes("node_modules/zod/")) return "zod";
+          return null;
+        },
+      },
+    },
+  },
   server: {
     fs: {
       allow: [path.resolve(import.meta.dirname, "../..")],
