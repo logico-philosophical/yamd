@@ -71,7 +71,7 @@ export function renderNodes(nodes: readonly RenderNode[]): ElementRenderNodes {
 export function renderElement(
   tag: string,
   children: readonly RenderNode[],
-  attrs?: Readonly<Record<string, string>>
+  attrs?: Readonly<Record<string, string>>,
 ): ElementRenderNodes {
   const node: ElementRenderNode =
     attrs != null ? { type: "element", tag, attrs, children } : { type: "element", tag, children };
@@ -84,7 +84,7 @@ export function renderComponent(
   options?: {
     children?: readonly RenderNode[];
     slots?: Readonly<Record<string, readonly RenderNode[]>>;
-  }
+  },
 ): ElementRenderNodes {
   const node: ComponentRenderNode = {
     type: "component",
@@ -118,10 +118,7 @@ function serializeAttrs(attrs?: Readonly<Record<string, string>>): string {
   return out;
 }
 
-function serializeElementNode(
-  node: ElementRenderNode,
-  options?: RenderNodesToHtmlOptions
-): string {
+function serializeElementNode(node: ElementRenderNode, options?: RenderNodesToHtmlOptions): string {
   const attrs = serializeAttrs(node.attrs);
   if (VOID_HTML_TAGS.has(node.tag.toLowerCase())) {
     return `<${node.tag}${attrs}>`;
@@ -131,7 +128,7 @@ function serializeElementNode(
 
 export function renderNodesToHtml(
   nodes: readonly RenderNode[],
-  options?: RenderNodesToHtmlOptions
+  options?: RenderNodesToHtmlOptions,
 ): string {
   let out = "";
   for (const node of nodes) {

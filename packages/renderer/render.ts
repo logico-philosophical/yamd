@@ -91,10 +91,7 @@ export type EvaluatedSlotBody<TDim extends number = number> = number extends TDi
     ? EvaluatedLeafBody
     : EvaluatedListBody<TDim>;
 
-export type EvaluatedSlot<
-  TDim extends number = number,
-  TAttrs extends AttrSpecMap = NoAttrs,
-> = {
+export type EvaluatedSlot<TDim extends number = number, TAttrs extends AttrSpecMap = NoAttrs> = {
   readonly attrs: EvaluatedAttrs<TAttrs>;
   readonly rawAttrs: readonly Attr[];
   readonly named: Readonly<Record<string, readonly EvaluatedSlot[]>>;
@@ -163,7 +160,7 @@ export type LeafElementDef<
     content: string,
     slots: EvaluatedNamedSlots<NoInfer<TSlots>>,
     contentNodes: readonly RenderNode[],
-    attrs: EvaluatedAttrs<NoInfer<TAttrs>>
+    attrs: EvaluatedAttrs<NoInfer<TAttrs>>,
   ) => ElementRenderResult;
 };
 
@@ -357,14 +354,15 @@ export type Renderer = {
     const TDim extends number = number,
   >(
     name: string | readonly string[],
-    def: ElementDef<TSlots, TAttrs, TItemAttrs, TRowAttrs, TCellAttrs, TDim>
+    def: ElementDef<TSlots, TAttrs, TItemAttrs, TRowAttrs, TCellAttrs, TDim>,
   ) => Renderer;
   has: (name: string) => boolean;
   render: (nodes: readonly AstNode[]) => RenderResult;
   renderTree: (nodes: readonly AstNode[]) => TreeRenderResult;
 };
 
-type StoredNamedSlotValue = EvaluatedSlot<number, AttrSpecMap> | readonly EvaluatedSlot<number, AttrSpecMap>[] | null;
+type StoredNamedSlotValue =
+  EvaluatedSlot<number, AttrSpecMap> | readonly EvaluatedSlot<number, AttrSpecMap>[] | null;
 type StoredNamedSlots = Readonly<Record<string, StoredNamedSlotValue>>;
 type StoredElementDef = ElementDef;
 
@@ -523,9 +521,7 @@ function snapshotDef<
   TRowAttrs extends AttrSpecMap,
   TCellAttrs extends AttrSpecMap,
   TDim extends number,
->(
-  def: ElementDef<TSlots, TAttrs, TItemAttrs, TRowAttrs, TCellAttrs, TDim>
-): StoredElementDef {
+>(def: ElementDef<TSlots, TAttrs, TItemAttrs, TRowAttrs, TCellAttrs, TDim>): StoredElementDef {
   const slots = snapshotSlots(def.slots);
   const attrs = snapshotAttrs(def.attrs);
   return matchObject(def, {
@@ -584,7 +580,7 @@ function extractLeafStrings(body: EvaluatedSlotBody): string[] {
         matchObject(item.body, {
           leaf: (leaf) => leaf.value,
           list: () => "",
-        })
+        }),
       ),
   });
 }
@@ -597,7 +593,7 @@ function extractLeafNodeLists(body: EvaluatedSlotBody): (readonly RenderNode[])[
         matchObject(item.body, {
           leaf: (leaf) => leaf.nodes,
           list: () => [],
-        })
+        }),
       ),
   });
 }
@@ -631,7 +627,7 @@ function extractGridRowAttrs(body: EvaluatedSlotBody): readonly StoredEvaluatedA
 }
 
 function extractGridCellAttrs(
-  body: EvaluatedSlotBody
+  body: EvaluatedSlotBody,
 ): readonly (readonly StoredEvaluatedAttrs[])[] {
   return matchObject(body, {
     leaf: () => [[{}]],
@@ -648,11 +644,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
   function evaluateToTree(nodes: readonly AstNode[]): TreeRenderResult {
     const errors: RenderError[] = [];
 
-    function pushErrorItem(
-      out: EvaluatedItem[],
-      error: RenderError,
-      parentAccepts: Accepts
-    ): void {
+    function pushErrorItem(out: EvaluatedItem[], error: RenderError, parentAccepts: Accepts): void {
       errors.push(error);
       const placeholder = onError(error);
       if (!placeholder) return;
@@ -667,7 +659,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
             type: "inline",
             nodes: [{ type: "html", html: placeholder }],
           }),
-        })
+        }),
       );
     }
 
@@ -686,8 +678,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
     }
 
     type SlotBodyEvalResult =
-      | { type: "ok"; body: EvaluatedSlotBody }
-      | { type: "error"; error: RenderError };
+      { type: "ok"; body: EvaluatedSlotBody } | { type: "error"; error: RenderError };
 
     type SlotEvalResult =
       | { type: "ok"; slot: EvaluatedSlot<number, AttrSpecMap> }
@@ -701,7 +692,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
       stripTagDedent: boolean,
       depthAttrSpecs: Readonly<Record<number, AttrSpecMap>> | null,
       ownerNode: TagNode | BlockNode,
-      ownerParentAccepts: Accepts
+      ownerParentAccepts: Accepts,
     ): SlotBodyEvalResult {
       const actualDim = slotBodyDimension(body);
 
@@ -739,7 +730,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
             specAtDim,
             ownerNode,
             "+".repeat(expectedDim),
-            ownerParentAccepts
+            ownerParentAccepts,
           );
           if (check.type === "error") return check;
           validatedAttrs = check.attrs;
@@ -752,7 +743,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
           false,
           depthAttrSpecs,
           ownerNode,
-          ownerParentAccepts
+          ownerParentAccepts,
         );
         if (inner.type === "error") return inner;
         return {
@@ -792,7 +783,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
               depthAttrSpecs,
               ownerNode,
               "+".repeat(expectedDim),
-              ownerParentAccepts
+              ownerParentAccepts,
             );
             if (evaluated.type === "error") return evaluated;
             items.push(evaluated.slot);
@@ -813,7 +804,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
       depthAttrSpecs: Readonly<Record<number, AttrSpecMap>> | null,
       ownerNode: TagNode | BlockNode,
       slotName: string,
-      ownerParentAccepts: Accepts
+      ownerParentAccepts: Accepts,
     ): SlotEvalResult {
       let validatedAttrs: StoredEvaluatedAttrs = {};
       if (slotAttrSpec != null) {
@@ -822,7 +813,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
           slotAttrSpec,
           ownerNode,
           slotName,
-          ownerParentAccepts
+          ownerParentAccepts,
         );
         if (check.type === "error") return check;
         validatedAttrs = check.attrs;
@@ -840,7 +831,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
             null,
             ownerNode,
             key,
-            ownerParentAccepts
+            ownerParentAccepts,
           );
           if (evaluated.type === "error") return evaluated;
           entries.push(evaluated.slot);
@@ -856,7 +847,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
         false,
         depthAttrSpecs,
         ownerNode,
-        ownerParentAccepts
+        ownerParentAccepts,
       );
       if (evaluatedBody.type === "error") return evaluatedBody;
 
@@ -876,7 +867,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
       rendered: ElementRenderResult,
       node: TagNode | BlockNode,
       emits: Emits,
-      parentAccepts: Accepts
+      parentAccepts: Accepts,
     ): void {
       matchObject(rendered, {
         error: (err) => {
@@ -889,7 +880,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
               parentAccepts,
               message: err.message,
             },
-            parentAccepts
+            parentAccepts,
           );
         },
         ok: (ok) => {
@@ -904,7 +895,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
                 type: "block",
                 nodes: ok.value ? [{ type: "html", html: ok.value }] : [],
               }),
-            })
+            }),
           );
         },
         nodes: (res) => {
@@ -917,7 +908,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
               }),
               inline: (): EvaluatedItem => ({ type: "inline", nodes: folded }),
               block: (): EvaluatedItem => ({ type: "block", nodes: folded }),
-            })
+            }),
           );
         },
       });
@@ -926,14 +917,14 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
     function evaluateElement(
       out: EvaluatedItem[],
       node: TagNode | BlockNode,
-      parentAccepts: Accepts
+      parentAccepts: Accepts,
     ): void {
       const def = defs.get(node.name) ?? null;
       if (def == null) {
         pushErrorItem(
           out,
           { type: "unknown_element", name: node.name, nodeType: node.type, parentAccepts },
-          parentAccepts
+          parentAccepts,
         );
         return;
       }
@@ -948,7 +939,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
             parentAccepts,
             emits: def.emits,
           },
-          parentAccepts
+          parentAccepts,
         );
         return;
       }
@@ -980,7 +971,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
             nodeType: node.type,
             parentAccepts,
           },
-          parentAccepts
+          parentAccepts,
         );
         return;
       }
@@ -999,7 +990,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
               nodeType: node.type,
               parentAccepts,
             },
-            parentAccepts
+            parentAccepts,
           );
           return;
         }
@@ -1017,7 +1008,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
               nodeType: node.type,
               parentAccepts,
             },
-            parentAccepts
+            parentAccepts,
           );
           return;
         }
@@ -1038,7 +1029,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
                 nodeType: node.type,
                 parentAccepts,
               },
-              parentAccepts
+              parentAccepts,
             );
             return;
           }
@@ -1050,7 +1041,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
             null,
             node,
             slotName,
-            parentAccepts
+            parentAccepts,
           );
           if (evaluatedEntry.type === "error") {
             pushErrorItem(out, evaluatedEntry.error, parentAccepts);
@@ -1075,7 +1066,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
               nodeType: node.type,
               parentAccepts,
             },
-            parentAccepts
+            parentAccepts,
           );
           return;
         }
@@ -1104,7 +1095,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
         node.type === "tag" && expectedDim === 0,
         depthAttrSpecs,
         node,
-        parentAccepts
+        parentAccepts,
       );
       if (evaluatedBodyRes.type === "error") {
         pushErrorItem(out, evaluatedBodyRes.error, parentAccepts);
@@ -1132,7 +1123,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
             rowNodes: extractGridNodeLists(evaluatedBody),
             rowAttrs: extractGridRowAttrs(evaluatedBody) as unknown as readonly EvaluatedAttrs[],
             cellAttrs: extractGridCellAttrs(
-              evaluatedBody
+              evaluatedBody,
             ) as unknown as readonly (readonly EvaluatedAttrs[])[],
             slots: typedNamed,
             attrs: typedAttrs,
@@ -1146,7 +1137,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
     function evaluateList(
       list: readonly AstNode[],
       parentAccepts: Accepts,
-      inLiteralBlock: boolean
+      inLiteralBlock: boolean,
     ): EvaluatedItem[] {
       const out: EvaluatedItem[] = [];
       for (const node of list) {
@@ -1174,7 +1165,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
     function assemble(
       items: readonly EvaluatedItem[],
       accepts: Accepts,
-      trimInline: boolean
+      trimInline: boolean,
     ): { value: string; nodes: RenderNode[] } {
       return matchString(accepts, {
         plain: () => {
@@ -1193,7 +1184,7 @@ export function createRenderer(options: RendererOptions = {}): Renderer {
         inline: () => {
           const inlineItems = items as readonly InlineItem[];
           const nodes = renderInlineItemsToNodes(
-            trimInline ? trimSourceTextEdges(inlineItems) : inlineItems
+            trimInline ? trimSourceTextEdges(inlineItems) : inlineItems,
           );
           return { value: renderNodesToHtml(nodes, serializeOptions), nodes };
         },

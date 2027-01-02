@@ -45,10 +45,10 @@ describe("registerDefaultTags (core zero-dependency tags)", () => {
     expectOk("[*italic] [**bold] [***both]", "<p><i>italic</i> <b>bold</b> <b><i>both</i></b></p>");
     expectOk(
       "[u under] [s strike] x[sup 2] H[sub 2]O",
-      "<p><u>under</u> <s>strike</s> x<sup>2</sup> H<sub>2</sub>O</p>"
+      "<p><u>under</u> <s>strike</s> x<sup>2</sup> H<sub>2</sub>O</p>",
     );
     expectOk("[;a < b] [;[**x] = 1]", "<p><code>a &lt; b</code> <code><b>x</b> = 1</code></p>");
-    expectOk('["double] [\'single]', "<p>“double” ‘single’</p>");
+    expectOk("[\"double] ['single]", "<p>“double” ‘single’</p>");
     expectOk("hello [\\]world [br]again", "<p>hello <br>world <br>again</p>");
     expectOk("above\n[hr]\nbelow", "<p>above</p><hr><p>below</p>");
   });
@@ -63,7 +63,15 @@ describe("registerDefaultTags (core zero-dependency tags)", () => {
   it("renders valid HTML entities and rejects invalid ones", () => {
     expectOk("[&nabla] [&#94] [&#x5E] [entity copy]", "<p>&nabla; &#94; &#x5E; &copy;</p>");
 
-    for (const bad of ["[&]", "[&bad;]", "[&a b]", "[&#0]", "[&#xD800]", "[&#x110000]", "[&<script>]"]) {
+    for (const bad of [
+      "[&]",
+      "[&bad;]",
+      "[&a b]",
+      "[&#0]",
+      "[&#xD800]",
+      "[&#x110000]",
+      "[&<script>]",
+    ]) {
       const res = renderSource(bad);
       expect(res.errors, bad).toHaveLength(1);
       expect(res.errors[0]?.type, bad).toBe("element_error");
@@ -116,11 +124,11 @@ describe("OWASP-safe URL validation ([~]/[link] and [img])", () => {
   it("accepts safe URLs, relative paths, fragments, mailto, and bare domains", () => {
     expectOk(
       "[~https://example.com/a?x=1&y=2]",
-      '<p><a href="https://example.com/a?x=1&amp;y=2" rel="noopener noreferrer">https://example.com/a?x=1&amp;y=2</a></p>'
+      '<p><a href="https://example.com/a?x=1&amp;y=2" rel="noopener noreferrer">https://example.com/a?x=1&amp;y=2</a></p>',
     );
     expectOk(
       "[~example.com/docs]",
-      '<p><a href="https://example.com/docs" rel="noopener noreferrer">https://example.com/docs</a></p>'
+      '<p><a href="https://example.com/docs" rel="noopener noreferrer">https://example.com/docs</a></p>',
     );
     expectOk("[~/docs/guide]", '<p><a href="/docs/guide">/docs/guide</a></p>');
     expectOk("[~ ./local]", '<p><a href="./local">./local</a></p>');
@@ -128,12 +136,9 @@ describe("OWASP-safe URL validation ([~]/[link] and [img])", () => {
     expectOk("[~#section-1]", '<p><a href="#section-1">#section-1</a></p>');
     expectOk(
       "[~mailto:hi@example.com]",
-      '<p><a href="mailto:hi@example.com">mailto:hi@example.com</a></p>'
+      '<p><a href="mailto:hi@example.com">mailto:hi@example.com</a></p>',
     );
-    expectOk(
-      "[img https://example.com/pic.png]",
-      '<img src="https://example.com/pic.png" alt="">'
-    );
+    expectOk("[img https://example.com/pic.png]", '<img src="https://example.com/pic.png" alt="">');
     expectOk("[img /assets/logo.png]", '<img src="/assets/logo.png" alt="">');
   });
 
@@ -186,7 +191,7 @@ describe("dependency-injected math and syntax highlighting adapters", () => {
     expectOk(
       "[:;;;] :::\n  const x = a < b;",
       '<pre class="hl"><code><span class="tok">const x = a &lt; b;</span></code></pre>',
-      fullRenderer
+      fullRenderer,
     );
   });
 
@@ -231,11 +236,11 @@ describe("lists ([ul], [ol]) and HTML tables ([table])", () => {
   it("renders unordered and ordered lists with prefixes, blocks, and nested lists", () => {
     expectOk(
       "[:ul]\n  [+] One\n  [+] Two\n    [:ol]\n      [+] Nested A\n      [+] Nested B",
-      "<ul><li><p>One</p></li><li><p>Two</p><ol><li><p>Nested A</p></li><li><p>Nested B</p></li></ol></li></ul>"
+      "<ul><li><p>One</p></li><li><p>Two</p><ol><li><p>Nested A</p></li><li><p>Nested B</p></li></ol></li></ul>",
     );
     expectOk(
       "[:ol]\n  [:+] First\n  Second\n  [:+] Third",
-      "<ol><li><p>First</p></li><li><p>Second</p></li><li><p>Third</p></li></ol>"
+      "<ol><li><p>First</p></li><li><p>Second</p></li><li><p>Third</p></li></ol>",
     );
     expectOk("[:ul]", "<ul></ul>");
   });
@@ -243,15 +248,15 @@ describe("lists ([ul], [ol]) and HTML tables ([table])", () => {
   it("renders compact and nested-list tables with top/bottom [@caption] and pads ragged rows", () => {
     expectOk(
       "[:table]\n  a [+] b [++]\n  c [+] d\n  [@caption] Simple [*table]",
-      "<table><caption>Simple <i>table</i></caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>"
+      "<table><caption>Simple <i>table</i></caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>",
     );
     expectOk(
       "[:table]\n  [@caption] Top caption\n  [++] Metric [+] Q1 [+] Q2\n  [++] Revenue [+] $120k",
-      "<table><caption>Top caption</caption><tbody><tr><td><p>Metric</p></td><td><p>Q1</p></td><td><p>Q2</p></td></tr><tr><td><p>Revenue</p></td><td><p>$120k</p></td><td></td></tr></tbody></table>"
+      "<table><caption>Top caption</caption><tbody><tr><td><p>Metric</p></td><td><p>Q1</p></td><td><p>Q2</p></td></tr><tr><td><p>Revenue</p></td><td><p>$120k</p></td><td></td></tr></tbody></table>",
     );
     expectOk(
       "[:table]\n  [++]\n    [+] aaaa\n    [+] bbbb\n\n    still bbbb\n  [++]\n    [+] cccc\n    [+] dddd",
-      "<table><tbody><tr><td><p>aaaa</p></td><td><p>bbbb</p><p>still bbbb</p></td></tr><tr><td><p>cccc</p></td><td><p>dddd</p></td></tr></tbody></table>"
+      "<table><tbody><tr><td><p>aaaa</p></td><td><p>bbbb</p><p>still bbbb</p></td></tr><tr><td><p>cccc</p></td><td><p>dddd</p></td></tr></tbody></table>",
     );
   });
 
@@ -283,59 +288,50 @@ describe("lists ([ul], [ol]) and HTML tables ([table])", () => {
   it("renders table headers ([++th], [+th]), alignment, colspan/rowspan, and span-aware padding", () => {
     expectOk(
       '[:table]\n  [@caption] Quarterly [*Results]\n  [++th] Metric [+align="right"] Q1 [+align="right"] Q2\n  [++] [+th] Revenue [+align="right"] $120k [+align="right"] $145k',
-      '<table><caption>Quarterly <i>Results</i></caption><thead><tr><th><p>Metric</p></th><th style="text-align: right"><p>Q1</p></th><th style="text-align: right"><p>Q2</p></th></tr></thead><tbody><tr><th><p>Revenue</p></th><td style="text-align: right"><p>$120k</p></td><td style="text-align: right"><p>$145k</p></td></tr></tbody></table>'
+      '<table><caption>Quarterly <i>Results</i></caption><thead><tr><th><p>Metric</p></th><th style="text-align: right"><p>Q1</p></th><th style="text-align: right"><p>Q2</p></th></tr></thead><tbody><tr><th><p>Revenue</p></th><td style="text-align: right"><p>$120k</p></td><td style="text-align: right"><p>$145k</p></td></tr></tbody></table>',
     );
     expectOk(
       '[:table]\n  [++th align="center"] [+colspan=2] Summary\n  [++] A [+] B',
-      '<table><thead><tr><th style="text-align: center" colspan="2"><p>Summary</p></th></tr></thead><tbody><tr><td><p>A</p></td><td><p>B</p></td></tr></tbody></table>'
+      '<table><thead><tr><th style="text-align: center" colspan="2"><p>Summary</p></th></tr></thead><tbody><tr><td><p>A</p></td><td><p>B</p></td></tr></tbody></table>',
     );
     expectOk(
-      '[:table]\n  [++] [+rowspan=2] Group [+] A\n  [++] B',
-      '<table><tbody><tr><td rowspan="2"><p>Group</p></td><td><p>A</p></td></tr><tr><td><p>B</p></td><td></td></tr></tbody></table>'
+      "[:table]\n  [++] [+rowspan=2] Group [+] A\n  [++] B",
+      '<table><tbody><tr><td rowspan="2"><p>Group</p></td><td><p>A</p></td></tr><tr><td><p>B</p></td><td></td></tr></tbody></table>',
     );
   });
 
   it("supports standard element attributes on [~], [img], [;;;], [\"], ['], [>], and [ol]", () => {
     expectOk(
       '[~@"https://example.com" Click [**here]]',
-      '<p><a href="https://example.com/" rel="noopener noreferrer">Click <b>here</b></a></p>'
+      '<p><a href="https://example.com/" rel="noopener noreferrer">Click <b>here</b></a></p>',
     );
-    expectOk(
-      '[~@"./docs/"]',
-      '<p><a href="./docs/">./docs/</a></p>'
-    );
+    expectOk('[~@"./docs/"]', '<p><a href="./docs/">./docs/</a></p>');
     expect(renderSource("[~[**example.com]]").errors[0]?.type).toBe("element_error");
     expect(renderSource('[~@"javascript:alert(1)" x]').errors[0]?.type).toBe("element_error");
 
     expectOk(
       '[:img "./cat.png" alt="A sleeping cat"]',
-      '<img src="./cat.png" alt="A sleeping cat">'
+      '<img src="./cat.png" alt="A sleeping cat">',
     );
-    expectOk(
-      '[img@"./cat.png" A sleeping cat]',
-      '<img src="./cat.png" alt="A sleeping cat">'
-    );
+    expectOk('[img@"./cat.png" A sleeping cat]', '<img src="./cat.png" alt="A sleeping cat">');
 
     expectOk(
       '[:;;; "ts"] :::\n  const x = 1;',
       '<pre class="hl"><code><span class="tok" data-lang="ts">const x = 1;</span></code></pre>',
-      fullRenderer
+      fullRenderer,
     );
     expect(renderSource('[:;;; "ts" lang=ts] x', fullRenderer).errors[0]?.type).toBe(
-      "too_many_attrs"
+      "too_many_attrs",
     );
 
-    expectOk(
-      '["@"angle" title] [\'@"corner" note]',
-      "<p>《title》 「note」</p>"
-    );
+    expectOk('["@"angle" title] [\'@"corner" note]', "<p>《title》 「note」</p>");
     expectOk(
       '[:> "warn"] Watch out.',
-      '<blockquote class="yamd-bq-warn"><p>Watch out.</p></blockquote>'
+      '<blockquote class="yamd-bq-warn"><p>Watch out.</p></blockquote>',
     );
     expectOk(
       "[:ol start=5]\n  [+] Five\n  [+ value=10] Ten",
-      '<ol start="5"><li><p>Five</p></li><li value="10"><p>Ten</p></li></ol>'
+      '<ol start="5"><li><p>Five</p></li><li value="10"><p>Ten</p></li></ol>',
     );
   });
 });

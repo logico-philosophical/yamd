@@ -32,11 +32,7 @@ export type NumberAttrSpec = {
   readonly default?: boolean;
 };
 
-export type AttrSpec =
-  | FlagAttrSpec
-  | StringAttrSpec
-  | EnumAttrSpec
-  | NumberAttrSpec;
+export type AttrSpec = FlagAttrSpec | StringAttrSpec | EnumAttrSpec | NumberAttrSpec;
 
 export type AttrSpecMap = Readonly<Record<string, AttrSpec>>;
 
@@ -48,14 +44,13 @@ type AttrCountOf<TSpec extends AttrSpec> = [TSpec] extends [
     ? C | "optional"
     : "optional";
 
-type ApplyAttrCount<TValue, TCount extends AttrCount> =
-  TCount extends "required"
-    ? TValue
-    : TCount extends "optional"
-      ? TValue | null
-      : TCount extends "many"
-        ? readonly TValue[]
-        : never;
+type ApplyAttrCount<TValue, TCount extends AttrCount> = TCount extends "required"
+  ? TValue
+  : TCount extends "optional"
+    ? TValue | null
+    : TCount extends "many"
+      ? readonly TValue[]
+      : never;
 
 type EvaluatedAttrValue<TSpec extends AttrSpec> = TSpec extends FlagAttrSpec
   ? boolean
@@ -81,12 +76,7 @@ export type EvaluatedAttrs<TAttrs extends AttrSpecMap = AttrSpecMap> = [
       readonly [K in keyof TAttrs & string]: EvaluatedAttrValue<TAttrs[K]>;
     };
 
-export type StoredAttrValue =
-  | boolean
-  | string
-  | number
-  | readonly (string | number)[]
-  | null;
+export type StoredAttrValue = boolean | string | number | readonly (string | number)[] | null;
 
 export type StoredEvaluatedAttrs = Readonly<Record<string, StoredAttrValue>>;
 
@@ -103,9 +93,7 @@ export function snapshotAttrs(attrs?: AttrSpecMap): AttrSpecMap | null {
     });
     if (cloned.type !== "flag" && cloned.default === true) {
       if (defaultKey != null) {
-        throw new Error(
-          `Multiple default attributes declared ("${defaultKey}" and "${key}")`
-        );
+        throw new Error(`Multiple default attributes declared ("${defaultKey}" and "${key}")`);
       }
       defaultKey = key;
     }
@@ -115,12 +103,11 @@ export function snapshotAttrs(attrs?: AttrSpecMap): AttrSpecMap | null {
 }
 
 type ParsedAttrValueResult =
-  | { type: "ok"; value: string | number }
-  | { type: "error"; reason: string };
+  { type: "ok"; value: string | number } | { type: "error"; reason: string };
 
 function parseTypedAttrValue(
   raw: string,
-  spec: Exclude<AttrSpec, FlagAttrSpec>
+  spec: Exclude<AttrSpec, FlagAttrSpec>,
 ): ParsedAttrValueResult {
   return matchObject(spec, {
     string: (): ParsedAttrValueResult => ({ type: "ok", value: raw }),
@@ -155,15 +142,14 @@ function parseTypedAttrValue(
 }
 
 export type AttrValidationResult =
-  | { type: "ok"; attrs: StoredEvaluatedAttrs }
-  | { type: "error"; error: RenderError };
+  { type: "ok"; attrs: StoredEvaluatedAttrs } | { type: "error"; error: RenderError };
 
 export function validateAttrs(
   rawAttrs: readonly Attr[],
   specMap: AttrSpecMap,
   node: TagNode | BlockNode,
   slotName: string,
-  parentAccepts: Accepts
+  parentAccepts: Accepts,
 ): AttrValidationResult {
   let defaultKey: string | null = null;
   for (const [key, spec] of Object.entries(specMap)) {

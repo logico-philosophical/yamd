@@ -1,4 +1,9 @@
-import { HighlightStyle, StreamLanguage, syntaxHighlighting, type StringStream } from "@codemirror/language";
+import {
+  HighlightStyle,
+  StreamLanguage,
+  syntaxHighlighting,
+  type StringStream,
+} from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
 import { tags } from "@lezer/highlight";
 import { matchObject } from "@yamd/utils";
@@ -11,10 +16,7 @@ type PendingLiteral =
   | { type: "raw"; guttered: boolean; headerIndent: string }
   | { type: "literal"; level: number; guttered: boolean; headerIndent: string };
 
-type AttrMode =
-  | { type: "none" }
-  | { type: "header" }
-  | { type: "paren" };
+type AttrMode = { type: "none" } | { type: "header" } | { type: "paren" };
 
 type YamdState = {
   levels: number[];
@@ -26,8 +28,7 @@ type YamdState = {
   lineIndent: string;
 };
 
-const SYMBOL_NAME_RE =
-  /^(?:>+|!+|\$+|%+|\^+|&+|\*+|=+|~+|\?+|\/+|#+|_+|"+|'+|-+|;+|\\+)/;
+const SYMBOL_NAME_RE = /^(?:>+|!+|\$+|%+|\^+|&+|\*+|=+|~+|\?+|\/+|#+|_+|"+|'+|-+|;+|\\+)/;
 const SLOT_MARKER_RE = /^(?:@[a-zA-Z0-9_-]*|\++)/;
 const WORD_NAME_RE = /^[a-zA-Z0-9]+/;
 
@@ -217,10 +218,7 @@ const yamdLanguage = StreamLanguage.define<YamdState>({
         if (stream.eat("=")) {
           return "operator";
         }
-        const stopRe =
-          state.attrMode.type === "paren"
-            ? /^[^\s="'`)[\]]+/
-            : /^[^\s="'`[\]]+/;
+        const stopRe = state.attrMode.type === "paren" ? /^[^\s="'`)[\]]+/ : /^[^\s="'`[\]]+/;
         if (stream.match(stopRe)) {
           return "attributeName";
         }
@@ -279,7 +277,4 @@ const yamdHighlightStyle = HighlightStyle.define([
   { tag: tags.atom, color: "var(--hl-atom)", fontWeight: "700" },
 ]);
 
-export const yamdHighlighting: Extension = [
-  yamdLanguage,
-  syntaxHighlighting(yamdHighlightStyle),
-];
+export const yamdHighlighting: Extension = [yamdLanguage, syntaxHighlighting(yamdHighlightStyle)];

@@ -17,15 +17,30 @@ import {
 
 function createTestRenderer(onError?: (error: RenderError) => string): Renderer {
   return createRenderer(onError != null ? { onError } : {})
-    .define("p", { type: "leaf", accepts: "inline", emits: "block", render: (s) => renderOk(`<p>${s}</p>`) })
+    .define("p", {
+      type: "leaf",
+      accepts: "inline",
+      emits: "block",
+      render: (s) => renderOk(`<p>${s}</p>`),
+    })
     .define(">", {
       type: "leaf",
       accepts: "blocks",
       emits: "block",
       render: (s) => renderOk(`<blockquote>${s}</blockquote>`),
     })
-    .define("**", { type: "leaf", accepts: "inline", emits: "inline", render: (s) => renderOk(`<b>${s}</b>`) })
-    .define("=", { type: "leaf", accepts: "inline", emits: "block", render: (s) => renderOk(`<h1>${s}</h1>`) })
+    .define("**", {
+      type: "leaf",
+      accepts: "inline",
+      emits: "inline",
+      render: (s) => renderOk(`<b>${s}</b>`),
+    })
+    .define("=", {
+      type: "leaf",
+      accepts: "inline",
+      emits: "block",
+      render: (s) => renderOk(`<h1>${s}</h1>`),
+    })
     .define(";;", {
       type: "leaf",
       accepts: "inline",
@@ -50,15 +65,29 @@ function createTestRenderer(onError?: (error: RenderError) => string): Renderer 
       emits: "block",
       render: (s) => renderOk(`<div class="math">${escapeHtml(s)}</div>`),
     })
-    .define('"', { type: "leaf", accepts: "plain", emits: "plain", render: (s) => renderOk(`“${s}”`) })
-    .define(["\\", "br"], { type: "leaf", accepts: "plain", emits: "inline", render: () => renderOk("<br>") });
+    .define('"', {
+      type: "leaf",
+      accepts: "plain",
+      emits: "plain",
+      render: (s) => renderOk(`“${s}”`),
+    })
+    .define(["\\", "br"], {
+      type: "leaf",
+      accepts: "plain",
+      emits: "inline",
+      render: () => renderOk("<br>"),
+    });
 }
 
 function renderSource(input: string, renderer: Renderer = createTestRenderer()) {
   return renderer.render(parse(input));
 }
 
-function expectOk(input: string, expectedHtml: string, renderer: Renderer = createTestRenderer()): void {
+function expectOk(
+  input: string,
+  expectedHtml: string,
+  renderer: Renderer = createTestRenderer(),
+): void {
   const result = renderSource(input, renderer);
   expect(result.errors).toEqual([]);
   expect(result.html).toBe(expectedHtml);
@@ -77,7 +106,12 @@ describe("renderer registration API", () => {
     ]);
 
     empty
-      .define("p", { type: "leaf", accepts: "inline", emits: "block", render: (s) => renderOk(`<p>${s}</p>`) })
+      .define("p", {
+        type: "leaf",
+        accepts: "inline",
+        emits: "block",
+        render: (s) => renderOk(`<p>${s}</p>`),
+      })
       .define(["**", "b"], {
         type: "leaf",
         accepts: "inline",
@@ -99,7 +133,12 @@ describe("renderer registration API", () => {
       render: (s) => renderOk(`<em>${s}</em>`),
     };
     const r = createRenderer()
-      .define("p", { type: "leaf", accepts: "inline", emits: "block", render: (s) => renderOk(`<p>${s}</p>`) })
+      .define("p", {
+        type: "leaf",
+        accepts: "inline",
+        emits: "block",
+        render: (s) => renderOk(`<p>${s}</p>`),
+      })
       .define("em", def);
     def.render = () => renderOk("MUTATED");
     expectOk("[em safe]", "<p><em>safe</em></p>", r);
@@ -144,7 +183,10 @@ describe("block vs inline output types & syntax decoupling", () => {
   it("flushes paragraph before block-emitting [:>] and keeps inline [:**]", () => {
     expectOk("hello [:>] hi", "<p>hello</p><blockquote><p>hi</p></blockquote>");
     expectOk("hello [:**] hi", "<p>hello <b>hi</b></p>");
-    expectOk("Before\n[:>] hi\nAfter", "<p>Before</p><blockquote><p>hi</p></blockquote><p>After</p>");
+    expectOk(
+      "Before\n[:>] hi\nAfter",
+      "<p>Before</p><blockquote><p>hi</p></blockquote><p>After</p>",
+    );
   });
 
   it("evaluates [...] and [:...] identically", () => {
@@ -185,7 +227,10 @@ describe("pure-syntax inline_literal and literal_block", () => {
   });
 
   it("forwards root blocks mode through :::|< when escaping out with a block element", () => {
-    expectOk(":::|<\n  | [<:> >]\n  |   nested\n  | back", "<blockquote><p>nested</p></blockquote><p>\nback</p>");
+    expectOk(
+      ":::|<\n  | [<:> >]\n  |   nested\n  | back",
+      "<blockquote><p>nested</p></blockquote><p>\nback</p>",
+    );
   });
 
   it("supports styled and highlighted code blocks via ;; and ;;;", () => {
@@ -209,7 +254,9 @@ describe("plain-emitting tags & no double-escaping", () => {
   });
 
   it("escapes all HTML special characters", () => {
-    expect(escapeHtml(`<a href="x">'&'</a>`)).toBe("&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
+    expect(escapeHtml(`<a href="x">'&'</a>`)).toBe(
+      "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;",
+    );
   });
 });
 
@@ -237,7 +284,9 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
         },
         render: ({ rows, slots }) => {
           const cap = slots.caption != null ? `<caption>${slots.caption.body.value}</caption>` : "";
-          const trs = rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("");
+          const trs = rows
+            .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
+            .join("");
           return renderOk(`<table>${cap}<tbody>${trs}</tbody></table>`);
         },
       })
@@ -278,7 +327,7 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
     expectOk(
       "[:ul]\n  [:+] One\n  Two\n  [:+] Three",
       "<ul><li><p>One</p></li><li><p>Two</p></li><li><p>Three</p></li></ul>",
-      r
+      r,
     );
     expectOk("[:ul]", "<ul></ul>", r);
     expectOk("[:ul]\n  Only item", "<ul><li><p>Only item</p></li></ul>", r);
@@ -289,17 +338,17 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
     expectOk(
       "[:table]\n  [@caption] Quarterly [**Results]\n  [++] a [+] b\n  [++] c [+] d",
       "<table><caption>Quarterly <b>Results</b></caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>",
-      r
+      r,
     );
     expectOk(
       "[:table]\n  a [+] b [++]\n  c [+] d\n  [@caption] Bottom",
       "<table><caption>Bottom</caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table>",
-      r
+      r,
     );
     expectOk(
       "[:table]\n  [++]\n    [+] aaaa\n    [+] bbbb\n\n    still bbbb",
       "<table><tbody><tr><td><p>aaaa</p></td><td><p>bbbb</p><p>still bbbb</p></td></tr></tbody></table>",
-      r
+      r,
     );
   });
 
@@ -308,12 +357,12 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
     expectOk(
       "[:diff]\n  [@caption] Matrix\n  [:@before]\n    a [+] b [++]\n    c [+] d\n  [:@after]\n    a [+] b [++]\n    c [+] e",
       '<div class="diff" data-cap="Matrix">a|b;c|d => a|b;c|e</div>',
-      r
+      r,
     );
 
     const bad = renderSource(
       "[:diff]\n  [@caption] Matrix\n  [@before]\n    a [+] b [++]\n    c [+] d\n  [@after]\n    a [+] b [++]\n    c [+] e",
-      r
+      r,
     );
     expect(bad.errors).toEqual([
       {
@@ -333,7 +382,7 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
     expectOk(
       "[notes Main [@note] First [@note] Second]",
       "<section>Main <span>First</span><span>Second</span></section>",
-      r
+      r,
     );
     expectOk("[notes Main]", "<section>Main</section>", r);
 
@@ -449,15 +498,11 @@ describe("structured elements, named slots & multi-dimensional evaluation", () =
         },
       });
 
-    expectOk(
-      "[:box]\n  [@title] T\n  [:@matrix]\n    a [+] b [++]\n    c [+] d",
-      "T|||a/b;c/d",
-      r
-    );
+    expectOk("[:box]\n  [@title] T\n  [:@matrix]\n    a [+] b [++]\n    c [+] d", "T|||a/b;c/d", r);
     expectOk(
       "[:box]\n  [@title] T\n  [@subtitle] S\n  [@tags] x\n  [@tags] y\n  [:@matrix]\n    1 [+] 2",
       "T|S|x,y|1/2",
-      r
+      r,
     );
     expectOk("[noslots ok]", "<p>ok</p>", r);
   });
@@ -467,13 +512,25 @@ describe("non-fatal error reporting & placeholders", () => {
   it("reports block inside inline ([**[>hey]] and [p [p inner]])", () => {
     const r1 = renderSource("[**[>hey]]");
     expect(r1.errors).toEqual([
-      { type: "incompatible_content", name: ">", nodeType: "tag", parentAccepts: "inline", emits: "block" },
+      {
+        type: "incompatible_content",
+        name: ">",
+        nodeType: "tag",
+        parentAccepts: "inline",
+        emits: "block",
+      },
     ]);
     expect(r1.html).toBe(`<p><b>${defaultOnError(r1.errors[0])}</b></p>`);
 
     const r2 = renderSource("[p [p inner]]");
     expect(r2.errors).toEqual([
-      { type: "incompatible_content", name: "p", nodeType: "tag", parentAccepts: "inline", emits: "block" },
+      {
+        type: "incompatible_content",
+        name: "p",
+        nodeType: "tag",
+        parentAccepts: "inline",
+        emits: "block",
+      },
     ]);
     expect(r2.html).toBe(`<p>${defaultOnError(r2.errors[0])}</p>`);
   });
@@ -481,19 +538,41 @@ describe("non-fatal error reporting & placeholders", () => {
   it("reports inline or block inside plain ([;;; [**hi]], [$ [**x]], [$$ [>x]])", () => {
     const r1 = renderSource("[;;; [**hi]]");
     expect(r1.errors).toEqual([
-      { type: "incompatible_content", name: "**", nodeType: "tag", parentAccepts: "plain", emits: "inline" },
+      {
+        type: "incompatible_content",
+        name: "**",
+        nodeType: "tag",
+        parentAccepts: "plain",
+        emits: "inline",
+      },
     ]);
-    expect(r1.html).toBe(`<pre class="hl"><code>${escapeHtml(defaultOnError(r1.errors[0]))}</code></pre>`);
+    expect(r1.html).toBe(
+      `<pre class="hl"><code>${escapeHtml(defaultOnError(r1.errors[0]))}</code></pre>`,
+    );
 
     const r2 = renderSource("[$ [**x]]");
     expect(r2.errors).toEqual([
-      { type: "incompatible_content", name: "**", nodeType: "tag", parentAccepts: "plain", emits: "inline" },
+      {
+        type: "incompatible_content",
+        name: "**",
+        nodeType: "tag",
+        parentAccepts: "plain",
+        emits: "inline",
+      },
     ]);
-    expect(r2.html).toBe(`<p><span class="math">${escapeHtml(defaultOnError(r2.errors[0]))}</span></p>`);
+    expect(r2.html).toBe(
+      `<p><span class="math">${escapeHtml(defaultOnError(r2.errors[0]))}</span></p>`,
+    );
 
     const r3 = renderSource("[$$ [>x]]");
     expect(r3.errors).toEqual([
-      { type: "incompatible_content", name: ">", nodeType: "tag", parentAccepts: "plain", emits: "block" },
+      {
+        type: "incompatible_content",
+        name: ">",
+        nodeType: "tag",
+        parentAccepts: "plain",
+        emits: "block",
+      },
     ]);
     expect(r3.html).toBe(`<div class="math">${escapeHtml(defaultOnError(r3.errors[0]))}</div>`);
   });
@@ -514,7 +593,13 @@ describe("non-fatal error reporting & placeholders", () => {
   it("reports block escaping out of :::|< inside an inline parent", () => {
     const result = renderSource("[:;;] :::|<\n  | [<:> >]\n  |   nested");
     expect(result.errors).toEqual([
-      { type: "incompatible_content", name: ">", nodeType: "block", parentAccepts: "inline", emits: "block" },
+      {
+        type: "incompatible_content",
+        name: ">",
+        nodeType: "block",
+        parentAccepts: "inline",
+        emits: "block",
+      },
     ]);
     expect(result.html).toBe(`<pre><code>${defaultOnError(result.errors[0])}</code></pre>`);
   });
@@ -528,7 +613,9 @@ describe("non-fatal error reporting & placeholders", () => {
     const result = renderSource("Before [typo x] and [**[>bad]] After", r);
     expect(seen).toEqual(result.errors);
     expect(result.errors).toHaveLength(2);
-    expect(result.html).toBe("<p>Before [[ERR:unknown_element]] and <b>[[ERR:incompatible_content]]</b> After</p>");
+    expect(result.html).toBe(
+      "<p>Before [[ERR:unknown_element]] and <b>[[ERR:incompatible_content]]</b> After</p>",
+    );
   });
 
   it("reports missing_paragraph_def cleanly if p is not registered", () => {
@@ -571,7 +658,7 @@ describe("non-fatal error reporting & placeholders", () => {
       },
     ]);
     expect(plainRes.html).toBe(
-      `<pre class="hl"><code>${escapeHtml(defaultOnError(plainRes.errors[0]))}</code></pre>`
+      `<pre class="hl"><code>${escapeHtml(defaultOnError(plainRes.errors[0]))}</code></pre>`,
     );
   });
 });
@@ -604,7 +691,7 @@ describe("renderTree and framework-agnostic RenderNode IR", () => {
         render: ({ itemNodes }) =>
           renderElement(
             "ul",
-            itemNodes.map((children) => ({ type: "element" as const, tag: "li", children }))
+            itemNodes.map((children) => ({ type: "element" as const, tag: "li", children })),
           ),
       })
       .define("badge", {
@@ -636,7 +723,9 @@ describe("renderTree and framework-agnostic RenderNode IR", () => {
 
   it("preserves element wrappers around nested inline and block components", () => {
     const r = createTreeRenderer();
-    const res = r.renderTree(parse("See [**[badge NEW]] here.\n\n[:>]\n  [:card]\n    [:@title] Hi\n    Body"));
+    const res = r.renderTree(
+      parse("See [**[badge NEW]] here.\n\n[:>]\n  [:card]\n    [:@title] Hi\n    Body"),
+    );
     expect(res.errors).toEqual([]);
     expect(res.nodes).toEqual([
       {
@@ -674,7 +763,7 @@ describe("renderTree and framework-agnostic RenderNode IR", () => {
     expect(
       renderNodesToHtml(res.nodes, {
         onComponent: (node) => `<span data-c="${node.name}">${String(node.props.label)}</span>`,
-      })
+      }),
     ).toBe('<p>Hi <span data-c="badge">beta</span>!</p>');
   });
 });
@@ -716,7 +805,7 @@ describe("typed attribute validation and inference", () => {
           expect(typeof assertCompileTimeErrors).toBe("function");
 
           return renderOk(
-            `<code data-lang="${lang ?? ""}" data-ln="${String(linenos)}" data-start="${String(start ?? 0)}" data-theme="${theme ?? ""}" data-tags="${tags.join(",")}">${escapeHtml(content)}</code>`
+            `<code data-lang="${lang ?? ""}" data-ln="${String(linenos)}" data-start="${String(start ?? 0)}" data-theme="${theme ?? ""}" data-tags="${tags.join(",")}">${escapeHtml(content)}</code>`,
           );
         },
       })
@@ -749,18 +838,14 @@ describe("typed attribute validation and inference", () => {
     expectOk(
       '[:code "ts" linenos start=10 theme="dark" tag=a tag=b] x',
       '<code data-lang="ts" data-ln="true" data-start="10" data-theme="dark" data-tags="a,b">x</code>',
-      r
+      r,
     );
     expectOk(
       "[:code =py] y",
       '<code data-lang="py" data-ln="false" data-start="0" data-theme="" data-tags="">y</code>',
-      r
+      r,
     );
-    expectOk(
-      '[req@"top" hi]',
-      '<p><a id="top">hi</a></p>',
-      r
-    );
+    expectOk('[req@"top" hi]', '<p><a id="top">hi</a></p>', r);
     expectOk("[noattrs ok]", "<p>ok</p>", r);
 
     // [:code "ts" lang=ts] is the same KV written twice!
@@ -846,7 +931,7 @@ describe("typed attribute validation and inference", () => {
         },
         render: ({ items, itemAttrs }) =>
           renderOk(
-            `<ul>${items.map((item, i) => `<li data-c="${String(itemAttrs[i].checked)}">${item}</li>`).join("")}</ul>`
+            `<ul>${items.map((item, i) => `<li data-c="${String(itemAttrs[i].checked)}">${item}</li>`).join("")}</ul>`,
           ),
       })
       .define("mgrid", {
@@ -898,20 +983,20 @@ describe("typed attribute validation and inference", () => {
     expectOk(
       "[:mlist]\n  [+ checked] Done\n  [+] Todo",
       '<ul><li data-c="true">Done</li><li data-c="false">Todo</li></ul>',
-      r
+      r,
     );
 
     expectOk(
       '[:mgrid]\n  [@caption "right"] Q1\n  [++th] H1 [+ align="center"] H2\n  [++] [+th] R1 [+ colspan=2] V',
       '<table><caption data-a="right">Q1</caption><tr><th>H1</th><th align="center">H2</th></tr><tr><th>R1</th><td colspan="2">V</td></tr></table>',
-      r
+      r,
     );
 
     // Auto-promoted 1D row inside 2D grid still validates cell attrs & defaults rowAttrs
     expectOk(
       '[:mgrid]\n  A [+ align="right"] B',
       '<table><tr><td>A</td><td align="right">B</td></tr></table>',
-      r
+      r,
     );
 
     // Invalid slot / cell attr errors report the slotName cleanly

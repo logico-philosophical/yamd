@@ -5,8 +5,7 @@ import type { HighlightAdapter, MathAdapter } from "@yamd/tags";
 import katex from "katex";
 
 export const katexMathAdapter: MathAdapter = {
-  render: (tex, { displayMode }) =>
-    katex.renderToString(tex, { displayMode, throwOnError: false }),
+  render: (tex, { displayMode }) => katex.renderToString(tex, { displayMode, throwOnError: false }),
 };
 
 export const jsHighlightAdapter: HighlightAdapter = {

@@ -53,5 +53,5 @@ export default defineConfig(
     files: ["**/*.{js,mjs}"],
     extends: [tseslint.configs.disableTypeChecked],
   },
-  prettier
+  prettier,
 );

@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 Complete ground-up redesign of **yamd** as a portable, zero-escape-sequence markup language and ESM library.
 
 ### Added
+
 - **Portable, pre-compiled ESM package (`yamd`):** Zero `node:*` imports, zero DOM globals, and zero runtime `peggy` dependency—runs identically in Node.js (≥ 20.19.0), browsers, Deno, Bun, Cloudflare Workers, and edge runtimes.
 - **Validated 5-node AST:** Strict Zod v4 schemas (`AstSchema`, `AstNodeSchema`, and individual node schemas) covering `text`, `inline_literal`, `tag`, `block`, and `literal_block`.
 - **Bracket level escalation & literal blocks:** `[<...>]` / `[<<...>>]` delimiters, raw `:::` / `:::<` blocks, and guttered `:::|` / `:::|<` blocks for exact whitespace and ASCII art.
@@ -25,6 +26,7 @@ Complete ground-up redesign of **yamd** as a portable, zero-escape-sequence mark
 - **Normative specification & library docs:** Single-page, implementation-independent spec ([docs/spec/index.yamd](./docs/spec/index.yamd)) with auto-numbered executable examples and `[ref]` cross-references, plus separate setup, basics, and JavaScript library guides ([docs/library/api.yamd](./docs/library/api.yamd)).
 
 ### Breaking Changes from `0.4.0`
+
 - **ESM-only (`"type": "module"`):** Dropped CommonJS `require()` build, Webpack UMD bundle, and Node < 20.19 support.
 - **Functional POJO API replaces OO classes:** Replaced `new Tag(...)`, `yamd.render()`, `yamd.cascade()`, and `yamd.set()` with `parse(input)` + `createRenderer().define(...)` + `registerDefaultTags(renderer, options)`.
 - **Explicit error & result types:** `renderer.render(ast)` returns `{ html, errors }` instead of a bare HTML string; custom `ElementDef.render` returns `renderOk(value)` or `renderError(message)`.

@@ -70,9 +70,7 @@ export type YamdLoaderOptions = {
   onRenderErrors?: (errors: readonly RenderError[], filePath: string) => void;
 };
 
-type LeadingHeading =
-  | { type: "none" }
-  | { type: "h1"; title: string; nodeIndex: number };
+type LeadingHeading = { type: "none" } | { type: "h1"; title: string; nodeIndex: number };
 
 const HTML_ENTITY_DECODE: Record<string, string> = {
   "&amp;": "&",
@@ -96,7 +94,7 @@ export function slugifyHeading(text: string): string {
 function decodeBasicEntities(text: string): string {
   return text.replace(
     /&(?:amp|lt|gt|quot|#39|#x27);/g,
-    (entity) => HTML_ENTITY_DECODE[entity] ?? entity
+    (entity) => HTML_ENTITY_DECODE[entity] ?? entity,
   );
 }
 
@@ -151,9 +149,7 @@ function humanizeSlug(relativePath: string, extension: string): string {
 function defaultGenerateId(relativePath: string, extension: string): string {
   const posixPath = relativePath.split(path.sep).join("/");
   const suffix = `.${extension}`;
-  const withoutExt = posixPath.endsWith(suffix)
-    ? posixPath.slice(0, -suffix.length)
-    : posixPath;
+  const withoutExt = posixPath.endsWith(suffix) ? posixPath.slice(0, -suffix.length) : posixPath;
   if (withoutExt.endsWith("/index")) return withoutExt.slice(0, -"/index".length);
   return withoutExt;
 }
@@ -163,7 +159,7 @@ function registerHeading(
   innerHtml: string,
   existingId: string | null,
   headings: YamdHeading[],
-  slugCounts: Map<string, number>
+  slugCounts: Map<string, number>,
 ): string {
   const plainText = decodeBasicEntities(innerHtml.replace(/<[^>]+>/g, ""))
     .replace(/\s+/g, " ")
@@ -187,21 +183,21 @@ function annotateHtmlHeadings(
   html: string,
   injectIds: boolean,
   headings: YamdHeading[],
-  slugCounts: Map<string, number>
+  slugCounts: Map<string, number>,
 ): string {
   return html.replace(
     /<h([1-6])((?:\s[^>]*)?)>([\s\S]*?)<\/h\1>/gi,
     (fullMatch, levelText: string, attrs: string, innerHtml: string) => {
       const existingIdMatch = /\bid=(?:"([^"]+)"|'([^']+)')/i.exec(attrs);
       const existingId =
-        existingIdMatch != null ? (existingIdMatch[1] || existingIdMatch[2] || null) : null;
+        existingIdMatch != null ? existingIdMatch[1] || existingIdMatch[2] || null : null;
       const slug = registerHeading(Number(levelText), innerHtml, existingId, headings, slugCounts);
 
       if (!injectIds || existingIdMatch != null) {
         return fullMatch;
       }
       return `<h${levelText} id="${escapeHtml(slug)}"${attrs}>${innerHtml}</h${levelText}>`;
-    }
+    },
   );
 }
 
@@ -209,7 +205,7 @@ function annotateNodeHeadings(
   nodes: readonly RenderNode[],
   injectIds: boolean,
   headings: YamdHeading[],
-  slugCounts: Map<string, number>
+  slugCounts: Map<string, number>,
 ): RenderNode[] {
   return nodes.map((node): RenderNode =>
     matchObject(node, {
@@ -226,7 +222,7 @@ function annotateNodeHeadings(
             renderNodesToHtml(n.children),
             existingId,
             headings,
-            slugCounts
+            slugCounts,
           );
           const nextAttrs =
             injectIds && (existingId == null || existingId.length === 0)
@@ -244,13 +240,13 @@ function annotateNodeHeadings(
           : { type: "element", tag: n.tag, children: nextChildren };
       },
       component: (n): RenderNode => n,
-    })
+    }),
   );
 }
 
 function extractAndAnnotateTreeHeadings(
   nodes: readonly RenderNode[],
-  injectIds: boolean
+  injectIds: boolean,
 ): { nodes: RenderNode[]; html: string; headings: YamdHeading[] } {
   const headings: YamdHeading[] = [];
   const slugCounts = new Map<string, number>();
@@ -276,7 +272,7 @@ async function collectFiles(
   rootDir: string,
   currentDir: string,
   suffix: string,
-  out: string[]
+  out: string[],
 ): Promise<void> {
   const entries = await fs.readdir(currentDir, { withFileTypes: true });
   entries.sort((a, b) => a.name.localeCompare(b.name));
@@ -331,9 +327,7 @@ export function yamdLoader(options: YamdLoaderOptions): Loader {
         });
 
         const nodesToRender =
-          stripLeadingH1 && leading.type === "h1"
-            ? ast.slice(leading.nodeIndex + 1)
-            : ast;
+          stripLeadingH1 && leading.type === "h1" ? ast.slice(leading.nodeIndex + 1) : ast;
 
         const treeResult = renderer.renderTree(nodesToRender);
         if (treeResult.errors.length > 0) {
@@ -369,10 +363,7 @@ export function yamdLoader(options: YamdLoaderOptions): Loader {
           ...customData,
         };
 
-        const relativeToRoot = path
-          .relative(rootPath, absolutePath)
-          .split(path.sep)
-          .join("/");
+        const relativeToRoot = path.relative(rootPath, absolutePath).split(path.sep).join("/");
 
         const data = await context.parseData({
           id,
@@ -421,7 +412,7 @@ export function yamdLoader(options: YamdLoaderOptions): Loader {
           const posixRel = rel.split(path.sep).join("/");
           void syncFile(posixRel).catch((err: unknown) => {
             context.logger.error(
-              `Failed to reload ${posixRel}: ${err instanceof Error ? err.message : String(err)}`
+              `Failed to reload ${posixRel}: ${err instanceof Error ? err.message : String(err)}`,
             );
           });
         }

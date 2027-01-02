@@ -63,7 +63,9 @@
         {:else if attr.type === "value"}
           <span class="attr attr-value">={JSON.stringify(attr.value)}</span>
         {:else if attr.type === "kv"}
-          <span class="attr attr-kv"><span class="attr-key">{attr.key}</span>={JSON.stringify(attr.value)}</span>
+          <span class="attr attr-kv">
+            <span class="attr-key">{attr.key}</span>={JSON.stringify(attr.value)}
+          </span>
         {:else}
           {assertNever(attr)}
         {/if}

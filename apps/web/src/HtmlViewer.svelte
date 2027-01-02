@@ -40,9 +40,10 @@
     ".cm-line": {
       padding: "0",
     },
-    ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, ::selection": {
-      backgroundColor: "var(--selection)",
-    },
+    ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, ::selection":
+      {
+        backgroundColor: "var(--selection)",
+      },
     "&.cm-focused": {
       outline: "none",
     },

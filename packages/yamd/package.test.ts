@@ -102,25 +102,29 @@ describe("yamd built public API consumer smoke tests", () => {
   it("parses and renders end-to-end via the built bundle with DI adapters and custom tags", () => {
     const renderer = yamd
       .registerDefaultTags(yamd.createRenderer(), {
-        math: { render: (tex, { displayMode }) => `<math data-d="${String(displayMode)}">${yamd.escapeHtml(tex)}</math>` },
+        math: {
+          render: (tex, { displayMode }) =>
+            `<math data-d="${String(displayMode)}">${yamd.escapeHtml(tex)}</math>`,
+        },
         highlight: { highlight: (code) => `<em>${yamd.escapeHtml(code)}</em>` },
       })
       .define("!", {
         type: "leaf",
         accepts: "blocks",
         emits: "block",
-        render: (html) => (html ? yamd.renderOk(`<aside>${html}</aside>`) : yamd.renderError("Empty")),
+        render: (html) =>
+          html ? yamd.renderOk(`<aside>${html}</aside>`) : yamd.renderError("Empty"),
       });
 
     const ast = yamd.parse(
-      "[=Hi]\n\nWrite [**bold], [$x^2], and [~example.com].\n\n[:ul]\n  [+] One\n  [+] Two\n\n[:table]\n  a [+] b [++]\n  c [+] d\n  [@caption] Mini\n\n[:;;;] :::\n  a < b\n\n[:!] Note"
+      "[=Hi]\n\nWrite [**bold], [$x^2], and [~example.com].\n\n[:ul]\n  [+] One\n  [+] Two\n\n[:table]\n  a [+] b [++]\n  c [+] d\n  [@caption] Mini\n\n[:;;;] :::\n  a < b\n\n[:!] Note",
     );
     expect(yamd.AstSchema.safeParse(ast).success).toBe(true);
 
     const { html, errors } = renderer.render(ast);
     expect(errors).toEqual([]);
     expect(html).toBe(
-      '<h1>Hi</h1><p>Write <b>bold</b>, <math data-d="false">x^2</math>, and <a href="https://example.com/" rel="noopener noreferrer">https://example.com/</a>.</p><ul><li><p>One</p></li><li><p>Two</p></li></ul><table><caption>Mini</caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table><pre class="hl"><code><em>a &lt; b</em></code></pre><aside><p>Note</p></aside>'
+      '<h1>Hi</h1><p>Write <b>bold</b>, <math data-d="false">x^2</math>, and <a href="https://example.com/" rel="noopener noreferrer">https://example.com/</a>.</p><ul><li><p>One</p></li><li><p>Two</p></li></ul><table><caption>Mini</caption><tbody><tr><td><p>a</p></td><td><p>b</p></td></tr><tr><td><p>c</p></td><td><p>d</p></td></tr></tbody></table><pre class="hl"><code><em>a &lt; b</em></code></pre><aside><p>Note</p></aside>',
     );
   });
 
@@ -141,14 +145,14 @@ describe("yamd built public API consumer smoke tests", () => {
       fs.writeFileSync(
         path.join(tmpDir, "index.yamd"),
         "[=Home Page]\n\nIntro\n\n[==Section]\n\nBody\n\n[==Section]\n\nSecond",
-        "utf8"
+        "utf8",
       );
       fs.writeFileSync(path.join(tmpDir, "_draft.yamd"), "[=Ignored]", "utf8");
       fs.mkdirSync(path.join(tmpDir, "guides"));
       fs.writeFileSync(
         path.join(tmpDir, "guides", "getting-started.yamd"),
         "No leading heading here.\n\n[==Details]",
-        "utf8"
+        "utf8",
       );
 
       type StoredEntry = {
@@ -191,7 +195,7 @@ describe("yamd built public API consumer smoke tests", () => {
       const home = entries.get("index");
       expect(home?.data).toEqual({ title: "Home Page", customId: "index" });
       expect(home?.rendered?.html).toBe(
-        '<p>Intro</p><h2 id="section">Section</h2><p>Body</p><h2 id="section-1">Section</h2><p>Second</p>'
+        '<p>Intro</p><h2 id="section">Section</h2><p>Body</p><h2 id="section-1">Section</h2><p>Second</p>',
       );
       expect(home?.rendered?.metadata?.headings).toEqual([
         { depth: 2, slug: "section", text: "Section" },

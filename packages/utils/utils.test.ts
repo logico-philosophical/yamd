@@ -3,9 +3,7 @@ import { assertNever, matchObject, matchString } from "./index.ts";
 
 type Color = "red" | "green" | "blue";
 
-type Shape =
-  | { type: "circle"; radius: number }
-  | { type: "rect"; width: number; height: number };
+type Shape = { type: "circle"; radius: number } | { type: "rect"; width: number; height: number };
 
 describe("matchString", () => {
   it("dispatches exhaustively and narrows each arm", () => {

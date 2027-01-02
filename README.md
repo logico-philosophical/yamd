@@ -50,16 +50,16 @@ Everything in **yamd** comes down to two primitives:
 
 ## At a Glance
 
-| Need | yamd |
-| --- | --- |
-| Formatting | `[*italic]`, `[**bold]`, `[***both]`, `[;code]`, `["curly quotes]`, `[~@"https://example.com" link]` |
-| Attributes | `[~@"url" label]`, `[~@(href="url") label]`, `[:> "warn"]`, `[:;;; "ts"]`, `[++th]`, `[+align="right"]` |
-| Blocks | `[:>]` indented or same-line—indistinguishable from `[>...]` to the renderer |
-| Lists & tables | `[:ul]` with `[+]` / `[:+]`, `[:table]` with `[++th]` / `[+align="right"]` and `[@caption]` |
-| Literal text | `` `[**literal]` ``, raw `:::`, guttered `:::\|`, or bracket escalation `[<**has [brackets]>]` |
-| Math & code | `[$e^{i\pi} + 1 = 0]`, `[$$...]`, `[:;;] :::`, `[:;;;] :::` (bring KaTeX, MathJax, Shiki, hljs) |
+| Need                   | yamd                                                                                                     |
+| ---------------------- | -------------------------------------------------------------------------------------------------------- |
+| Formatting             | `[*italic]`, `[**bold]`, `[***both]`, `[;code]`, `["curly quotes]`, `[~@"https://example.com" link]`     |
+| Attributes             | `[~@"url" label]`, `[~@(href="url") label]`, `[:> "warn"]`, `[:;;; "ts"]`, `[++th]`, `[+align="right"]`  |
+| Blocks                 | `[:>]` indented or same-line—indistinguishable from `[>...]` to the renderer                             |
+| Lists & tables         | `[:ul]` with `[+]` / `[:+]`, `[:table]` with `[++th]` / `[+align="right"]` and `[@caption]`              |
+| Literal text           | `` `[**literal]` ``, raw `:::`, guttered `:::\|`, or bracket escalation `[<**has [brackets]>]`           |
+| Math & code            | `[$e^{i\pi} + 1 = 0]`, `[$$...]`, `[:;;] :::`, `[:;;;] :::` (bring KaTeX, MathJax, Shiki, hljs)          |
 | Interactive components | `renderComponent(...)` + `renderTree(ast)` — mount live Svelte, Astro, React, or Vue components anywhere |
-| Authoring & docs | Built-in CodeMirror 6 highlighting (`yamd/codemirror`) & Astro Starlight loader (`yamd/astro`) |
+| Authoring & docs       | Built-in CodeMirror 6 highlighting (`yamd/codemirror`) & Astro Starlight loader (`yamd/astro`)           |
 
 ## Using yamd as a Library
 
@@ -77,18 +77,12 @@ const { html, errors } = renderer.render(parse("[=Hello]\n\nWrite [**bold] and [
 `yamd` never bundles a math or highlighting engine. Plug in KaTeX, MathJax, highlight.js, Shiki, or Lezer through a 1-function adapter—if an adapter throws, it is caught and reported as a non-fatal `element_error`:
 
 ```ts
-import {
-  createRenderer,
-  registerDefaultTags,
-  type HighlightAdapter,
-  type MathAdapter,
-} from "yamd";
+import { createRenderer, registerDefaultTags, type HighlightAdapter, type MathAdapter } from "yamd";
 import hljs from "highlight.js";
 import katex from "katex";
 
 const math: MathAdapter = {
-  render: (tex, { displayMode }) =>
-    katex.renderToString(tex, { displayMode, throwOnError: false }),
+  render: (tex, { displayMode }) => katex.renderToString(tex, { displayMode, throwOnError: false }),
 };
 
 const highlight: HighlightAdapter = {
@@ -106,13 +100,7 @@ const renderer = registerDefaultTags(createRenderer(), { math, highlight });
 Every element—standard or custom—is registered through `renderer.define(...)`. Return `renderOk(html)` for static HTML, `renderError(message)` for non-fatal validation errors, or `renderComponent(name, props, { children })` + `renderer.renderTree(ast)` to emit a **framework-agnostic `RenderNode` tree** that mounts live **Svelte, Astro, React, or Vue** components—even nested inside `<blockquote>`, `<ul>`, or `<table>` (component-free branches auto-fold into static HTML for zero overhead):
 
 ```ts
-import {
-  createRenderer,
-  registerDefaultTags,
-  renderComponent,
-  renderError,
-  renderOk,
-} from "yamd";
+import { createRenderer, registerDefaultTags, renderComponent, renderError, renderOk } from "yamd";
 
 const renderer = registerDefaultTags(createRenderer())
   .define(["!", "note"], {
@@ -139,7 +127,7 @@ const renderer = registerDefaultTags(createRenderer())
           input: slots.in.body.value,
           output: slots.out != null ? slots.out.body.value : null,
         },
-        { children: noteNodes }
+        { children: noteNodes },
       ),
   });
 

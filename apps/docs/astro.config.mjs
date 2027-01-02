@@ -9,8 +9,7 @@ export default defineConfig({
     svelte(),
     starlight({
       title: "yamd",
-      description:
-        "A heavyweight markup language that can do lightweight stuff too.",
+      description: "A heavyweight markup language that can do lightweight stuff too.",
       components: {
         MarkdownContent: "./src/components/YamdContent.astro",
       },

@@ -63,9 +63,10 @@
       backgroundColor: "var(--active-line)",
       color: "var(--text)",
     },
-    ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, ::selection": {
-      backgroundColor: "var(--selection)",
-    },
+    ".cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, ::selection":
+      {
+        backgroundColor: "var(--selection)",
+      },
     ".cm-cursor, .cm-dropCursor": {
       borderLeftColor: "var(--accent)",
     },
@@ -86,8 +87,7 @@
       color: "var(--text-muted)",
     },
     ".cm-highlightSpace": {
-      backgroundImage:
-        "radial-gradient(circle at 50% 55%, var(--text-muted) 18%, transparent 20%)",
+      backgroundImage: "radial-gradient(circle at 50% 55%, var(--text-muted) 18%, transparent 20%)",
       opacity: "0.55",
     },
     ".cm-highlightTab": {

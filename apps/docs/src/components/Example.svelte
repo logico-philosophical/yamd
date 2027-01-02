@@ -3,9 +3,7 @@
 
   type OutputMode = "html" | "preview";
 
-  type OutputProp =
-    | { readonly type: "none" }
-    | { readonly type: "html"; readonly value: string };
+  type OutputProp = { readonly type: "none" } | { readonly type: "html"; readonly value: string };
 
   type Props = {
     anchorId: string;

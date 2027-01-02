@@ -70,7 +70,7 @@ export function renderHtmlTable(input: {
       cells.push(
         Object.keys(htmlAttrs).length > 0
           ? { type: "element", tag: cellTag, attrs: htmlAttrs, children: row[c] }
-          : { type: "element", tag: cellTag, children: row[c] }
+          : { type: "element", tag: cellTag, children: row[c] },
       );
     }
 
@@ -85,7 +85,7 @@ export function renderHtmlTable(input: {
               attrs: { style: `text-align: ${rAttr.align}` },
               children: [],
             }
-          : { type: "element", tag: padTag, children: [] }
+          : { type: "element", tag: padTag, children: [] },
       );
     }
 

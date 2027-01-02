@@ -26,5 +26,5 @@ fs.writeFileSync(path.join(distDir, "parser.js"), compiledSource, "utf8");
 fs.writeFileSync(
   path.join(distDir, "parser.d.ts"),
   "export declare function parse(input: string): unknown;\n",
-  "utf8"
+  "utf8",
 );

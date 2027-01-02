@@ -43,7 +43,7 @@ const BASIC_ENTITY_DECODE: Readonly<Record<string, string>> = {
 function decodeEscapedPlain(html: string): string {
   return html.replace(
     /&(?:amp|lt|gt|quot|#39);/g,
-    (entity) => BASIC_ENTITY_DECODE[entity] ?? entity
+    (entity) => BASIC_ENTITY_DECODE[entity] ?? entity,
   );
 }
 
@@ -120,7 +120,7 @@ function defineWrapper(
   names: string | readonly string[],
   accepts: Accepts,
   emits: Emits,
-  htmlTag: string
+  htmlTag: string,
 ): Renderer {
   return renderer.define(names, {
     type: "leaf",
@@ -136,11 +136,7 @@ type QuotePairs = {
   readonly corner: readonly [string, string];
 };
 
-function defineQuote(
-  renderer: Renderer,
-  names: readonly string[],
-  quotes: QuotePairs
-): Renderer {
+function defineQuote(renderer: Renderer, names: readonly string[], quotes: QuotePairs): Renderer {
   return renderer.define(names, {
     type: "leaf",
     accepts: "plain",
@@ -157,10 +153,7 @@ function defineQuote(
   });
 }
 
-export function registerDefaultTags(
-  renderer: Renderer,
-  options: DefaultTagOptions = {}
-): Renderer {
+export function registerDefaultTags(renderer: Renderer, options: DefaultTagOptions = {}): Renderer {
   defineWrapper(renderer, "p", "inline", "block", "p");
   defineWrapper(renderer, ["*", "i"], "inline", "inline", "i");
   defineWrapper(renderer, ["**", "b"], "inline", "inline", "b");
@@ -207,7 +200,11 @@ export function registerDefaultTags(
       render: ({ itemNodes }) =>
         renderElement(
           "ul",
-          itemNodes.map((children): ElementRenderNode => ({ type: "element", tag: "li", children }))
+          itemNodes.map((children): ElementRenderNode => ({
+            type: "element",
+            tag: "li",
+            children,
+          })),
         ),
     })
     .define("ol", {
@@ -315,8 +312,7 @@ export function registerDefaultTags(
         const alt = attrs.alt ?? (attrs.src != null ? s.trim() : "");
         return matchObject(normalizeUrl(rawUrl, "image"), {
           error: (e) => renderError(e.error),
-          ok: (res) =>
-            renderOk(`<img src="${escapeHtml(res.url)}" alt="${escapeHtml(alt)}">`),
+          ok: (res) => renderOk(`<img src="${escapeHtml(res.url)}" alt="${escapeHtml(alt)}">`),
         });
       },
     })
